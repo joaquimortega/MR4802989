@@ -26,18 +26,21 @@ namespace PointEval
 
 variable {p q : ℝ} {f φ : ℂ → ℂ}
 
+/-- The functions of `PW^p` are entire. -/
 private lemma differentiable_of_mem_PW (hf : f ∈ PW p) : Differentiable ℂ f := hf.1
 
-private lemma continuous_norm_rpow (hp : 0 < p) (hf : f ∈ PW p) :
+/-- `|f|^p` is continuous on `ℝ` for `f ∈ PW^p`. -/
+lemma continuous_norm_rpow (hp : 0 < p) (hf : f ∈ PW p) :
     Continuous fun x : ℝ ↦ ‖f x‖ ^ p :=
   ((differentiable_of_mem_PW hf).continuous.comp Complex.continuous_ofReal).norm.rpow_const
     fun _ ↦ Or.inr hp.le
 
-private lemma normPow_nonneg (p : ℝ) (f : ℂ → ℂ) : 0 ≤ normPow p f :=
+/-- `‖f‖_p^p` is nonnegative. -/
+lemma normPow_nonneg (p : ℝ) (f : ℂ → ℂ) : 0 ≤ normPow p f :=
   integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
 
 /-- The reproducing kernel of `PW^2` at the origin is `sinc πx` on the real line. -/
-private lemma kernel_ofReal (x : ℝ) :
+lemma kernel_ofReal (x : ℝ) :
     TauCeti.paleyWienerKernel Real.pi 0 x = (Real.sinc (Real.pi * x) : ℂ) := by
   rcases eq_or_ne x 0 with rfl | hx
   · have h := TauCeti.paleyWienerKernel_ofReal_self Real.pi 0
@@ -48,7 +51,8 @@ private lemma kernel_ofReal (x : ℝ) :
     rw [TauCeti.paleyWienerKernel_eq _ h, Real.sinc_of_ne_zero (mul_ne_zero Real.pi_ne_zero hx)]
     simp
 
-private lemma kernel_mem :
+/-- The reproducing kernel at the origin belongs to `PW^2`. -/
+lemma kernel_mem :
     TauCeti.paleyWienerKernel Real.pi 0 ∈ AnalysisToolkit.paleyWienerLp Real.pi 2 := by
   refine (AnalysisToolkit.mem_paleyWienerLp_two_iff Real.pi_pos.le).2
     ⟨_, TauCeti.memLp_paleyWienerKernel_density Real.pi 0, ?_⟩
@@ -405,13 +409,13 @@ private lemma memLp_sinc : MemLp (fun x : ℝ ↦ Real.sinc (Real.pi * x)) 2 := 
   simpa only [kernel_ofReal, Complex.ofReal_re, RCLike.re_to_complex] using h.re
 
 /-- Cauchy–Schwarz for nonnegative real functions. -/
-private lemma integral_mul_sq_le {u v : ℝ → ℝ} (hu0 : ∀ x, 0 ≤ u x) (hv0 : ∀ x, 0 ≤ v x)
-    (hu : MemLp u 2) (hv : MemLp v 2) :
-    (∫ x, u x * v x) ^ 2 ≤ (∫ x, u x ^ 2) * ∫ x, v x ^ 2 := by
-  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := volume) Real.HolderConjugate.two_two
+lemma integral_mul_sq_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {u v : α → ℝ}
+    (hu0 : ∀ x, 0 ≤ u x) (hv0 : ∀ x, 0 ≤ v x) (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
+    (∫ x, u x * v x ∂μ) ^ 2 ≤ (∫ x, u x ^ 2 ∂μ) * ∫ x, v x ^ 2 ∂μ := by
+  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ) Real.HolderConjugate.two_two
     (.of_forall hu0) (.of_forall hv0) (by simpa using hu) (by simpa using hv)
   simp only [Real.rpow_two, ← Real.sqrt_eq_rpow] at h
-  have h0 : 0 ≤ ∫ x, u x * v x := integral_nonneg fun x ↦ mul_nonneg (hu0 x) (hv0 x)
+  have h0 : 0 ≤ ∫ x, u x * v x ∂μ := integral_nonneg fun x ↦ mul_nonneg (hu0 x) (hv0 x)
   refine (pow_le_pow_left₀ h0 h 2).trans_eq ?_
   rw [mul_pow, Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _),
     Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _)]
@@ -426,7 +430,7 @@ theorem pointConst_two : pointConst 2 = 1 := by
       rw [← integral_mul_sinc hf]
       refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun x ↦ ?_))
       simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    have h2 := integral_mul_sq_le (fun x ↦ norm_nonneg (f x))
+    have h2 := integral_mul_sq_le (fun x : ℝ ↦ norm_nonneg (f x))
       (fun x ↦ abs_nonneg (Real.sinc (Real.pi * x))) hfm memLp_sinc.abs
     simp only [sq_abs, integral_sinc_sq, mul_one] at h2
     rw [Real.rpow_two, one_mul]

@@ -40,15 +40,6 @@ lemma eq_of_forall_ofReal_eq {g h : ℂ → ℂ} (hg : Differentiable ℂ g)
 lemma continuous_ofReal_comp (hf : f ∈ PW p) : Continuous fun x : ℝ ↦ f x :=
   hf.1.continuous.comp Complex.continuous_ofReal
 
-/-- `|f|^p` is continuous on `ℝ` for `f ∈ PW^p`. -/
-lemma continuous_norm_rpow (hp : 0 < p) (hf : f ∈ PW p) :
-    Continuous fun x : ℝ ↦ ‖f x‖ ^ p :=
-  (continuous_ofReal_comp hf).norm.rpow_const fun _ ↦ Or.inr hp.le
-
-/-- `‖f‖_p^p` is nonnegative. -/
-lemma normPow_nonneg (p : ℝ) (f : ℂ → ℂ) : 0 ≤ normPow p f :=
-  integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-
 /-- A nonzero function of `PW^p` has positive norm. -/
 lemma normPow_pos_of_ne (hp : 0 < p) (hf : f ∈ PW p) (h0 : f ≠ 0) : 0 < normPow p f := by
   refine (normPow_nonneg p f).lt_of_ne fun h ↦ h0 ?_

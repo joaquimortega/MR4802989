@@ -30,18 +30,6 @@ noncomputable def parityKernel (s x y : ℝ) : ℝ :=
 
 /-! ### An abstract Hilbert–Schmidt bound -/
 
-/-- Cauchy–Schwarz for nonnegative real functions. -/
-private lemma integral_mul_sq_le' {α : Type*} [MeasurableSpace α] {μ : Measure α} {u v : α → ℝ}
-    (hu0 : ∀ x, 0 ≤ u x) (hv0 : ∀ x, 0 ≤ v x) (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
-    (∫ x, u x * v x ∂μ) ^ 2 ≤ (∫ x, u x ^ 2 ∂μ) * ∫ x, v x ^ 2 ∂μ := by
-  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ) Real.HolderConjugate.two_two
-    (.of_forall hu0) (.of_forall hv0) (by simpa using hu) (by simpa using hv)
-  simp only [Real.rpow_two, ← Real.sqrt_eq_rpow] at h
-  have h0 : 0 ≤ ∫ x, u x * v x ∂μ := integral_nonneg fun x ↦ mul_nonneg (hu0 x) (hv0 x)
-  refine (pow_le_pow_left₀ h0 h 2).trans_eq ?_
-  rw [mul_pow, Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _),
-    Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _)]
-
 /-- If `⟪K x, K y⟫ = k x y`, then `∫_J |⟪K x, v⟫|² ≤ ‖k‖_{L²(J²)} ‖v‖²`. -/
 private lemma setIntegral_norm_inner_sq_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] {K : ℝ → E} (hK : Continuous K) (v : E)
@@ -95,7 +83,7 @@ private lemma setIntegral_norm_inner_sq_le {E : Type*} [NormedAddCommGroup E]
   have h3 : (∫ z, F z ∂(ν.prod ν)) ^ 2 ≤ G ^ 2 * H ^ 2 := by
     have hmem : ∀ φ : ℝ × ℝ → ℝ, Continuous φ → MemLp φ 2 (ν.prod ν) := fun φ hφ ↦
       (memLp_two_iff_integrable_sq hφ.aestronglyMeasurable).2 (hcont _ (hφ.pow 2))
-    refine (integral_mul_sq_le' (fun z ↦ by positivity) (fun z ↦ abs_nonneg _)
+    refine (integral_mul_sq_le (fun z ↦ by positivity) (fun z ↦ abs_nonneg _)
       (hmem _ hu) (hmem _ hv)).trans ?_
     have e1 : ∫ z, (‖g z.1‖ * ‖g z.2‖) ^ 2 ∂(ν.prod ν) = G ^ 2 := by
       simp only [mul_pow]
@@ -120,24 +108,12 @@ private lemma setIntegral_norm_inner_sq_le {E : Type*} [NormedAddCommGroup E]
 
 /-! ### The reproducing formula on `ℝ`, for functions of a given parity -/
 
-private lemma kernel_ofReal (x : ℝ) :
-    TauCeti.paleyWienerKernel Real.pi 0 x = (Real.sinc (Real.pi * x) : ℂ) := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · have h := TauCeti.paleyWienerKernel_ofReal_self Real.pi 0
-    rw [Complex.ofReal_zero] at h
-    rw [Complex.ofReal_zero, h, mul_zero, Real.sinc_zero, Complex.ofReal_one]
-    exact div_self (Complex.ofReal_ne_zero.2 Real.pi_ne_zero)
-  · have h : (x : ℂ) ≠ starRingEnd ℂ (0 : ℂ) := by simpa using hx
-    rw [TauCeti.paleyWienerKernel_eq _ h, Real.sinc_of_ne_zero (mul_ne_zero Real.pi_ne_zero hx)]
-    simp
-
-private lemma kernel_mem : TauCeti.paleyWienerKernel Real.pi 0 ∈ PW 2 := by
+/-- The reproducing kernel at the origin belongs to `PW 2`. -/
+private lemma kernel_mem_PW : TauCeti.paleyWienerKernel Real.pi 0 ∈ PW 2 := by
   rw [PW, ENNReal.ofReal_ofNat]
-  refine (AnalysisToolkit.mem_paleyWienerLp_two_iff Real.pi_pos.le).2
-    ⟨_, TauCeti.memLp_paleyWienerKernel_density Real.pi 0, ?_⟩
-  funext z
-  exact (TauCeti.paleyWienerKernel_def _ _ _).symm
+  exact kernel_mem
 
+/-- The functions of `PW^2` are in `L²(ℝ)`. -/
 private lemma memLp_of_mem_PW (hf : f ∈ PW 2) : MemLp (fun x : ℝ ↦ f x) 2 := by
   have h := hf.2.2
   rwa [ENNReal.ofReal_ofNat] at h
@@ -162,7 +138,7 @@ private lemma integral_mul_sinc_sub (hf : f ∈ PW 2) (x : ℝ) :
 private lemma memLp_sinc_sub (x : ℝ) :
     MemLp (fun y : ℝ ↦ (Real.sinc (Real.pi * (x - y)) : ℂ)) 2 := by
   have h : MemLp (fun y : ℝ ↦ (Real.sinc (Real.pi * y) : ℂ)) 2 := by
-    simpa only [kernel_ofReal] using memLp_of_mem_PW kernel_mem
+    simpa only [kernel_ofReal] using memLp_of_mem_PW kernel_mem_PW
   exact h.comp_measurePreserving (Measure.measurePreserving_sub_left volume x)
 
 private lemma memLp_parityKernel (s x : ℝ) :
@@ -221,7 +197,7 @@ private lemma integral_parityPart_mul_parityKernel (hf : f ∈ PW 2) {s : ℝ} (
 
 private lemma integral_parityKernel_mul {s : ℝ} (hs : s ^ 2 = 1) (x x' : ℝ) :
     ∫ y : ℝ, parityKernel s x' y * parityKernel s x y = parityKernel s x' x := by
-  have hm := comp_add_mem kernel_mem (-x')
+  have hm := comp_add_mem kernel_mem_PW (-x')
   have e : ∀ y : ℝ,
       parityPart s (fun z ↦ TauCeti.paleyWienerKernel Real.pi 0 (z + (-x' : ℝ))) y
         = (parityKernel s x' y : ℂ) := fun y ↦ by
