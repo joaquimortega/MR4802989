@@ -24,3 +24,19 @@ Elementary (`abs_one_add_rpow_sub_one_le`): for `p > 0` there is `C_p` with `||1
 Keep as separate lemmas: `norm_deriv_le` (`|f'| ≤ πM`, `θ = π/2`, no reality needed) and `hasSum_riesz` (Step 2 for `θ = π/2`, for all bounded `f`: (7.6), by Step 3 and dominated convergence of the series; the points here are `x + n - 1/2`: replace `n` by `n + 1`).
 
 **Lemma 3.4.** `M = |f(ξ)|`; changing signs, `f(ξ) = M > 0`, and by symmetry `x = ξ + u`, `0 ≤ u ≤ 1/2`. For `M' > M` let `ϑ(s) = arccos(f(s)/M')`: differentiable, `|ϑ'| = |f'|/√(M'² - f²) ≤ π` by the inequality. So `ϑ(ξ+u) ≤ arccos(M/M') + πu`, which is `≤ π` for `M'` near `M`; `cos` decreases on `[0,π]`: `f(ξ+u) ≥ M' cos(arccos(M/M') + πu)`. Let `M' → M`.
+
+## Implementation notes
+* The analytic part (Bernstein, Riesz, Duffin–Schaeffer, Lemma 3.4) is in `PointEvaluation/Variation/Bernstein.lean`
+  (file-length limit); it does not use M01 or M02. `abs_one_add_rpow_sub_one_le` stays in `Variation.lean`, moved
+  above Lemma 3.1. Neither the AnalysisToolkit nor the other libraries had the sharp constant.
+* Step 1: the Fourier coefficients are computed with an explicit antiderivative of `(αλ + β) e^{iaλ}`.
+  `Σ|c_n| = π` is the value of the series at `λ = π`.
+* `sinc` of a complex argument is `dslope Complex.sin 0`.
+* Lemma 3.1 does not use that `φ` or `r` are real on `ℝ` beyond `g = φ r` a.e.:
+  `|φ + εg|^p = |φ|^p |1 + εr|^p`. So Lemma 2.3 is used only in Lemma 3.2 (zeros are real).
+* The fact "`φ r = g` entire, `deg r₁ ≤ deg r₂` implies `g ∈ PW^p`" is one private lemma, used in 3.1, in
+  3.2 (real zeros) and in the case `p = 1/2`.
+* Lemma 3.2, `p = 1/2`, `n = 2`: `φ_ε = λ(φ - ε² h)` with `h = φ/(z - t)²`, `λ = t²/(t² - ε²)`, which gives
+  membership in `PW^p` at once; `λ^{1/2} ≤ λ ≤ 1 + 2ε²/t²`. The integral comparison is a lemma on a weight
+  `w` with `c ≤ w ≤ W` near `t`.
+* Lemma 3.4: `arccos(M/M') + πu ≤ π` holds for every `M' > M`, so no restriction to `M'` near `M`.
