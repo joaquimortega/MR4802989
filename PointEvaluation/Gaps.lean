@@ -58,14 +58,14 @@ theorem IsExtremal.one_sub_le_mul_max (hp : 2 < p) (hφ : IsExtremal p φ) (ht :
   sorry
 
 /-- **Lemma 5.3**, in `α`. (The points where a denominator of `G_α` vanishes are excluded.) -/
-theorem ratioFun_antitoneOn_left {p x : ℝ} (hp : 0 < p) (hx : x ∈ Ioo (0 : ℝ) (1 / 2)) :
+theorem ratioFun_antitoneOn_left {p x : ℝ} (hp : 0 < p) (hx : x ∈ Icc (0 : ℝ) (1 / 2)) :
     AntitoneOn (fun α ↦ ratioFun α p x)
       {α | α ∈ Icc (1 : ℝ) (3 / 2) ∧ α * (1 - x) ≠ 1 / 2 ∧ α * x ≠ 1 / 2} := by
   sorry
 
 /-- **Lemma 5.3**, in `p`. -/
 theorem ratioFun_antitoneOn_right {α x : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2))
-    (hx : x ∈ Ioo (0 : ℝ) (1 / 2)) (h1 : α * (1 - x) ≠ 1 / 2) (h2 : α * x ≠ 1 / 2) :
+    (hx : x ∈ Icc (0 : ℝ) (1 / 2)) (h1 : α * (1 - x) ≠ 1 / 2) (h2 : α * x ≠ 1 / 2) :
     AntitoneOn (fun p ↦ ratioFun α p x) (Ioi 0) := by
   sorry
 

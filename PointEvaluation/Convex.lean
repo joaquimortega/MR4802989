@@ -33,8 +33,9 @@ theorem IsExtremal.even (hp : 1 ≤ p) (hφ : IsExtremal p φ) (z : ℂ) : φ (-
 theorem existsUnique_isExtremal (hp : 1 ≤ p) : ∃! φ, IsExtremal p φ := by
   sorry
 
-/-- **Lemma 3.5**, the form of the solution: it is `∏ (1 - z²/t_n²)` for a strictly increasing sequence
-of positive numbers `t_n`, whose terms are the positive zeros. (The zeros `t_1, t_2, …` are `t 0, t 1, …`.) -/
+/-- **Lemma 3.5**, the form of the solution: it is `∏ (1 - z²/t_n²)` for a strictly increasing
+sequence of positive numbers `t_n`, whose terms are the positive zeros. (The zeros `t_1, t_2, …`
+are `t 0, t 1, …`.) -/
 theorem IsExtremal.exists_zeros (hp : 1 ≤ p) (hφ : IsExtremal p φ) :
     ∃ t : ℕ → ℝ, IsZeroSeq φ t ∧
       ∀ z : ℂ, HasProd (fun n ↦ 1 - z ^ 2 / (t n : ℂ) ^ 2) (φ z) := by

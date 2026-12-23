@@ -39,6 +39,24 @@ theorem weightedProd_logDeriv_strictAntiOn {ι : Type*} [Countable ι] [Nonempty
           StrictAntiOn (logDeriv (weightedProd a s α)) (Ioo u v) := by
   sorry
 
+/-- The logarithmic derivative in Lemma 4.2, as a series. -/
+theorem hasSum_logDeriv_weightedProd {ι : Type*} [Countable ι] {s α : ι → ℝ}
+    (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite) (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (a : ℝ)
+    {x : ℝ} (hx : ∀ i, s i ≠ x) :
+    HasSum (fun i ↦ α i * (1 / (x - s i) + if |s i| ≤ 1 then 0 else 1 / s i))
+      (logDeriv (weightedProd a s α) x - a) := by
+  sorry
+
+/-- The function `Ψ` of two zeros `u ≠ v` of `φ` is, off `u` and `v`, a constant times a function
+of Lemma 4.2: the points are `0`, with exponent `2`, and the zeros, with exponent `p`, or `p - 1`
+for `u` and `v`. -/
+theorem IsExtremal.exists_psiFun_eq_weightedProd (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {u v : ℝ}
+    (hu : φ u = 0) (hv : φ v = 0) (huv : u ≠ v) :
+    ∃ c a : ℝ, 0 < c ∧ ∀ x : ℝ, x ≠ u → x ≠ v → psiFun p φ u v x =
+      c * weightedProd a (fun i : Option (realZeros φ) ↦ i.elim 0 fun s ↦ (s : ℝ))
+        (fun i ↦ i.elim 2 fun s ↦ if (s : ℝ) = u ∨ (s : ℝ) = v then p - 1 else p) x := by
+  sorry
+
 /-- For `p > 1`, `Ψ_n` has exactly one maximum point in `(t_n, t_{n+1})`. -/
 theorem IsExtremal.existsUnique_isMaxOn_psiFun (hp : 1 < p) (hφ : IsExtremal p φ)
     (ht : IsZeroSeq φ t) (n : ℕ) :
