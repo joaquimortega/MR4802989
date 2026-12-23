@@ -21,3 +21,14 @@ Paper: (1.1), (1.2), (1.6), Lemma 2.1, Theorem 2.2, Lemma 2.3. Depends on: libra
 15. `two_mul_integral_normSq_mul_sinc`: for `f ∈ PW⁴`, `g(z) = f(z/2) f*(z/2) ∈ PW²` (`mul_mem_paleyWienerLp`), `g(x) = |f(x/2)|²`; 13 and `x = 2u`.
 16. `pointConst_four_le`. Let `s₊ = max(sinc 2πx, 0)`. By 15 and Cauchy–Schwarz `|f(0)|⁴ ≤ 4 ∫|f|⁴ ∫ s₊²`. `∫ sinc²(2πx) = 1/2`; `sinc 2πx < 0` on `(k + 1/2, k + 1)`, `k ≥ 0`, and symmetric, and there `x ≤ k + 1`:
     `4∫s₊² ≤ 2 - 2 Σ_k ∫_{k+1/2}^{k+1} sin²(2πx)/(π²(k+1)²) dx = 2 - 2 Σ_k 1/(4π²(k+1)²) = 2 - 1/12` (`hasSum_zeta_two`).
+
+## Implementation notes
+All 19 theorems of `Basic.lean` are proved. Differences from the plan:
+* 2: nonemptiness of `S_p` uses `enorm_rpow_le_lintegral` with `r = 1` (the value of the constant is irrelevant).
+* 3: no `dslope` is needed. With `K` the reproducing kernel of `PW^2` at 0 (`sinc πz`) and `k > 2/p`,
+  `z ↦ K(z/k)^k` is in `PW^{2/k} ⊆ PW^p`. The private lemma `comp_div_pow_mem` (power trick) serves 3 and 9.
+* 4: `normPow_pos` follows from the inequality of 2, not from continuity.
+* 13: the reproducing property of Tau Ceti (`paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel`).
+* 16: `∫ min(sinc 2πx, 0)² ≥ 1/48` is proved first for the intervals `[-N, N]` and then by the limit in `N`.
+* Statement remark: in `IsExtremal.comp_neg` the hypothesis `0 < p` is not needed mathematically (change of
+  variable only). The statement is frozen; the proof goes through `isExtremal_of_normPow_le`, which uses it.
