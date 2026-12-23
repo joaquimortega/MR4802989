@@ -1,0 +1,461 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Point evaluation in Paley–Wiener spaces (Brevig, Chirre, Ortega-Cerdà, Seip 2024)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of O. F. Brevig, A. Chirre, J. Ortega-Cerdà, K. Seip,
+    "Point evaluation in Paley–Wiener spaces", J. Anal. Math. 153 (2024), 595–670 (MR4802989).
+
+    Proved here: the theorems, corollaries and lemmas of Sections 1–8 on the smallest constant C_p with
+    |f(0)|^p ≤ C_p ‖f‖_p^p in the Paley–Wiener space PW^p, 0 < p < ∞, and on its extremal functions: the bound
+    C_p ≤ p/2 for 2 ≤ p ≤ 4, the asymptotics for p → ∞ and p → 0, the separation, density and gaps of the zeros,
+    the orthogonality relations, and the associated de Branges space. What the paper quotes and uses is
+    proved too, or is in the libraries: there is no literature hypothesis.
+
+    Different from the paper: Theorem 8.6 is false as printed; its negation and a corrected form (n⁴ for n²) are proved.
+    Lemma 4.4 is proved for p > 1, the range in which it is used.
+    Theorem 1.3 (b) is proved with 1.13 ≤ c_0 ≤ 1.149, a larger interval than the one of the paper.
+    Table 1 is replaced by three upper bounds that are enough for Section 5. Lemmas 6.4–6.6, steps of an algorithm,
+    are replaced by another proof.
+
+    Not proved here, because the paper only quotes, announces or supports them numerically: (1.3), (1.4), (1.5),
+    C_p > p/2 for 1 ≤ p < 2, C_p ≤ p/2 - A(p-2), and some numerical constants. Also not proved, because they are
+    not used: the remarks (3.10) and (3.12), Ramanujan's integral in (7.1), and Section 9.
+
+    Techniques. The power formula of Theorem 2.4 is proved by a contour argument in one half-plane with a
+    regularizing factor. The bounds for the time–frequency concentration operator use Hilbert–Schmidt norms and exact
+    rational arithmetic. The algorithm of Section 6 is replaced by an induction with two inequalities.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the
+    corrections, gaps, clarifications and simplifications; a corrected version of the paper is
+    fixed/paley_wiener_point_evaluation_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Point evaluation in Paley–Wiener spaces"
+    authors: ["Ole Fredrik Brevig", "Andrés Chirre", "Joaquim Ortega-Cerdà", "Kristian Seip"]
+    id: "doi:10.1007/s11854-024-0338-z"
+    type: "article"
+    location: "Sections 1–8"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Hadamard factorization, Paley–Wiener spaces and their reproducing kernel.
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: >-
+      Private library of the same author, Lake dependency (v0.3.0): the Paley–Wiener spaces PW^p, exponential type,
+      the theorems of Paley and Wiener and of Plancherel and Pólya.
+
+classification:
+  arxiv: ["math.CA", "math.CV", "math.FA"]
+  msc2020: ["30D15", "41A17", "41A44", "42A05"]
+
+status:
+  scope: >-
+    Proved: the results of Sections 1–8, with Theorem 8.6 corrected and Theorem 1.3 (b) and Table 1 with weaker
+    constants. Not proved: results that the paper only quotes, announces or supports numerically, and Section 9.
+    About 25000 lines in PointEvaluation/ (33 files); no sorry, axiom or native_decide; no linter
+    warning with the Mathlib standard set; 42 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "PointEval.exists_isExtremal"
+      file: "PointEvaluation/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.existsUnique_isExtremal"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_mono"
+      file: "PointEvaluation/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_nat_mul_le"
+      file: "PointEvaluation/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_two"
+      file: "PointEvaluation/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_four_le"
+      file: "PointEvaluation/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_le_of_mem_Icc"
+      file: "PointEvaluation/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_lt_half"
+      file: "PointEvaluation/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.exists_pointConst_sub_sqrt_bounds"
+      file: "PointEvaluation/LargeP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.tendsto_two_div_mul_pointConst"
+      file: "PointEvaluation/SmallP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.smallPConst_mem_Icc"
+      file: "PointEvaluation/SmallP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.tendsto_two_div_mul_evenPointConst"
+      file: "PointEvaluation/SmallP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.smallPConst_le"
+      file: "PointEvaluation/SmallP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.inv_smallPConst_le"
+      file: "PointEvaluation/SmallP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.im_eq_zero_of_apply_eq_zero"
+      file: "PointEvaluation/Variation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.exists_iUnion_uniformlyDiscrete"
+      file: "PointEvaluation/Separated.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.uniformlyDiscrete"
+      file: "PointEvaluation/Separated.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.uniformlyDense"
+      file: "PointEvaluation/Dense.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.exists_zeros"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.three_fifths_le_sub"
+      file: "PointEvaluation/Gaps.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.two_div_pi_le"
+      file: "PointEvaluation/Gaps.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.two_thirds_le_sub"
+      file: "PointEvaluation/Gaps.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.norm_rpow_eq_integral_zerosBetween"
+      file: "PointEvaluation/PowerFormula.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.deriv_ne_zero"
+      file: "PointEvaluation/Variation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.analyticOrderNatAt_le"
+      file: "PointEvaluation/Variation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.isExtremal_iff_forall_integral_mul_dualFun"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.lintegral_sq_mul_eq_top"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.isExtremal_iff_forall_schwartz"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_rpow_le_of_dual"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_rpow_le_eLpNorm"
+      file: "PointEvaluation/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.pointConst_le_integral_kernelK"
+      file: "PointEvaluation/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.exists_integrable_dualFun_mul"
+      file: "PointEvaluation/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.integral_mul_dualFun_of_schwartz"
+      file: "PointEvaluation/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBSpace_add_smul_mem"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBSpace_complete"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBBasis_orthogonal"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBBasis_dense"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBSpace_H1"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBSpace_H2"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.dBSpace_H3"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.summable_midpoint"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.not_summable_midpoint"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.integral_mul_rational_eq_zero"
+      file: "PointEvaluation/Variation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.integral_mul_sq_div_eq_zero"
+      file: "PointEvaluation/Variation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.norm_mul_cos_le_norm"
+      file: "PointEvaluation/Variation/Bernstein.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.concentration_three_fifths"
+      file: "PointEvaluation/Prolate.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.concentration_two_div_pi"
+      file: "PointEvaluation/Prolate.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.concentration_two_thirds"
+      file: "PointEvaluation/Prolate.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.symmetrization_lower_bound"
+      file: "PointEvaluation/Separated.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.exists_psiFun_le_midpoint"
+      file: "PointEvaluation/Dense.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.one_sub_le_mul_max"
+      file: "PointEvaluation/Gaps.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.integral_kernelK_le"
+      file: "PointEvaluation/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.hasProd_gammaFun"
+      file: "PointEvaluation/GammaFun.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.norm_gammaFun_le_of_le"
+      file: "PointEvaluation/GammaFun.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.pointConst_le_mul"
+      file: "PointEvaluation/SmallP.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.exists_infDist_le"
+      file: "PointEvaluation/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "PointEval.IsExtremal.lintegral_normSq_mul_eq_top"
+      file: "PointEvaluation/DeBranges.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging,
+        the corrected paper. Four independent referee agents for the scaffold (rv1_A to rv1_D).
+        Each agent worked in its own git worktree with a memory-capped build
+        wrapper; a script checked at every merge that no reviewed statement changed.
+      cost:
+        wall_time: "about 3.5 hours, without a pause of two hours"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Implementers: proofs of the reviewed scaffold from the module documents (13 agents); quality pass (6 agents);
+        independent referee of the final statements and documents (rv2).
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Theorem 8.6 is proved with n⁴ in place of n², because the printed form is false (this is proved too).
+    Theorem 1.3 (b) is proved with 1.13 ≤ c_0 ≤ 1.149. Table 1 is replaced by three upper bounds. Lemma 4.4 is proved for
+    p > 1, and for neighbouring gaps at most K times the gap. Theorem 3.10 for p = 1 uses the norm of the functional on PW^1.
+    Theorem 2.4 is stated with one integral and a counting function in place of a sum over the gaps. The sequence of
+    positive zeros starts at t 0. blueprint/README.md and NOTEBOOK.md have the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1_A to rv1_D)"
+    - "Independent Claude Sonnet 5.6 referee agent (reviews/rv2_final)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation, and the final
+    statements and documents at the end. The main statements are checked by lake comparator against the self-contained
+    PointEvaluationChallenge.lean.
+
+alignment:
+  namespace: "PointEval"
+  note: "Definitions: PointEvaluation/Defs.lean, and in the modules that use them. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

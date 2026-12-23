@@ -14,7 +14,7 @@ Paper: Section 7.1. Depends on: M01. Not formalized: the first equality in (7.1)
 * Convexity of `μ` is used in one form only, `stirlingRem_increment_mono`: for `a ≤ b`, `d ≥ 0`,
   `μ(a+d) - μ(a) ≤ μ(b+d) - μ(b)`. The step `μ(2β) - μ(2α) ≥ 2(μ(β) - μ(α))` of (b) is two
   applications of it. That `μ` decreases was not needed.
-* `ν ≥ 0` comes directly from `2t/(t+2) ≤ log(1+t)`, and `ν' ≤ 0` from `log y ≤ sinh(log y)`,
+* `ν ≥ 0` comes directly from `2t/(t+2) ≤ log(1+t)`; that `ν` decreases was not needed,
   so no limits of `ν`, `ν'` are used.
 * `μ(x+N) → 0` follows from `Real.BohrMollerup.tendsto_log_gamma` and Stirling for `N!`.
 * `gammaFun` is exposed. Besides the statements above, `GammaFun.lean` has the public lemmas `gammaFun_neg` (evenness),

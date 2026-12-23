@@ -357,6 +357,11 @@ namespace PointEval
 
 variable {p : ℝ} {φ g f : ℂ → ℂ}
 
+/-- **Lemma 3.2**, first part: the zeros of a solution of (1.6) are real. -/
+theorem IsExtremal.im_eq_zero_of_apply_eq_zero (hp : 0 < p) (hφ : IsExtremal p φ) {z : ℂ}
+    (hz : φ z = 0) : z.im = 0 := by
+  sorry
+
 /-- **Lemma 3.2** (a): if `p ≥ 1/2`, the zeros are simple. -/
 theorem IsExtremal.deriv_ne_zero (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {z : ℂ} (hz : φ z = 0) :
     deriv φ z ≠ 0 := by
@@ -394,6 +399,14 @@ variable {p q : ℝ} {φ ψ f : ℂ → ℂ}
 theorem existsUnique_isExtremal (hp : 1 ≤ p) : ∃! φ, IsExtremal p φ := by
   sorry
 
+/-- **Lemma 3.5**, the form of the solution: it is `∏ (1 - z²/t_n²)` for a strictly increasing
+sequence of positive numbers `t_n`, whose terms are the positive zeros. (The zeros `t_1, t_2, …`
+are `t 0, t 1, …`.) -/
+theorem IsExtremal.exists_zeros (hp : 1 ≤ p) (hφ : IsExtremal p φ) :
+    ∃ t : ℕ → ℝ, IsZeroSeq φ t ∧
+      ∀ z : ℂ, HasProd (fun n ↦ 1 - z ^ 2 / (t n : ℂ) ^ 2) (φ z) := by
+  sorry
+
 /-- **Theorem 3.6.** For `1 ≤ p < ∞`, a function `φ ∈ PW^p`, not zero, is the extremal function if
 and only if `f(0) = ∫ f Φ` for every `f ∈ PW^p`. -/
 theorem isExtremal_iff_forall_integral_mul_dualFun (hp : 1 ≤ p) (hφ : φ ∈ PW p) (h0 : φ ≠ 0) :
@@ -412,6 +425,15 @@ band `|ξ| < π` of the paper is `|ξ| < 1/2`.) -/
 theorem isExtremal_iff_forall_schwartz (hp : 1 ≤ p) (hφ : φ ∈ PW p) (h0 : φ ≠ 0) :
     IsExtremal p φ ↔ ∀ f : 𝓢(ℝ, ℂ), tsupport (𝓕 (f : ℝ → ℂ)) ⊆ Ioo (-(1 / 2)) (1 / 2) →
       ∫ x : ℝ, f x * dualFun p φ x = f 0 := by
+  sorry
+
+/-- **Theorem 3.10.** For `1 ≤ p < ∞` and `φ ∈ PW^p` with `φ(0) = 1`: if the functional
+`f ↦ f(0) - (Φ * f)(0)` has norm at most `D` on `PW^p`, then `C_p^{1/p} ≤ 1/‖φ‖_p + D`.
+The lower bound of (3.11) is the first inequality. -/
+theorem pointConst_rpow_le_of_dual (hp : 1 ≤ p) (hφ : φ ∈ PW p) (h0 : φ 0 = 1) {D : ℝ} (hD : 0 ≤ D)
+    (h : ∀ f ∈ PW p, ‖f 0 - ∫ x : ℝ, dualFun p φ x * f (-x)‖ ≤ D * normPow p f ^ (1 / p)) :
+    normPow p φ ^ (-(1 / p)) ≤ pointConst p ^ (1 / p) ∧
+      pointConst p ^ (1 / p) ≤ normPow p φ ^ (-(1 / p)) + D := by
   sorry
 
 /-- **Theorem 3.10** for `1 < p < ∞`, as in the paper: `D = ‖φ₂ - Φ * φ₂‖_q`, `φ₂ = sinc π·`.
@@ -704,6 +726,11 @@ namespace PointEval
 
 variable {p : ℝ} {φ : ℂ → ℂ} {t : ℕ → ℝ}
 
+/-- **Theorem 8.5**: `B_p` is a linear space. -/
+theorem dBSpace_add_smul_mem {F G : ℂ → ℂ} (hF : F ∈ dBSpace p φ) (hG : G ∈ dBSpace p φ) (c : ℂ) :
+    F + c • G ∈ dBSpace p φ := by
+  sorry
+
 /-- **Theorem 8.5**: `B_p` is complete. -/
 theorem dBSpace_complete (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℕ → ℂ → ℂ}
     (hF : ∀ k, F k ∈ dBSpace p φ)
@@ -755,7 +782,7 @@ theorem IsExtremal.summable_midpoint (hp : 1 < p) (hφ : IsExtremal p φ) (ht : 
       (‖φ ((t n + t (n + 1)) / 2 : ℝ)‖ ^ p * ((n : ℝ) + 1) ^ 4)⁻¹ := by
   sorry
 
-/-- The series (8.12) of the paper, with `n²`, diverges for every `p`. -/
+/-- The series (8.12) of the paper, with `n²`, diverges for every `p ≥ 1`. -/
 theorem IsExtremal.not_summable_midpoint (hp : 1 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t) :
     ¬ Summable fun n : ℕ ↦
       (‖φ ((t n + t (n + 1)) / 2 : ℝ)‖ ^ p * ((n : ℝ) + 1) ^ 2)⁻¹ := by

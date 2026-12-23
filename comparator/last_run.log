@@ -9,41 +9,45 @@ warning: PointEvaluationChallenge.lean:299:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:331:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:361:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:366:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:394:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:371:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:399:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:404:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:405:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:412:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:419:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:451:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:456:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:484:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:512:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:517:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:522:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:550:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:556:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:562:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:587:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:617:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:622:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:627:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:634:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:642:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:672:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:679:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:708:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:718:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:725:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:732:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:740:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:417:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:425:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:433:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:441:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:473:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:478:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:506:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:534:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:539:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:544:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:572:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:578:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:584:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:609:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:639:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:644:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:649:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:656:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:664:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:694:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:701:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:730:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:735:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:745:8: declaration uses `sorry`
-warning: PointEvaluationChallenge.lean:753:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:752:8: declaration uses `sorry`
 warning: PointEvaluationChallenge.lean:759:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:767:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:772:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:780:8: declaration uses `sorry`
+warning: PointEvaluationChallenge.lean:786:8: declaration uses `sorry`
 Build completed successfully (18401 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PointEval.exists_isExtremal, PointEval.existsUnique_isExtremal, PointEval.pointConst_mono, PointEval.pointConst_nat_mul_le, PointEval.pointConst_two, PointEval.pointConst_four_le, PointEval.pointConst_le_of_mem_Icc, PointEval.pointConst_lt_half, PointEval.exists_pointConst_sub_sqrt_bounds, PointEval.tendsto_two_div_mul_pointConst, PointEval.smallPConst_mem_Icc, PointEval.tendsto_two_div_mul_evenPointConst, PointEval.smallPConst_le, PointEval.inv_smallPConst_le, PointEval.IsExtremal.exists_iUnion_uniformlyDiscrete, PointEval.IsExtremal.uniformlyDiscrete, PointEval.IsExtremal.uniformlyDense, PointEval.IsExtremal.three_fifths_le_sub, PointEval.IsExtremal.two_div_pi_le, PointEval.IsExtremal.two_thirds_le_sub, PointEval.norm_rpow_eq_integral_zerosBetween, PointEval.IsExtremal.deriv_ne_zero, PointEval.IsExtremal.analyticOrderNatAt_le, PointEval.isExtremal_iff_forall_integral_mul_dualFun, PointEval.IsExtremal.lintegral_sq_mul_eq_top, PointEval.isExtremal_iff_forall_schwartz, PointEval.pointConst_rpow_le_eLpNorm, PointEval.IsExtremal.pointConst_le_integral_kernelK, PointEval.IsExtremal.exists_integrable_dualFun_mul, PointEval.IsExtremal.integral_mul_dualFun_of_schwartz, PointEval.dBSpace_complete, PointEval.dBBasis_orthogonal, PointEval.dBBasis_dense, PointEval.dBSpace_H1, PointEval.dBSpace_H2, PointEval.dBSpace_H3, PointEval.IsExtremal.summable_midpoint, PointEval.IsExtremal.not_summable_midpoint, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PointEvaluationChallenge
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PointEval.exists_isExtremal, PointEval.existsUnique_isExtremal, PointEval.pointConst_mono, PointEval.pointConst_nat_mul_le, PointEval.pointConst_two, PointEval.pointConst_four_le, PointEval.pointConst_le_of_mem_Icc, PointEval.pointConst_lt_half, PointEval.exists_pointConst_sub_sqrt_bounds, PointEval.tendsto_two_div_mul_pointConst, PointEval.smallPConst_mem_Icc, PointEval.tendsto_two_div_mul_evenPointConst, PointEval.smallPConst_le, PointEval.inv_smallPConst_le, PointEval.IsExtremal.im_eq_zero_of_apply_eq_zero, PointEval.IsExtremal.exists_iUnion_uniformlyDiscrete, PointEval.IsExtremal.uniformlyDiscrete, PointEval.IsExtremal.uniformlyDense, PointEval.IsExtremal.exists_zeros, PointEval.IsExtremal.three_fifths_le_sub, PointEval.IsExtremal.two_div_pi_le, PointEval.IsExtremal.two_thirds_le_sub, PointEval.norm_rpow_eq_integral_zerosBetween, PointEval.IsExtremal.deriv_ne_zero, PointEval.IsExtremal.analyticOrderNatAt_le, PointEval.isExtremal_iff_forall_integral_mul_dualFun, PointEval.IsExtremal.lintegral_sq_mul_eq_top, PointEval.isExtremal_iff_forall_schwartz, PointEval.pointConst_rpow_le_of_dual, PointEval.pointConst_rpow_le_eLpNorm, PointEval.IsExtremal.pointConst_le_integral_kernelK, PointEval.IsExtremal.exists_integrable_dualFun_mul, PointEval.IsExtremal.integral_mul_dualFun_of_schwartz, PointEval.dBSpace_add_smul_mem, PointEval.dBSpace_complete, PointEval.dBBasis_orthogonal, PointEval.dBBasis_dense, PointEval.dBSpace_H1, PointEval.dBSpace_H2, PointEval.dBSpace_H3, PointEval.IsExtremal.summable_midpoint, PointEval.IsExtremal.not_summable_midpoint, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PointEvaluationChallenge
 Building PointEvaluationSolution
-Build completed successfully (21026 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PointEval.exists_isExtremal, PointEval.existsUnique_isExtremal, PointEval.pointConst_mono, PointEval.pointConst_nat_mul_le, PointEval.pointConst_two, PointEval.pointConst_four_le, PointEval.pointConst_le_of_mem_Icc, PointEval.pointConst_lt_half, PointEval.exists_pointConst_sub_sqrt_bounds, PointEval.tendsto_two_div_mul_pointConst, PointEval.smallPConst_mem_Icc, PointEval.tendsto_two_div_mul_evenPointConst, PointEval.smallPConst_le, PointEval.inv_smallPConst_le, PointEval.IsExtremal.exists_iUnion_uniformlyDiscrete, PointEval.IsExtremal.uniformlyDiscrete, PointEval.IsExtremal.uniformlyDense, PointEval.IsExtremal.three_fifths_le_sub, PointEval.IsExtremal.two_div_pi_le, PointEval.IsExtremal.two_thirds_le_sub, PointEval.norm_rpow_eq_integral_zerosBetween, PointEval.IsExtremal.deriv_ne_zero, PointEval.IsExtremal.analyticOrderNatAt_le, PointEval.isExtremal_iff_forall_integral_mul_dualFun, PointEval.IsExtremal.lintegral_sq_mul_eq_top, PointEval.isExtremal_iff_forall_schwartz, PointEval.pointConst_rpow_le_eLpNorm, PointEval.IsExtremal.pointConst_le_integral_kernelK, PointEval.IsExtremal.exists_integrable_dualFun_mul, PointEval.IsExtremal.integral_mul_dualFun_of_schwartz, PointEval.dBSpace_complete, PointEval.dBBasis_orthogonal, PointEval.dBBasis_dense, PointEval.dBSpace_H1, PointEval.dBSpace_H2, PointEval.dBSpace_H3, PointEval.IsExtremal.summable_midpoint, PointEval.IsExtremal.not_summable_midpoint, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PointEvaluationSolution
+Build completed successfully (21028 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PointEval.exists_isExtremal, PointEval.existsUnique_isExtremal, PointEval.pointConst_mono, PointEval.pointConst_nat_mul_le, PointEval.pointConst_two, PointEval.pointConst_four_le, PointEval.pointConst_le_of_mem_Icc, PointEval.pointConst_lt_half, PointEval.exists_pointConst_sub_sqrt_bounds, PointEval.tendsto_two_div_mul_pointConst, PointEval.smallPConst_mem_Icc, PointEval.tendsto_two_div_mul_evenPointConst, PointEval.smallPConst_le, PointEval.inv_smallPConst_le, PointEval.IsExtremal.im_eq_zero_of_apply_eq_zero, PointEval.IsExtremal.exists_iUnion_uniformlyDiscrete, PointEval.IsExtremal.uniformlyDiscrete, PointEval.IsExtremal.uniformlyDense, PointEval.IsExtremal.exists_zeros, PointEval.IsExtremal.three_fifths_le_sub, PointEval.IsExtremal.two_div_pi_le, PointEval.IsExtremal.two_thirds_le_sub, PointEval.norm_rpow_eq_integral_zerosBetween, PointEval.IsExtremal.deriv_ne_zero, PointEval.IsExtremal.analyticOrderNatAt_le, PointEval.isExtremal_iff_forall_integral_mul_dualFun, PointEval.IsExtremal.lintegral_sq_mul_eq_top, PointEval.isExtremal_iff_forall_schwartz, PointEval.pointConst_rpow_le_of_dual, PointEval.pointConst_rpow_le_eLpNorm, PointEval.IsExtremal.pointConst_le_integral_kernelK, PointEval.IsExtremal.exists_integrable_dualFun_mul, PointEval.IsExtremal.integral_mul_dualFun_of_schwartz, PointEval.dBSpace_add_smul_mem, PointEval.dBSpace_complete, PointEval.dBBasis_orthogonal, PointEval.dBBasis_dense, PointEval.dBSpace_H1, PointEval.dBSpace_H2, PointEval.dBSpace_H3, PointEval.IsExtremal.summable_midpoint, PointEval.IsExtremal.not_summable_midpoint, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PointEvaluationSolution
 Running Lean default kernel on solution
 Lean default kernel accepts the solution
 Your solution is okay!
