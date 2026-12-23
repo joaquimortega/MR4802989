@@ -572,7 +572,7 @@ theorem IsExtremal.summable_midpoint (hp : 1 < p) (hφ : IsExtremal p φ) (ht : 
   rw [← div_eq_mul_inv, le_div_iff₀ h8, inv_mul_le_iff₀ (mul_pos hapos (pow_pos hk0 4))]
   exact h4.trans_eq (by ring)
 
-/-- The series (8.12) of the paper, with `n²`, diverges for every `p`. -/
+/-- The series (8.12) of the paper, with `n²`, diverges for every `p ≥ 1`. -/
 theorem IsExtremal.not_summable_midpoint (hp : 1 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t) :
     ¬ Summable fun n : ℕ ↦
       (‖φ ((t n + t (n + 1)) / 2 : ℝ)‖ ^ p * ((n : ℝ) + 1) ^ 2)⁻¹ := by

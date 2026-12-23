@@ -16,7 +16,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 log=$(mktemp); scripts/lbuild PointEvaluation >"$log" 2>&1 || true
 grep -v "declaration uses .sorry." "$log" | grep -iE "warning|error" | head -5 || true
 tail -1 "$log"; rm -f "$log"
-if git rev-parse -q --verify scaffold-final >/dev/null; then python3 scripts/check_statements.py scaffold-final . | tail -1; fi
+python3 scripts/check_statements.py scaffold-reviewed . | tail -1
 python3 scripts/check_binders.py PointEvaluation | tail -1
 git worktree remove --force ../wt-MR4802989/$t && git branch -D $prefix/$t >/dev/null
 echo "remaining sorries: $(grep -rw --include=*.lean -c sorry PointEvaluation | awk -F: '{s+=$2} END {print s}')"
