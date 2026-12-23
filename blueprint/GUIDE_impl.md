@@ -30,4 +30,5 @@ Practical notes.
 * **Indices.** `t 0` in Lean is `t_1` in the paper. `normPow p f` is the `p`-th power of the norm.
 * **The paper.** `literature/work/paper.txt` loses square roots and fractions: look at the page image (`pdftoppm -f N -l N -r 110 -png`). `literature/` is read-only for you.
 * **Numerical inequalities.** Prove them with rational bounds (`Real.pi_gt_d6`, `Real.exp_one_lt_d9`, `norm_num`, Taylor bounds); test each one in Python first, with its margin.
+* **Scratch files.** Keep helper scripts and scratch files in `scratch/` of your own worktree, not in the shared session scratchpad: other agents use the same names there.
 * **Memory.** One Lean process has 7 GB. Split a slow proof into lemmas; do not raise the limit.
