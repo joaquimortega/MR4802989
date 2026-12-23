@@ -20,3 +20,25 @@ The set `{α x = 1/2 …}`: `G_α` has removable singularities where Lean gives 
 **Theorem 1.5(a)**: for `p = 2`, `φ = sinc π·`, `t_1 = 1`. For `2 < p ≤ 4` the paper, (5.15)–(5.22). At the end: if `t_1 < 2/π`, `1 - Λ ≤ t_1√B`, `B = (2log3-8/9)(16log(3/2)-6203/960)`, so `0.1187 ≤ (2/π)√B < 0.1174` (margin `0.0013`; `log 2, log 3, π` to 6 digits). `A = (16/3)log(3/2)-2 = 0.1625 < √B = 0.18438`, and the exponents of `A^{(4-p)/p}(√B)^{2(p-2)/p}` add up to 1.
 
 **Theorem 1.5(b)**: `p = 2` clear. *Step 1*: `δ₀ = 3/5`, `γ = 2/π`. If `3/5 ≤ δ < 2/π`: `α ≤ 10/(3π)`, `β = δ/(γ+δ/2) ≤ 2/3`; `1-Λ ≥ 0.1187`, `δ max(A,B) ≤ (2/π)·0.163 < 0.104`. So all gaps are `≥ 2/π`. *Step 2*: `δ₀ = γ = 2/π`. If `2/π ≤ δ < 2/3`: `α ≤ π/3`, `β ≤ 0.6874`, `B ≤ 0.1389`; `1-Λ ≥ 0.1027`, `δ max(A,B) ≤ (2/3)·0.1535 < 0.1024`.
+
+## Implementation notes
+* **Files.** `GapsAux.lean` (Hölder, integral over the complement of an interval, the improper and elementary integrals, the cosine
+  product, (5.7), the `min` inequality, the numbers of 1.5(a)); `GapsCommon.lean` (`ψ`, the lower bound `one_sub_le_of_upper`,
+  `Ψ` on `[a,b]`, the symmetrized product over the zeros); `GapsFirst.lean` (1.5(a) for `2 < p ≤ 4`, the zeros for `p = 2`);
+  `Gaps.lean` (the frozen statements and what depends on `gFun`, `ratioFun`, `constA`, `constB`).
+* **Common argument.** `one_sub_le_of_upper` turns `∫_{ℝ∖J}Ψ ≤ M^p δ^{2p-1} μ^{2-p} m(β)^{p-2} C` into
+  `1 - Λ ≤ δ (4C/3)^{2/p} B(β)^{1-2/p}` for any `β ≥ δ/μ`; 5.1(b) takes `β = 4/5`, `C = 1/6`, Lemma 5.2 takes
+  `C = 3A/4`. No monotonicity of `B` in `β` is needed there.
+* **Cosine product.** `∏_{j<N}(1 - u²/(j+1/2)²) → cos πu` for *every* `u`, from Euler's sine product at `1/2 + u` divided by the
+  one at `1/2`; so no exceptional points (`sin πu = 0`) occur.
+* **Lemma 5.2.** The product is taken from `hasProd_symmetrization` at `x = μ`. At a point where `G_α(x) = 0` (`α x = 1/2`) Lean
+  gives `ratioFun = 0` and the inequality is trivial; no a.e. argument is needed there.
+* **Lemma 5.3 and `A`.** Everything is proved on the finite partial products (`quotProd_anti`, `quotProd_one_mul_le`) and passed to
+  the limit. `R ≥ κ⁴ r₁` is used off the point `α x = 1/2`.
+* **Numbers.** `B ≤ 0.15` for all `0 ≤ β ≤ 0.7` (serves both steps of 1.5(b)). For `κ⁴ ≥ 0.499` one needs `κ ≥ 0.8405`
+  (`0.8404⁴ < 0.499`), for `κ⁴ ≥ 0.589` one takes `κ ≥ 0.8761`. In 1.5(a) only `√(C B₁) ≤ 0.186` is used.
+* **Black boxes used** (from other modules): `norm_mul_cos_le_norm`, `integral_mul_sq_div_eq_zero`,
+  `integral_mul_div_sub_eq_zero`, `concentration_*`, `hasProd_symmetrization`, `im_eq_zero_of_apply_eq_zero`,
+  `deriv_ne_zero`, `IsExtremal.even`, `isExtremal_two_iff`.
+* **Paper.** NOTEBOOK: only the two mistakes already listed above (the missing power `p` of `‖ψ‖_∞` in Lemma 5.2; the false
+  concavity `f'' ≤ 0` on `[0, 3/2]` in Lemma 5.3).
