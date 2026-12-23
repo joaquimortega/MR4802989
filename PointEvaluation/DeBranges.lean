@@ -112,11 +112,70 @@ private lemma isExpTypeLE_zero_eval (P : Polynomial ℂ) :
         Polynomial.eval_X, pow_succ, mul_assoc]
     rwa [e]
 
+/-- If `∫ |F|² / |φ| < ∞` for an entire function `F` and an extremal function `φ` of `p = 1`, then
+`F` vanishes at the zeros of `φ`, since these are simple. -/
+private lemma apply_eq_zero_of_integrable_dBWeight (hφ : IsExtremal 1 φ) {F : ℂ → ℂ}
+    (hFd : Differentiable ℂ F)
+    (hint : Integrable fun x : ℝ ↦ ‖φ x‖ ^ ((1 : ℝ) - 2) * ‖F x‖ ^ 2) {z : ℂ} (hz : φ z = 0) :
+    F z = 0 := by
+  have him := hφ.im_eq_zero_of_apply_eq_zero one_pos hz
+  set s : ℝ := z.re
+  have hzs : z = s := Complex.ext rfl (by simp [him])
+  rw [hzs] at hz ⊢
+  by_contra hFs
+  have hderiv : HasDerivAt (fun x : ℝ ↦ φ x) (deriv φ s) s := (hφ.1.1 s).hasDerivAt.comp_ofReal
+  obtain ⟨K, hK0, hK⟩ := hderiv.isBigO_sub.exists_pos
+  have hFev : ∀ᶠ x : ℝ in 𝓝 s, ‖F s‖ / 2 < ‖F x‖ :=
+    hFd.continuous_comp_ofReal.norm.continuousAt.eventually_const_lt
+      (half_lt_self (norm_pos_iff.2 hFs))
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hK.bound.and hFev)
+  have hsimple : ∀ᶠ x : ℝ in 𝓝[≠] s, φ x ≠ 0 :=
+    hderiv.eventually_ne (hφ.deriv_ne_zero (by norm_num) hz) (c := 0)
+  obtain ⟨δ', hδ', hball'⟩ := Metric.eventually_nhds_iff_ball.1
+    (eventually_nhdsWithin_iff.1 hsimple)
+  set r : ℝ := min δ δ' / 2 with hr
+  have hr0 : 0 < r := by positivity
+  have hinv : IntervalIntegrable (fun x : ℝ ↦ (x - s)⁻¹) volume s (s + r) := by
+    refine IntervalIntegrable.mono_fun'
+      (g := fun x ↦ K / (‖F s‖ / 2) ^ 2 * (‖φ x‖ ^ ((1 : ℝ) - 2) * ‖F x‖ ^ 2))
+      (hint.const_mul _).intervalIntegrable
+      (measurable_id.sub_const s).inv.aestronglyMeasurable ?_
+    rw [EventuallyLE, ae_restrict_iff' measurableSet_uIoc]
+    refine .of_forall fun x hx ↦ ?_
+    rw [uIoc_of_le (by linarith)] at hx
+    have hxs : 0 < x - s := sub_pos.2 hx.1
+    have hxball : ∀ d, r < d → x ∈ Metric.ball s d := fun d hd ↦ by
+      rw [Metric.mem_ball, Real.dist_eq, abs_of_pos hxs]
+      linarith [hx.2]
+    have h1 := hball x (hxball δ (by linarith [min_le_left δ δ', hr0]))
+    have h2 : φ x ≠ 0 :=
+      hball' x (hxball δ' (by linarith [min_le_right δ δ', hr0])) (sub_ne_zero.1 hxs.ne')
+    have h3 : ‖φ x‖ ≤ K * (x - s) := by
+      have h4 := h1.1
+      rwa [hz, sub_zero, Real.norm_of_nonneg hxs.le] at h4
+    have h5 : 0 < ‖φ x‖ := norm_pos_iff.2 h2
+    have h6 : (‖F s‖ / 2) ^ 2 ≤ ‖F x‖ ^ 2 :=
+      pow_le_pow_left₀ (by positivity) h1.2.le 2
+    have h7 : (0 : ℝ) < (‖F s‖ / 2) ^ 2 := by
+      have := norm_pos_iff.2 hFs
+      positivity
+    have e : ‖φ x‖ ^ ((1 : ℝ) - 2) = ‖φ x‖⁻¹ := by
+      rw [show (1 : ℝ) - 2 = -1 by norm_num, Real.rpow_neg_one]
+    have h8 : (x - s)⁻¹ ≤ K * ‖φ x‖⁻¹ := by
+      rw [← div_eq_mul_inv, le_div_iff₀ h5, inv_mul_le_iff₀ hxs, mul_comm]
+      exact h3
+    rw [Real.norm_of_nonneg (inv_nonneg.2 hxs.le), e, div_mul_eq_mul_div, le_div_iff₀ h7,
+      ← mul_assoc]
+    exact mul_le_mul h8 h6 h7.le (by positivity)
+  rcases intervalIntegrable_sub_inv_iff.1 hinv with h | h
+  · linarith
+  · exact h left_mem_uIcc
+
 /-- The space `B_1` is trivial (remark before Theorem 8.5). -/
 theorem mem_dBSpace_one_iff (hφ : IsExtremal 1 φ) {F : ℂ → ℂ} :
     F ∈ dBSpace 1 φ ↔ ∃ c : ℂ, F = c • φ := by
   have hsm : ∀ g : ℂ → ℂ, Differentiable ℂ g → AEStronglyMeasurable (fun x : ℝ ↦ g x) :=
-    fun g hg ↦ (continuous_comp_ofReal hg).aestronglyMeasurable
+    fun g hg ↦ hg.continuous_comp_ofReal.aestronglyMeasurable
   constructor
   swap
   · rintro ⟨c, rfl⟩
@@ -126,7 +185,7 @@ theorem mem_dBSpace_one_iff (hφ : IsExtremal 1 φ) {F : ℂ → ℂ} :
       refine ((integrable_norm_rpow_of_mem_PW one_pos hφ.1).const_mul (‖c‖ ^ 2)).congr
         (.of_forall fun x ↦ ?_)
       simp only [Pi.smul_apply, norm_smul, mul_pow]
-      rw [mul_left_comm (‖φ x‖ ^ ((1 : ℝ) - 2)), rpow_sub_two_mul_sq one_pos]
+      rw [mul_left_comm (‖φ x‖ ^ ((1 : ℝ) - 2)), norm_rpow_sub_two_mul_sq one_pos]
     refine ⟨hmem.1, hmem.2.1, hLp, fun ε hε ↦ ⟨_, hmem, hLp, ?_⟩⟩
     simpa only [sub_self, norm_zero, zero_pow two_ne_zero, integral_zero] using hε
   rintro ⟨hFd, hFt, hF2, -⟩
@@ -141,71 +200,12 @@ theorem mem_dBSpace_one_iff (hφ : IsExtremal 1 φ) {F : ℂ → ℂ} :
     refine le_mul_of_one_le_left (sq_nonneg _) ?_
     exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos (norm_pos_iff.2 hx)
       (hφ.norm_ofReal_le_one one_pos x) (by norm_num)
-  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ x : ℝ, ‖F x‖ ≤ M := by
-    have hmem : F ∈ PW 2 := ⟨hFd, hFt, by rwa [ENNReal.ofReal_ofNat]⟩
-    refine ⟨(pointConst 2 * normPow 2 F) ^ (2 : ℝ)⁻¹, fun x ↦ ?_⟩
-    have h1 := norm_rpow_ofReal_le_pointConst_mul two_pos hmem x
-    have h2 := Real.rpow_le_rpow (by positivity) h1 (by norm_num : (0 : ℝ) ≤ 2⁻¹)
-    rwa [Real.rpow_rpow_inv (norm_nonneg _) two_ne_zero] at h2
+  obtain ⟨M, hM⟩ := exists_norm_ofReal_le_of_mem_PW two_pos
+    (show F ∈ PW 2 from ⟨hFd, hFt, by rwa [ENNReal.ofReal_ofNat]⟩)
   have hgrow := hFt.norm_le_mul_exp_abs_im hFd hM
   -- `F` vanishes at the zeros of `φ`
-  have hzero : ∀ z, φ z = 0 → F z = 0 ∧ deriv φ z ≠ 0 := by
-    intro z hz
-    refine ⟨?_, hφ.deriv_ne_zero (by norm_num) hz⟩
-    have him := hφ.im_eq_zero_of_apply_eq_zero one_pos hz
-    set s : ℝ := z.re
-    have hzs : z = s := Complex.ext rfl (by simp [him])
-    rw [hzs] at hz ⊢
-    by_contra hFs
-    have hderiv : HasDerivAt (fun x : ℝ ↦ φ x) (deriv φ s) s := (hφ.1.1 s).hasDerivAt.comp_ofReal
-    obtain ⟨K, hK0, hK⟩ := hderiv.isBigO_sub.exists_pos
-    have hFev : ∀ᶠ x : ℝ in 𝓝 s, ‖F s‖ / 2 < ‖F x‖ :=
-      (continuous_comp_ofReal hFd).norm.continuousAt.eventually_const_lt
-        (half_lt_self (norm_pos_iff.2 hFs))
-    have hne : ∀ᶠ x : ℝ in 𝓝 s, φ x ≠ 0 → True := .of_forall fun _ _ ↦ trivial
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 ((hK.bound.and hFev).and hne)
-    have hsimple : ∀ᶠ x : ℝ in 𝓝[≠] s, φ x ≠ 0 :=
-      hderiv.eventually_ne (hφ.deriv_ne_zero (by norm_num) hz)
-        (c := 0)
-    obtain ⟨δ', hδ', hball'⟩ := Metric.eventually_nhds_iff_ball.1
-      (eventually_nhdsWithin_iff.1 hsimple)
-    set r : ℝ := min δ δ' / 2 with hr
-    have hr0 : 0 < r := by positivity
-    have hinv : IntervalIntegrable (fun x : ℝ ↦ (x - s)⁻¹) volume s (s + r) := by
-      refine IntervalIntegrable.mono_fun'
-        (g := fun x ↦ K / (‖F s‖ / 2) ^ 2 * (‖φ x‖ ^ ((1 : ℝ) - 2) * ‖F x‖ ^ 2))
-        (hint.const_mul _).intervalIntegrable
-        (measurable_id.sub_const s).inv.aestronglyMeasurable ?_
-      rw [EventuallyLE, ae_restrict_iff' measurableSet_uIoc]
-      refine .of_forall fun x hx ↦ ?_
-      rw [uIoc_of_le (by linarith)] at hx
-      have hxs : 0 < x - s := sub_pos.2 hx.1
-      have hxball : ∀ d, r < d → x ∈ Metric.ball s d := fun d hd ↦ by
-        rw [Metric.mem_ball, Real.dist_eq, abs_of_pos hxs]
-        linarith [hx.2]
-      have h1 := hball x (hxball δ (by linarith [min_le_left δ δ', hr0]))
-      have h2 : φ x ≠ 0 :=
-        hball' x (hxball δ' (by linarith [min_le_right δ δ', hr0])) (sub_ne_zero.1 hxs.ne')
-      have h3 : ‖φ x‖ ≤ K * (x - s) := by
-        have h4 := h1.1.1
-        rwa [hz, sub_zero, Real.norm_of_nonneg hxs.le] at h4
-      have h5 : 0 < ‖φ x‖ := norm_pos_iff.2 h2
-      have h6 : (‖F s‖ / 2) ^ 2 ≤ ‖F x‖ ^ 2 :=
-        pow_le_pow_left₀ (by positivity) h1.1.2.le 2
-      have h7 : (0 : ℝ) < (‖F s‖ / 2) ^ 2 := by
-        have := norm_pos_iff.2 hFs
-        positivity
-      have e : ‖φ x‖ ^ ((1 : ℝ) - 2) = ‖φ x‖⁻¹ := by
-        rw [show (1 : ℝ) - 2 = -1 by norm_num, Real.rpow_neg_one]
-      have h8 : (x - s)⁻¹ ≤ K * ‖φ x‖⁻¹ := by
-        rw [← div_eq_mul_inv, le_div_iff₀ h5, inv_mul_le_iff₀ hxs, mul_comm]
-        exact h3
-      rw [Real.norm_of_nonneg (inv_nonneg.2 hxs.le), e, div_mul_eq_mul_div, le_div_iff₀ h7,
-        ← mul_assoc]
-      exact mul_le_mul h8 h6 h7.le (by positivity)
-    rcases intervalIntegrable_sub_inv_iff.1 hinv with h | h
-    · linarith
-    · exact h left_mem_uIcc
+  have hzero : ∀ z, φ z = 0 → F z = 0 ∧ deriv φ z ≠ 0 := fun z hz ↦
+    ⟨apply_eq_zero_of_integrable_dBWeight hφ hFd hint hz, hφ.deriv_ne_zero (by norm_num) hz⟩
   obtain ⟨ω, hω, hFω⟩ := exists_eq_mul_of_simple_zeros hFd hφ.1.1 hzero
   obtain ⟨P, hP⟩ := hφ.exists_polynomial_of_norm_mul_le le_rfl hω 1 0 (C := M) fun z ↦ by
     have h1 := hgrow z
@@ -219,7 +219,7 @@ theorem mem_dBSpace_one_iff (hφ : IsExtremal 1 φ) {F : ℂ → ℂ} :
       exact isExpTypeLE_zero_eval P
     · have e : (fun x : ℝ ↦ ‖φ x‖ ^ ((1 : ℝ) - 2) * ‖F x‖ ^ 2) =
           fun x : ℝ ↦ ‖ω x‖ ^ 2 * ‖φ x‖ ^ (1 : ℝ) := funext fun x ↦ by
-        rw [hFω, norm_mul, mul_pow, ← mul_assoc, rpow_sub_two_mul_sq one_pos, mul_comm]
+        rw [hFω, norm_mul, mul_pow, ← mul_assoc, norm_rpow_sub_two_mul_sq one_pos, mul_comm]
       rw [e] at hint
       exact hint.lintegral_lt_top.ne
   obtain ⟨c, hc⟩ := hconst
@@ -237,7 +237,7 @@ theorem dBSpace_add_smul_mem {F G : ℂ → ℂ} (hF : F ∈ dBSpace p φ) (hG :
   obtain ⟨g, hg, hg2, hgG⟩ := hGa (ε / (4 * (‖c‖ ^ 2 + 1))) (by positivity)
   refine ⟨f + c • g, Submodule.add_mem _ hf (Submodule.smul_mem _ c hg),
     hf2.add (hg2.const_smul c), ?_⟩
-  have h := integral_normSq_add_le (hF2.sub hf2) (hG2.sub hg2) c
+  have h := (hF2.sub hf2).integral_normSq_add_le (hG2.sub hg2) c
   have e : (fun x : ℝ ↦ ‖(F + c • G) x - (f + c • g) x‖ ^ 2) =
       fun x : ℝ ↦ ‖(F x - f x) + c * (G x - g x)‖ ^ 2 := funext fun x ↦ by
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
@@ -252,6 +252,18 @@ theorem dBSpace_add_smul_mem {F G : ℂ → ℂ} (hF : F ∈ dBSpace p φ) (hG :
   simp only [Pi.sub_apply] at h ⊢
   nlinarith
 
+/-- A sequence of `L²` whose mutual square distances tend to `0` is a Cauchy sequence in `L²`. -/
+private lemma cauchySeq_toLp {μ : Measure ℝ} {u : ℕ → ℝ → ℂ} (hu : ∀ n, MemLp (u n) 2 μ)
+    (hc : ∀ ε : ℝ, 0 < ε → ∃ N, ∀ k ≥ N, ∀ l ≥ N, ∫ x, ‖u k x - u l x‖ ^ 2 ∂μ < ε) :
+    CauchySeq fun n ↦ (hu n).toLp _ := by
+  refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
+  obtain ⟨N, hN⟩ := hc (ε ^ 2) (by positivity)
+  refine ⟨N, fun k hk l hl ↦ ?_⟩
+  rw [dist_eq_norm]
+  refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
+  rw [MemLp.norm_toLp_sub_sq]
+  exact hN k hk l hl
+
 /-- **Theorem 8.5**: `B_p` is complete, so it is the closure of `PW^p ∩ L²(m_p)`. -/
 theorem deBranges_complete (hp : 1 < p) (hφ : IsExtremal p φ) {f : ℕ → ℂ → ℂ}
     (hf : ∀ k, f k ∈ PW p ∧ MemLp (fun x : ℝ ↦ f k x) 2 (dBMeasure p φ))
@@ -260,14 +272,7 @@ theorem deBranges_complete (hp : 1 < p) (hφ : IsExtremal p φ) {f : ℕ → ℂ
     ∃ F ∈ dBSpace p φ,
       Tendsto (fun k ↦ ∫ x : ℝ, ‖F x - f k x‖ ^ 2 ∂dBMeasure p φ) atTop (𝓝 0) := by
   set u : ℕ → Lp ℂ 2 (dBMeasure p φ) := fun k ↦ (hf k).2.toLp _ with hu
-  have hcauchy : CauchySeq u := by
-    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := hc (ε ^ 2) (by positivity)
-    refine ⟨N, fun k hk l hl ↦ ?_⟩
-    rw [dist_eq_norm]
-    refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
-    rw [hu, norm_toLp_sub_sq]
-    exact hN k hk l hl
+  have hcauchy : CauchySeq u := cauchySeq_toLp (fun k ↦ (hf k).2) hc
   obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hcauchy
   obtain ⟨K, -, hK⟩ := exists_of_tendsto_toLp hp hφ
   obtain ⟨F, hFd, hFt, hFL, -, -⟩ := hK f (fun k ↦ (hf k).1) (fun k ↦ (hf k).2) L hL
@@ -280,7 +285,7 @@ theorem deBranges_complete (hp : 1 < p) (hφ : IsExtremal p φ) {f : ℕ → ℂ
     have h1 := ((tendsto_const_nhds (x := L)).sub hL).norm.pow 2
     rw [sub_self, norm_zero, zero_pow two_ne_zero] at h1
     refine h1.congr fun k ↦ ?_
-    rw [← hFu, hu, norm_toLp_sub_sq]
+    rw [← hFu, hu, MemLp.norm_toLp_sub_sq]
   refine ⟨F, ⟨hFd, hFt, hF2, fun ε hε ↦ ?_⟩, hlim⟩
   obtain ⟨k, hk⟩ := (hlim.eventually_lt_const hε).exists
   exact ⟨f k, (hf k).1, (hf k).2, hk⟩
@@ -302,16 +307,9 @@ theorem dBSpace_complete (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℕ → ℂ �
     have h1 := h0.sqrt
     rw [Real.sqrt_zero] at h1
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ Real.le_sqrt_of_sq_le ?_) h1
-    rw [hu, hv, norm_toLp_sub_sq]
+    rw [hu, hv, MemLp.norm_toLp_sub_sq]
     exact (hfF k).le
-  have hu_cauchy : CauchySeq u := by
-    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := hc (ε ^ 2) (by positivity)
-    refine ⟨N, fun k hk l hl ↦ ?_⟩
-    rw [dist_eq_norm]
-    refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
-    rw [hu, norm_toLp_sub_sq]
-    exact hN k hk l hl
+  have hu_cauchy : CauchySeq u := cauchySeq_toLp (fun k ↦ (hF k).2.2.1) hc
   obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hu_cauchy
   have hvL : Tendsto v atTop (𝓝 L) := by
     have h1 := hL.sub huv
@@ -325,7 +323,7 @@ theorem dBSpace_complete (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℕ → ℂ �
     have h1 := hN k hk l hl
     rw [dist_eq_norm] at h1
     have h2 := pow_lt_pow_left₀ h1 (norm_nonneg _) two_ne_zero
-    rwa [Real.sq_sqrt hε.le, hv, norm_toLp_sub_sq] at h2
+    rwa [Real.sq_sqrt hε.le, hv, MemLp.norm_toLp_sub_sq] at h2
   obtain ⟨G, hG, hlim⟩ := deBranges_complete hp hφ (fun k ↦ ⟨hf k, hf2 k⟩) hvc
   refine ⟨G, hG, ?_⟩
   set g : Lp ℂ 2 (dBMeasure p φ) := hG.2.2.1.toLp _ with hg
@@ -334,12 +332,12 @@ theorem dBSpace_complete (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℕ → ℂ �
     have h1 := hlim.sqrt
     rw [Real.sqrt_zero] at h1
     refine h1.congr fun k ↦ ?_
-    rw [← norm_toLp_sub_sq hG.2.2.1 (hf2 k), Real.sqrt_sq (norm_nonneg _), norm_sub_rev]
+    rw [← hG.2.2.1.norm_toLp_sub_sq (hf2 k), Real.sqrt_sq (norm_nonneg _), norm_sub_rev]
   have hLg : L = g := tendsto_nhds_unique hvL hvg
   have h1 := ((tendsto_const_nhds (x := g)).sub (hLg ▸ hL)).norm.pow 2
   rw [sub_self, norm_zero, zero_pow two_ne_zero] at h1
   refine h1.congr fun k ↦ ?_
-  rw [hg, hu, norm_toLp_sub_sq]
+  rw [hg, hu, MemLp.norm_toLp_sub_sq]
 
 /-- **Theorem 8.5**: the functions `e_s`, `s ∈ Z(φ) ∪ {0}`, are in `B_p`, are not zero and are
 orthogonal. -/
@@ -366,7 +364,6 @@ theorem dBBasis_dense (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℂ → ℂ} (hF
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (S : Finset ℝ) (c : ℝ → ℂ), (∀ s ∈ S, s = 0 ∨ φ s = 0) ∧
       ∫ x : ℝ, ‖F x - ∑ s ∈ S, c s * dBBasis φ s x‖ ^ 2 ∂dBMeasure p φ < ε := by
-  classical
   obtain ⟨f, hf, hf2, hfF⟩ := hF.2.2.2 (ε / 4) (by positivity)
   obtain ⟨K, -, hK⟩ := exists_expansion hp hφ
   obtain ⟨a, ha⟩ := (hK f hf hf2).1
@@ -391,18 +388,10 @@ theorem dBBasis_dense (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℂ → ℂ} (hF
     exact memLp_finsetSum _ fun s _ ↦ (memLp_dBBasis hp hφ s.property).const_mul (a s)
   have hgv : hg2.toLp _ = ∑ s ∈ T, a s • dBVec hp hφ s := by
     refine Lp.ext ?_
-    have h3 : ∀ᵐ x ∂dBMeasure p φ, ∀ s ∈ T,
-        (a s • dBVec hp hφ s : Lp ℂ 2 (dBMeasure p φ)) x = a s * dBBasis φ s x := by
-      refine (ae_ball_iff T.countable_toSet).2 fun s _ ↦ ?_
-      filter_upwards [Lp.coeFn_smul (a s) (dBVec hp hφ s),
-        (memLp_dBBasis hp hφ s.property).coeFn_toLp] with x hx hy
-      rw [hx, Pi.smul_apply, smul_eq_mul, dBVec, hy]
-    filter_upwards [hg2.coeFn_toLp, Lp.coeFn_fun_finsetSum T fun s ↦ a s • dBVec hp hφ s, h3]
-      with x hx hy hz
+    filter_upwards [hg2.coeFn_toLp, coeFn_sum_smul_dBVec hp hφ a T] with x hx hy
     rw [hx, hy, eg]
-    exact (Finset.sum_congr rfl hz).symm
-  rw [← hgv, norm_toLp_sub_sq] at hT
-  have h4 := integral_normSq_add_le (hF.2.2.1.sub hf2) (hf2.sub hg2) 1
+  rw [← hgv, MemLp.norm_toLp_sub_sq] at hT
+  have h4 := (hF.2.2.1.sub hf2).integral_normSq_add_le (hf2.sub hg2) 1
   simp only [Pi.sub_apply, one_mul, norm_one, one_pow, mul_one, sub_add_sub_cancel] at h4
   change ∫ x : ℝ, ‖F x - g x‖ ^ 2 ∂dBMeasure p φ < ε
   linarith
@@ -426,8 +415,7 @@ theorem dBSpace_H1 (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℂ → ℂ} (hF : 
     rw [norm_mul, hxw', ← norm_mul, h1]
   have hnorm : ∀ x : ℝ, ‖G x‖ = ‖F x‖ := hds F h0
   have hFd : Differentiable ℂ F := hF.1
-  have hsd : Differentiable ℂ (dslope F w) := differentiableOn_univ.1
-    ((Complex.differentiableOn_dslope univ_mem).2 hFd.differentiableOn)
+  have hsd := Duality.differentiable_dslope hFd w
   have hGd : Differentiable ℂ G := (differentiable_id.sub_const _).mul hsd
   have hGt : AnalysisToolkit.IsExpTypeLE Real.pi G := by
     have e : G = F + (w - starRingEnd ℂ w) • dslope F w := funext fun z ↦ by
@@ -438,7 +426,7 @@ theorem dBSpace_H1 (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℂ → ℂ} (hF : 
     rw [e]
     exact hF.2.1.add ((hF.2.1.dslope hFd w).const_smul _)
   have hG2 : MemLp (fun x : ℝ ↦ G x) 2 (dBMeasure p φ) :=
-    hF.2.2.1.of_le (continuous_comp_ofReal hGd).aestronglyMeasurable
+    hF.2.2.1.of_le hGd.continuous_comp_ofReal.aestronglyMeasurable
       (.of_forall fun x ↦ (hnorm x).le)
   refine ⟨⟨hGd, hGt, hG2, fun ε hε ↦ ?_⟩, ?_⟩
   swap
@@ -480,13 +468,13 @@ theorem dBSpace_H1 (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℂ → ℂ} (hF : 
   have hint : Tendsto (fun n ↦ ∫ x : ℝ, ‖F x - g n x‖ ^ 2 ∂dBMeasure p φ) atTop (𝓝 0) := by
     have h1 := ((tendsto_const_nhds (x := hF.2.2.1.toLp _)).sub hglim).norm.pow 2
     rw [sub_self, norm_zero, zero_pow two_ne_zero] at h1
-    exact h1.congr fun n ↦ norm_toLp_sub_sq _ _
+    exact h1.congr fun n ↦ MemLp.norm_toLp_sub_sq _ _
   obtain ⟨n, hn⟩ := (hint.eventually_lt_const hε).exists
   set g' : ℂ → ℂ := fun z ↦ (z - starRingEnd ℂ w) * dslope (g n) w z with hg'
   have hg'mem : g' ∈ PW p :=
     AnalysisToolkit.sub_mul_dslope_mem_paleyWienerLp (hgmem n) (hgw n) _
   have hg'2 : MemLp (fun x : ℝ ↦ g' x) 2 (dBMeasure p φ) :=
-    (hg2 n).of_le (continuous_comp_ofReal hg'mem.1).aestronglyMeasurable
+    (hg2 n).of_le (hg'mem.1.continuous_comp_ofReal).aestronglyMeasurable
       (.of_forall fun x ↦ (hds (g n) (hgw n) x).le)
   refine ⟨g', hg'mem, hg'2, lt_of_eq_of_lt (integral_congr_ae (.of_forall fun x ↦ ?_)) hn⟩
   have h1 := sub_smul_dslope F w x
@@ -509,7 +497,7 @@ theorem dBSpace_H2 (hp : 1 < p) (hφ : IsExtremal p φ) (w : ℂ) :
   set B : ℝ := Real.exp Real.pi * (1 + ‖w‖) ^ 2 * Real.exp (Real.pi * |w.im|) with hB
   refine ⟨(B * K) ^ 2, fun F hF ↦ ?_⟩
   have h1 := pow_le_pow_left₀ (norm_nonneg _) (hK F hF w) 2
-  rwa [← hB, ← mul_assoc, mul_pow, norm_toLp_sq] at h1
+  rwa [← hB, ← mul_assoc, mul_pow, MemLp.norm_toLp_sq] at h1
 
 /-- **Theorem 8.5**, axiom (H3): the reflection `F*(z) = conj F(conj z)`. -/
 theorem dBSpace_H3 {F : ℂ → ℂ} (hF : F ∈ dBSpace p φ) :
@@ -541,7 +529,7 @@ theorem IsExtremal.summable_midpoint (hp : 1 < p) (hφ : IsExtremal p φ) (ht : 
   have : 0 < p := one_pos.trans hp
   obtain ⟨C, hC, hbound⟩ := hφ.exists_dBNormSq_le_midpoint hp ht
   obtain ⟨L, hL, hgap⟩ := hφ.exists_zeroSeq_le hp.le ht
-  have htpos : ∀ n, 0 < t n := fun n ↦ ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+  have htpos := ht.pos
   refine (summable_nat_add_iff 1).1 ?_
   have h810 := (summable_nat_add_iff 1).2 (summable_inv_dBNormSq hp hφ ht).1
   refine Summable.of_nonneg_of_le (fun n ↦ inv_nonneg.2 (mul_nonneg
@@ -552,7 +540,7 @@ theorem IsExtremal.summable_midpoint (hp : 1 < p) (hφ : IsExtremal p φ) (ht : 
   set μ : ℝ := (t m + t (m + 1)) / 2 with hμ
   set a : ℝ := ‖φ μ‖ ^ p
   set N : ℝ := dBNormSq p φ (t m)
-  have hNpos : 0 < N := dBNormSq_pos hp hφ (Or.inr ((ht.2.2.2 _).2 ⟨m, Or.inl rfl⟩))
+  have hNpos : 0 < N := dBNormSq_pos hp hφ (Or.inr (ht.apply_eq_zero m))
   obtain ⟨hapos, h1⟩ := hbound m hm1
   change 0 < a at hapos
   change N ≤ C * μ ^ 2 * a at h1
@@ -592,7 +580,7 @@ theorem IsExtremal.not_summable_midpoint (hp : 1 ≤ p) (hφ : IsExtremal p φ) 
   have hp0 : 0 < p := one_pos.trans_le hp
   set μ : ℕ → ℝ := fun n ↦ (t n + t (n + 1)) / 2 with hμ
   obtain ⟨σ, hσ, hsep⟩ := hφ.uniformlyDiscrete (by linarith)
-  have hzero : ∀ n, t n ∈ realZeros φ := fun n ↦ (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
+  have hzero : ∀ n, t n ∈ realZeros φ := ht.apply_eq_zero
   have hgap : ∀ n m, n < m → σ ≤ t m - t n := fun n m h ↦ by
     have h1 : σ ≤ |t m - t n| := hsep (hzero m) (hzero n) (ht.1 h).ne'
     rwa [abs_of_pos (sub_pos.2 (ht.1 h))] at h1
@@ -616,20 +604,9 @@ theorem IsExtremal.not_summable_midpoint (hp : 1 ≤ p) (hφ : IsExtremal p φ) 
   set a : ℕ → ℝ := fun n ↦ ‖φ (μ n)‖ ^ p
   have hapos : ∀ n, 0 < a n := by
     intro n
-    refine Real.rpow_pos_of_pos (norm_pos_iff.2 fun h0 ↦ ?_) _
-    have h1 : μ n ∈ Ioo (t n) (t (n + 1)) := by
-      have h2 := ht.1 n.lt_add_one
-      constructor <;> simp only [hμ] <;> linarith
-    obtain ⟨m, hm | hm⟩ := (ht.2.2.2 _).1 h0
-    · have hm' : μ n = t m := by exact_mod_cast hm
-      rw [hm'] at h1
-      have h3 := ht.1.lt_iff_lt.1 h1.1
-      have h4 := ht.1.lt_iff_lt.1 h1.2
-      omega
-    · have hm' : μ n = -t m := by exact_mod_cast hm
-      have h3 : 0 < t m := ht.2.1.trans_le (ht.1.monotone (Nat.zero_le m))
-      have h4 : 0 < t n := ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
-      linarith [h1.1]
+    refine Real.rpow_pos_of_pos (norm_pos_iff.2 (ht.apply_ne_zero_of_mem_Ioo (n := n) ?_)) _
+    have h2 := ht.1 n.lt_add_one
+    constructor <;> simp only [hμ] <;> linarith
   have hasum : Summable a := by
     have hfin : ∫⁻ x : ℝ, ‖φ x‖ₑ ^ p ≠ ∞ := by
       have h1 := (integrable_norm_rpow_of_mem_PW hp0 hφ.1).lintegral_lt_top.ne

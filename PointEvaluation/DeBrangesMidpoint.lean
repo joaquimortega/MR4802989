@@ -29,7 +29,7 @@ lemma IsExtremal.exists_zeroSeq_le (hp : 1 ≤ p) (hφ : IsExtremal p φ)
     (ht : IsZeroSeq φ t) :
     ∃ L : ℝ, 0 < L ∧ ∀ n, t (n + 1) - t n ≤ L ∧ t n ≤ L * (n + 1) := by
   obtain ⟨L, hL, hdense⟩ := hφ.uniformlyDense hp
-  have htpos : ∀ n, 0 < t n := fun n ↦ ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+  have htpos := ht.pos
   -- an interval without zeros is not longer than `L`
   have key : ∀ u v : ℝ, (∀ s, u < s → s < v → φ s ≠ 0) → v - u ≤ L := by
     intro u v h
@@ -126,8 +126,7 @@ private lemma zeroCount_dslope_le (hp : 1 ≤ p) (hφ : IsExtremal p φ) {a σ :
     (hσ : 0 < σ) (hφa : φ a = 0) (c : ℝ) : zeroCount (dslope φ a) (Icc c (c + 3 * σ / 4)) ≤ 1 := by
   have : 0 < p := one_pos.trans_le hp
   set ψ : ℂ → ℂ := dslope φ a
-  have hψd : Differentiable ℂ ψ := differentiableOn_univ.1
-    ((Complex.differentiableOn_dslope univ_mem).2 hφ.1.1.differentiableOn)
+  have hψd : Differentiable ℂ ψ := Duality.differentiable_dslope hφ.1.1 _
   have hψZ : ∀ s ∈ realZeros ψ, s ∈ realZeros φ ∧ s ≠ a := fun s hs ↦
     have h := dslope_eq_zero hp hφ hφa hs
     ⟨h.1, fun e ↦ h.2 (by rw [e])⟩
@@ -206,6 +205,49 @@ private lemma integral_psiFun_eq (hp : 0 < p) (hφ : IsExtremal p φ) {a b : ℝ
       integral_indicator measurableSet_Ioo]
   exact ⟨hΨint, hIoo⟩
 
+/-- Away from `a` and not too far from it, `|φ(x) / (x - a)|^p` is at most a constant times
+`Ψ(x) / a²`. -/
+private lemma rpow_dslope_le_psiFun (hp : 1 < p) {a b σ L x : ℝ} (hφa : φ a = 0)
+    (hσ : 0 < σ) (hgab : σ ≤ b - a) (hLab : b - a ≤ L) (haσ : σ ≤ a) (h4 : σ / 8 ≤ |x - a|)
+    (h5 : |x - a| ≤ σ / 2) :
+    ‖dslope φ a x‖ ^ p ≤ 4 * (L + σ) / ((σ / 8) ^ (p - 1) * a ^ 2) * psiFun p φ a b x := by
+  have ha0 : 0 < a := hσ.trans_le haσ
+  have hab : a < b := by linarith
+  set ψ : ℂ → ℂ := dslope φ a
+  set Ψ : ℝ → ℝ := psiFun p φ a b with hΨ
+  set A : ℝ := (σ / 8) ^ (p - 1)
+  have hA0 : 0 < A := Real.rpow_pos_of_pos (by positivity) _
+  have hΨ0 : 0 ≤ Ψ x := div_nonneg
+    (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (sq_nonneg _)) (by positivity)
+  have h6 := abs_le.1 h5
+  have h7 : a / 2 ≤ x := by linarith [h6.1]
+  have hxa : 0 < |x - a| := lt_of_lt_of_le (by positivity) h4
+  have hxb : 0 < |x - b| := by
+    refine abs_pos.2 (sub_ne_zero.2 fun h ↦ ?_)
+    rw [h, abs_of_pos (sub_pos.2 hab)] at h5
+    linarith
+  have hxbL : |x - b| ≤ L + σ := abs_le.2 ⟨by linarith [h6.1], by linarith [h6.2]⟩
+  have e : Ψ x = ‖ψ x‖ ^ p * |x - a| ^ (p - 1) * x ^ 2 / |x - b| := by
+    have e1 : |x - a| ^ p = |x - a| ^ (p - 1) * |x - a| := by
+      rw [← Real.rpow_add_one hxa.ne', sub_add_cancel]
+    simp only [hΨ, psiFun, norm_ofReal_eq_mul_dslope hφa x]
+    rw [Real.mul_rpow (abs_nonneg _) (norm_nonneg _), e1]
+    field_simp
+    rfl
+  have h8 : A ≤ |x - a| ^ (p - 1) := Real.rpow_le_rpow (by positivity) h4 (by linarith)
+  have h9 : a ^ 2 ≤ 4 * x ^ 2 := by nlinarith
+  have h10 : A * a ^ 2 * ‖ψ x‖ ^ p ≤ 4 * (L + σ) * Ψ x := by
+    have h11 : Ψ x * |x - b| = ‖ψ x‖ ^ p * |x - a| ^ (p - 1) * x ^ 2 := by
+      rw [e, div_mul_cancel₀ _ hxb.ne']
+    have h12 : ‖ψ x‖ ^ p * A * a ^ 2 ≤ ‖ψ x‖ ^ p * |x - a| ^ (p - 1) * (4 * x ^ 2) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left h8 (Real.rpow_nonneg (norm_nonneg _) _)) h9
+        (sq_nonneg _) (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _)
+          (Real.rpow_nonneg (abs_nonneg _) _))
+    have h13 := mul_le_mul_of_nonneg_left hxbL hΨ0
+    nlinarith
+  rw [div_mul_eq_mul_div, le_div_iff₀ (mul_pos hA0 (pow_pos ha0 2)), mul_comm]
+  exact h10
+
 /-- `|φ(x) / (x - a)|^p` near a zero `a` is at most a constant times `∫ Ψ / a²`. -/
 private lemma rpow_dslope_le (hp : 1 < p) (hφ : IsExtremal p φ) {a b σ L : ℝ}
     (hsep : IsSeparated σ (realZeros φ))
@@ -219,18 +261,16 @@ private lemma rpow_dslope_le (hp : 1 < p) (hφ : IsExtremal p φ) {a b σ L : �
   have hab : a < b := by linarith
   have hL : 0 < L := by linarith
   set ψ : ℂ → ℂ := dslope φ a
-  set Ψ : ℝ → ℝ := psiFun p φ a b with hΨ
+  set Ψ : ℝ → ℝ := psiFun p φ a b
   set I : ℝ := ∫ x, Ψ x
   set c₁ : ℝ := (σ / 8) * (2 * ((2 / Real.pi) ^ (2 * 1)) ^ (p / 2)) with hc₁
   have hc₁0 : 0 < c₁ := by positivity
   set A : ℝ := (σ / 8) ^ (p - 1)
-  have hA0 : 0 < A := Real.rpow_pos_of_pos (by positivity) _
+  have : 0 < A := Real.rpow_pos_of_pos (by positivity) _
   have hΨ0 : ∀ x, 0 ≤ Ψ x := fun x ↦ div_nonneg
     (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (sq_nonneg _)) (by positivity)
   have hΨint : Integrable Ψ := (integral_psiFun_eq hp0 hφ hφa hφb hab).1
-  have hφψ : ∀ x : ℝ, ‖φ x‖ = |x - a| * ‖ψ x‖ := fun x ↦ norm_ofReal_eq_mul_dslope hφa x
-  have hψd : Differentiable ℂ ψ := differentiableOn_univ.1
-    ((Complex.differentiableOn_dslope univ_mem).2 hφ.1.1.differentiableOn)
+  have hψd : Differentiable ℂ ψ := Duality.differentiable_dslope hφ.1.1 _
   have hψt : AnalysisToolkit.IsExpTypeLE Real.pi ψ := hφ.1.2.1.dslope hφ.1.1 _
   have hψim : ∀ z, ψ z = 0 → z.im = 0 := fun z hz ↦
     hφ.im_eq_zero_of_apply_eq_zero hp0 (dslope_eq_zero hp.le hφ hφa hz).1
@@ -242,7 +282,7 @@ private lemma rpow_dslope_le (hp : 1 < p) (hφ : IsExtremal p φ) {a b σ L : �
   have hcount : ∀ c : ℝ, zeroCount ψ (Icc c (c + η)) ≤ 1 :=
     zeroCount_dslope_le hp.le hφ hsep hσ hφa
   have hψp : Continuous fun x : ℝ ↦ ‖ψ x‖ ^ p :=
-    (continuous_comp_ofReal hψd).norm.rpow_const fun _ ↦ Or.inr hp0.le
+    hψd.continuous_comp_ofReal.norm.rpow_const fun _ ↦ Or.inr hp0.le
   have hx₀' := abs_le.1 hx₀
   have h1 : ∀ s ∈ realZeros ψ, η ≤ |x₀ - s| := by
     intro s hs
@@ -262,36 +302,8 @@ private lemma rpow_dslope_le (hp : 1 < p) (hφ : IsExtremal p φ) {a b σ L : �
   have hW0 : 0 ≤ W := by
     have : 0 < L + σ := by positivity
     positivity
-  have hpt : ∀ x : ℝ, σ / 8 ≤ |x - a| → |x - a| ≤ σ / 2 → ‖ψ x‖ ^ p ≤ W * Ψ x := by
-    intro x h4 h5
-    have h6 := abs_le.1 h5
-    have h7 : a / 2 ≤ x := by linarith [h6.1]
-    have hxa : 0 < |x - a| := lt_of_lt_of_le (by positivity) h4
-    have hxb : 0 < |x - b| := by
-      refine abs_pos.2 (sub_ne_zero.2 fun h ↦ ?_)
-      rw [h, abs_of_pos (sub_pos.2 hab)] at h5
-      linarith
-    have hxbL : |x - b| ≤ L + σ := abs_le.2 ⟨by linarith [h6.1], by linarith [h6.2]⟩
-    have e : Ψ x = ‖ψ x‖ ^ p * |x - a| ^ (p - 1) * x ^ 2 / |x - b| := by
-      have e1 : |x - a| ^ p = |x - a| ^ (p - 1) * |x - a| := by
-        rw [← Real.rpow_add_one hxa.ne', sub_add_cancel]
-      simp only [hΨ, psiFun, hφψ x]
-      rw [Real.mul_rpow (abs_nonneg _) (norm_nonneg _), e1]
-      field_simp
-    have h8 : A ≤ |x - a| ^ (p - 1) :=
-      Real.rpow_le_rpow (by positivity) h4 (by linarith)
-    have h9 : a ^ 2 ≤ 4 * x ^ 2 := by nlinarith
-    have h10 : A * a ^ 2 * ‖ψ x‖ ^ p ≤ 4 * (L + σ) * Ψ x := by
-      have h11 : Ψ x * |x - b| = ‖ψ x‖ ^ p * |x - a| ^ (p - 1) * x ^ 2 := by
-        rw [e, div_mul_cancel₀ _ hxb.ne']
-      have h12 : ‖ψ x‖ ^ p * A * a ^ 2 ≤ ‖ψ x‖ ^ p * |x - a| ^ (p - 1) * (4 * x ^ 2) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left h8 (Real.rpow_nonneg (norm_nonneg _) _)) h9
-          (sq_nonneg _) (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _)
-            (Real.rpow_nonneg (abs_nonneg _) _))
-      have h13 := mul_le_mul_of_nonneg_left hxbL (hΨ0 x)
-      nlinarith
-    rw [hW, div_mul_eq_mul_div, le_div_iff₀ (mul_pos hA0 (pow_pos ha0 2)), mul_comm]
-    exact h10
+  have hpt : ∀ x : ℝ, σ / 8 ≤ |x - a| → |x - a| ≤ σ / 2 → ‖ψ x‖ ^ p ≤ W * Ψ x :=
+    fun x h4 h5 ↦ rpow_dslope_le_psiFun hp hφa hσ hgab hLab haσ h4 h5
   have hiΨ1 : Integrable fun y ↦ Ψ (x₀ - y) := hΨint.comp_sub_left x₀
   have hiΨ2 : Integrable fun y ↦ Ψ (x₀ + y) := hΨint.comp_add_left x₀
   have h14 : ∫ y in (σ / 4)..(3 * σ / 8),
@@ -327,6 +339,51 @@ private lemma rpow_dslope_le (hp : 1 < p) (hφ : IsExtremal p φ) {a b σ L : �
   rw [e, le_div_iff₀ hc₁0, mul_comm]
   exact h18
 
+/-- The integrand of `‖e_a‖²` near the zero `a`, from a bound `S` of `|φ / (x - a)|^p`. -/
+private lemma weight_dBBasis_le_of_near (hp : 0 < p) {a x S : ℝ} (hφa : φ a = 0) (ha0 : 0 < a)
+    (hxa : x ≠ a) (hx : |x - a| ≤ a / 8) (hS : ‖dslope φ a x‖ ^ p ≤ S) :
+    ‖φ x‖ ^ (p - 2) * ‖dBBasis φ a x‖ ^ 2 ≤ |x - a| ^ (p - 2) * (9 / 4 * a ^ 2 * S) := by
+  rw [weight_mul_normSq_dBBasis hp (Or.inr hφa) hxa]
+  have hxa0 : 0 < |x - a| := abs_pos.2 (sub_ne_zero.2 hxa)
+  have h2 : ‖φ x‖ ^ p * x ^ 2 / (x - a) ^ 2 =
+      |x - a| ^ (p - 2) * (x ^ 2 * ‖dslope φ a x‖ ^ p) := by
+    have e1 : |x - a| ^ p = |x - a| ^ (p - 2) * (x - a) ^ 2 := by
+      rw [← sq_abs (x - a), ← Real.rpow_two, ← Real.rpow_add hxa0, sub_add_cancel]
+    rw [norm_ofReal_eq_mul_dslope hφa x, Real.mul_rpow (abs_nonneg _) (norm_nonneg _), e1]
+    have : (x - a) ^ 2 ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hxa)
+    field_simp
+  have h3 : x ^ 2 ≤ 9 / 4 * a ^ 2 := by
+    have h4 := abs_le.1 hx
+    have h5 : 0 ≤ x := by linarith [h4.1]
+    have h6 : x ≤ 3 / 2 * a := by linarith [h4.2]
+    nlinarith [mul_le_mul h6 h6 h5 (by positivity)]
+  rw [h2]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul h3 hS (Real.rpow_nonneg (norm_nonneg _) _)
+    (by positivity)) (Real.rpow_nonneg (abs_nonneg _) _)
+
+/-- The integrand of `‖e_a‖²` away from the zero `a` is at most a constant times `Ψ`. -/
+private lemma weight_dBBasis_le_of_far (hp : 0 < p) {a b σ L x : ℝ} (hφa : φ a = 0) (hσ : 0 < σ)
+    (hab : a < b) (hLab : b - a ≤ L) (hxa : x ≠ a) (hxb : x ≠ b) (hx : σ / 8 ≤ |x - a|) :
+    ‖φ x‖ ^ (p - 2) * ‖dBBasis φ a x‖ ^ 2 ≤ (1 + 8 * L / σ) * psiFun p φ a b x := by
+  rw [weight_mul_normSq_dBBasis hp (Or.inr hφa) hxa]
+  have hxa0 : 0 < |x - a| := abs_pos.2 (sub_ne_zero.2 hxa)
+  have : 0 < |x - b| := abs_pos.2 (sub_ne_zero.2 hxb)
+  have hL : 0 ≤ L := by linarith
+  have h1 : |x - b| ≤ (1 + 8 * L / σ) * |x - a| := by
+    have h2 := abs_sub_le x a b
+    rw [abs_sub_comm a b, abs_of_pos (sub_pos.2 hab)] at h2
+    have h3 : L ≤ 8 * L / σ * |x - a| := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hσ]
+      nlinarith [mul_le_mul_of_nonneg_left hx hL]
+    linarith
+  have h4 : ‖φ x‖ ^ p * x ^ 2 / (x - a) ^ 2 = psiFun p φ a b x * (|x - b| / |x - a|) := by
+    simp only [psiFun]
+    rw [← sq_abs (x - a)]
+    field_simp
+  rw [h4, mul_comm (1 + 8 * L / σ)]
+  refine mul_le_mul_of_nonneg_left ((div_le_iff₀ hxa0).2 h1) (div_nonneg
+    (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (sq_nonneg _)) (by positivity))
+
 /-- `‖e_a‖² ≤ E ∫ Ψ`, with a constant `E` that depends only on `p`, on the separation of the zeros
 and on the length of the gaps. -/
 private lemma exists_dBNormSq_le_integral (hp : 1 < p) (hφ : IsExtremal p φ) {σ L : ℝ}
@@ -334,22 +391,14 @@ private lemma exists_dBNormSq_le_integral (hp : 1 < p) (hφ : IsExtremal p φ) {
     ∃ E : ℝ, 0 < E ∧ ∀ a b : ℝ, φ a = 0 → φ b = 0 → σ ≤ b - a → b - a ≤ L → σ ≤ a →
       dBNormSq p φ a ≤ E * ∫ x, psiFun p φ a b x := by
   have hp0 : 0 < p := one_pos.trans hp
-  set P : ℝ := ∫ x in Icc (-(σ / 8)) (σ / 8), |x| ^ (p - 2) with hP
-  have hPint : IntegrableOn (fun x : ℝ ↦ |x| ^ (p - 2)) (Icc (-(σ / 8)) (σ / 8)) := by
-    have h1 : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 2)) volume 0 (σ / 8) := by
-      refine (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := σ / 8)
-        (by linarith : (-1 : ℝ) < p - 2)).congr fun x hx ↦ ?_
-      rw [uIoc_of_le (by positivity)] at hx
-      rw [abs_of_pos hx.1]
-    have h2 : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 2)) volume (-(σ / 8)) 0 := by
-      have h3 := ((IntervalIntegrable.iff_comp_neg).1 h1).symm
-      simpa only [abs_neg, neg_zero] using h3
-    exact (intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)).1 (h2.trans h1)
-  have : 0 ≤ P := integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _
+  have hr : (-1 : ℝ) < p - 2 := by linarith
+  set P : ℝ := ∫ x in (-(σ / 8))..(σ / 8), |x| ^ (p - 2) with hP
+  have : 0 ≤ P :=
+    intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _
   set c₁ : ℝ := (σ / 8) * (2 * ((2 / Real.pi) ^ (2 * 1)) ^ (p / 2))
   have hc₁0 : 0 < c₁ := by positivity
   set A : ℝ := (σ / 8) ^ (p - 1)
-  have hA0 : 0 < A := Real.rpow_pos_of_pos (by positivity) _
+  have : 0 < A := Real.rpow_pos_of_pos (by positivity) _
   -- the constant of the near part
   set D : ℝ := 9 * (L + σ) * P / (c₁ * A) with hD
   have : 0 ≤ D := by
@@ -361,44 +410,30 @@ private lemma exists_dBNormSq_le_integral (hp : 1 < p) (hφ : IsExtremal p φ) {
   have ha0 : 0 < a := hσ.trans_le haσ
   have hab : a < b := by linarith
   set ψ : ℂ → ℂ := dslope φ a
-  set Ψ : ℝ → ℝ := psiFun p φ a b with hΨ
+  set Ψ : ℝ → ℝ := psiFun p φ a b
   set I : ℝ := ∫ x, Ψ x with hI
   have hΨ0 : ∀ x, 0 ≤ Ψ x := fun x ↦ div_nonneg
     (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (sq_nonneg _)) (by positivity)
   have hI0 : 0 ≤ I := integral_nonneg hΨ0
   have hΨint : Integrable Ψ := (integral_psiFun_eq hp0 hφ hφa hφb hab).1
-  have hφψ : ∀ x : ℝ, ‖φ x‖ = |x - a| * ‖ψ x‖ := fun x ↦ norm_ofReal_eq_mul_dslope hφa x
   have hsup : ∀ x₀ : ℝ, |x₀ - a| ≤ σ / 8 → ‖ψ x₀‖ ^ p ≤ 4 * (L + σ) / (c₁ * A * a ^ 2) * I :=
     fun x₀ hx₀ ↦ rpow_dslope_le hp hφ hsep hσ hφa hφb hgab hLab haσ hx₀
   have hs : a = 0 ∨ φ a = 0 := Or.inr hφa
-  have hNint : Integrable fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * ‖dBBasis φ a x‖ ^ 2 :=
-    (hφ.memLp_dBMeasure_iff (continuous_comp_ofReal (dBBasis_mem_PW hφ hs).1
-      ).aestronglyMeasurable).1 (memLp_dBBasis hp hφ hs)
-  set M : ℝ := D * I / P * 1
-  set J : Set ℝ := Icc (a - σ / 8) (a + σ / 8) with hJ
+  have hNint : Integrable fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * ‖dBBasis φ a x‖ ^ 2 := by
+    have hc := (dBBasis_mem_PW hφ hs).1.continuous_comp_ofReal
+    exact (hφ.memLp_dBMeasure_iff hc.aestronglyMeasurable).1 (memLp_dBBasis hp hφ hs)
+  set J : Set ℝ := Icc (a - σ / 8) (a + σ / 8)
   set w : ℝ → ℝ := J.indicator fun x ↦ |x - a| ^ (p - 2) with hw
   have hwint : Integrable w := by
-    have h1 := ((integrable_indicator_iff measurableSet_Icc).2 hPint).comp_sub_right a
-    refine h1.congr (.of_forall fun x ↦ ?_)
-    have e : x - a ∈ Icc (-(σ / 8)) (σ / 8) ↔ x ∈ J := by
-      simp only [hJ, mem_Icc]
-      constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
-    change (Icc (-(σ / 8)) (σ / 8)).indicator (fun x : ℝ ↦ |x| ^ (p - 2)) (x - a) = w x
-    by_cases hx : x ∈ J
-    · rw [hw, indicator_of_mem (e.2 hx), indicator_of_mem hx]
-    · rw [hw, indicator_of_notMem (mt e.1 hx), indicator_of_notMem hx]
+    have h1 := (Duality.intervalIntegrable_abs_rpow hr (-(σ / 8)) (σ / 8)).comp_sub_right a
+    rw [neg_add_eq_sub, add_comm (σ / 8)] at h1
+    exact (integrable_indicator_iff measurableSet_Icc).2
+      ((intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)).1 h1)
   have hwP : ∫ x, w x = P := by
-    rw [hP, ← integral_indicator measurableSet_Icc,
-      ← integral_sub_right_eq_self
-        ((Icc (-(σ / 8)) (σ / 8)).indicator fun x : ℝ ↦ |x| ^ (p - 2)) a]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    have e : x - a ∈ Icc (-(σ / 8)) (σ / 8) ↔ x ∈ J := by
-      simp only [hJ, mem_Icc]
-      constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
-    change w x = (Icc (-(σ / 8)) (σ / 8)).indicator (fun x : ℝ ↦ |x| ^ (p - 2)) (x - a)
-    by_cases hx : x ∈ J
-    · rw [hw, indicator_of_mem (e.2 hx), indicator_of_mem hx]
-    · rw [hw, indicator_of_notMem (mt e.1 hx), indicator_of_notMem hx]
+    rw [hw, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le (by linarith),
+      intervalIntegral.integral_comp_sub_right (fun x : ℝ ↦ |x| ^ (p - 2)), hP,
+      sub_sub_cancel_left, add_sub_cancel_left]
   set Y : ℝ := 9 * (L + σ) / (c₁ * A) * I with hY
   have hY0 : 0 ≤ Y := by
     have : 0 < L + σ := by positivity
@@ -406,52 +441,20 @@ private lemma exists_dBNormSq_le_integral (hp : 1 < p) (hφ : IsExtremal p φ) {
   have hpt : ∀ᵐ x : ℝ, ‖φ x‖ ^ (p - 2) * ‖dBBasis φ a x‖ ^ 2 ≤
       (1 + 8 * L / σ) * Ψ x + Y * w x := by
     filter_upwards [volume.ae_ne a, volume.ae_ne b] with x hxa hxb
-    rw [weight_mul_normSq_dBBasis hp0 hs hxa]
-    have hxa0 : 0 < |x - a| := abs_pos.2 (sub_ne_zero.2 hxa)
-    have : 0 < |x - b| := abs_pos.2 (sub_ne_zero.2 hxb)
     have hw0 : 0 ≤ w x := indicator_nonneg (fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) _
-    have h8 : 0 ≤ (1 + 8 * L / σ) * Ψ x := mul_nonneg (by positivity) (hΨ0 x)
     by_cases hx : x ∈ J
-    · refine le_add_of_nonneg_of_le h8 ?_
+    · refine le_add_of_nonneg_of_le (mul_nonneg (by positivity) (hΨ0 x)) ?_
       have hxa8 : |x - a| ≤ σ / 8 := abs_le.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩
-      have h1 := hsup x hxa8
-      have h2 : ‖φ x‖ ^ p * x ^ 2 / (x - a) ^ 2 = w x * (x ^ 2 * ‖ψ x‖ ^ p) := by
-        have e1 : |x - a| ^ p = |x - a| ^ (p - 2) * (x - a) ^ 2 := by
-          rw [← sq_abs (x - a), ← Real.rpow_two, ← Real.rpow_add hxa0, sub_add_cancel]
-        rw [hw, indicator_of_mem hx, hφψ x, Real.mul_rpow (abs_nonneg _) (norm_nonneg _), e1]
-        have : (x - a) ^ 2 ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hxa)
-        field_simp
-      have h3 : x ^ 2 ≤ 9 / 4 * a ^ 2 := by
-        have h4 := abs_le.1 hxa8
-        have h5 : 0 ≤ x := by linarith [h4.1]
-        have h6 : x ≤ 3 / 2 * a := by linarith [h4.2]
-        nlinarith [mul_le_mul h6 h6 h5 (by positivity)]
-      have h4 : x ^ 2 * ‖ψ x‖ ^ p ≤ Y := by
-        refine (mul_le_mul h3 h1 (Real.rpow_nonneg (norm_nonneg _) _)
-          (by positivity)).trans_eq ?_
-        rw [hY]
-        have := ha0.ne'
-        field_simp
-      rw [h2, mul_comm Y]
-      exact mul_le_mul_of_nonneg_left h4 hw0
+      refine (weight_dBBasis_le_of_near hp0 hφa ha0 hxa (by linarith) (hsup x hxa8)).trans_eq ?_
+      rw [hw, indicator_of_mem hx, hY]
+      have := ha0.ne'
+      field_simp
     · refine le_add_of_le_of_nonneg ?_ (mul_nonneg hY0 hw0)
       have hxa8 : σ / 8 ≤ |x - a| := by
         by_contra! h
         have h1 := abs_lt.1 h
         exact hx ⟨by linarith [h1.1], by linarith [h1.2]⟩
-      have h1 : |x - b| ≤ (1 + 8 * L / σ) * |x - a| := by
-        have h2 := abs_sub_le x a b
-        rw [abs_sub_comm a b, abs_of_pos (sub_pos.2 hab)] at h2
-        have h3 : L ≤ 8 * L / σ * |x - a| := by
-          rw [div_mul_eq_mul_div, le_div_iff₀ hσ]
-          nlinarith [mul_le_mul_of_nonneg_left hxa8 hL.le]
-        linarith
-      have h4 : ‖φ x‖ ^ p * x ^ 2 / (x - a) ^ 2 = Ψ x * (|x - b| / |x - a|) := by
-        simp only [hΨ, psiFun]
-        rw [← sq_abs (x - a)]
-        field_simp
-      rw [h4, mul_comm (1 + 8 * L / σ)]
-      exact mul_le_mul_of_nonneg_left ((div_le_iff₀ hxa0).2 h1) (hΨ0 x)
+      exact weight_dBBasis_le_of_far hp0 hφa hσ hab hLab hxa hxb hxa8
   have h1 : dBNormSq p φ a ≤ ∫ x, ((1 + 8 * L / σ) * Ψ x + Y * w x) := by
     rw [dBNormSq, hφ.integral_dBMeasure]
     exact integral_mono_ae hNint ((hΨint.const_mul _).add (hwint.const_mul _)) hpt
@@ -474,8 +477,8 @@ lemma IsExtremal.exists_dBNormSq_le_midpoint (hp : 1 < p) (hφ : IsExtremal p φ
   have hσ : 0 < σ := lt_min hσ₀ one_pos
   have hsep : IsSeparated σ (realZeros φ) := fun a ha b hb hab ↦
     (min_le_left _ _).trans (hsep₀ ha hb hab)
-  have htpos : ∀ n, 0 < t n := fun n ↦ ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
-  have hzero : ∀ n, φ (t n) = 0 := fun n ↦ (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
+  have htpos := ht.pos
+  have hzero := ht.apply_eq_zero
   have hgap : ∀ n, σ ≤ t (n + 1) - t n := fun n ↦ by
     have h1 := ht.1 n.lt_add_one
     have h2 : σ ≤ |t (n + 1) - t n| := hsep (hzero (n + 1)) (hzero n) h1.ne'
@@ -526,15 +529,10 @@ lemma IsExtremal.exists_dBNormSq_le_midpoint (hp : 1 < p) (hφ : IsExtremal p φ
   have hμb : |μ - b| = (b - a) / 2 := by
     rw [abs_sub_comm, abs_of_nonneg (by linarith)]
     ring
-  have hφμ : φ μ ≠ 0 := fun h0 ↦ by
-    obtain ⟨m, hm | hm⟩ := (ht.2.2.2 _).1 h0
-    · have hm' : μ = t m := by exact_mod_cast hm
-      have h1 : t n < t m := by rw [← hm', ← ha]; linarith
-      have h2 : t m < t (n + 1) := by rw [← hm', ← hb]; linarith
-      rw [ht.1.lt_iff_lt] at h1 h2
-      omega
-    · have hm' : μ = -t m := by exact_mod_cast hm
-      linarith [htpos m]
+  have hφμ : φ μ ≠ 0 := by
+    refine ht.apply_ne_zero_of_mem_Ioo (n := n) ?_
+    rw [← ha, ← hb]
+    constructor <;> linarith
   have hφμp : 0 < ‖φ μ‖ ^ p := Real.rpow_pos_of_pos (norm_pos_iff.2 hφμ) _
   refine ⟨hφμp, ?_⟩
   have hΨμ : Ψ μ ≤ 4 / σ ^ 2 * (μ ^ 2 * ‖φ μ‖ ^ p) := by

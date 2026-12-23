@@ -5,14 +5,15 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import PointEvaluation.Dense
+public import PointEvaluation.Convex
 public import AnalysisToolkit.PaleyWiener.Zeros
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 
 /-!
 # Auxiliary estimates for Section 8.1
 
-Elementary integrals and inequalities used in `PointEvaluation.Duality`.
+Elementary integrals and inequalities used in `PointEvaluation.Duality`, and basic facts on the
+zeros of an extremal function that the modules of Section 8 share.
 -/
 
 public section
@@ -20,9 +21,73 @@ public section
 open MeasureTheory Set Filter Topology Metric
 open scoped ENNReal ComplexConjugate
 
-namespace PointEval.Duality
+namespace PointEval
 
-variable {p : ℝ} {φ : ℂ → ℂ}
+variable {p : ℝ} {φ : ℂ → ℂ} {t : ℕ → ℝ}
+
+/-! ### The restriction to `ℝ` and the zeros -/
+
+/-- An entire function is continuous on the real line. -/
+lemma _root_.Differentiable.continuous_comp_ofReal (hφ : Differentiable ℂ φ) :
+    Continuous fun x : ℝ ↦ φ x :=
+  hφ.continuous.comp Complex.continuous_ofReal
+
+/-- The set of real zeros of a function that is continuous on `ℝ` is closed. -/
+lemma isClosed_realZeros (hφ : Differentiable ℂ φ) : IsClosed (realZeros φ) :=
+  isClosed_eq hφ.continuous_comp_ofReal continuous_const
+
+/-- An entire function with `φ 0 ≠ 0` has countably many real zeros. -/
+lemma countable_realZeros (hφ : Differentiable ℂ φ) (h0 : φ 0 ≠ 0) : (realZeros φ).Countable := by
+  refine (countable_iUnion fun n : ℕ ↦
+    (finite_realZeros_inter_Icc hφ h0 (-n) n).countable).mono fun x hx ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_ge |x|
+  exact mem_iUnion.2 ⟨n, hx, abs_le.1 hn⟩
+
+/-- On the whole plane an extremal function is at most `e^{π|Im z|}`. -/
+lemma IsExtremal.norm_le_exp_abs_im (hp : 0 < p) (hφ : IsExtremal p φ) (z : ℂ) :
+    ‖φ z‖ ≤ Real.exp (Real.pi * |z.im|) := by
+  simpa using hφ.1.2.1.norm_le_mul_exp_abs_im hφ.1.1 (hφ.norm_ofReal_le_one hp) z
+
+/-- The terms of the sequence of positive zeros are positive. -/
+lemma IsZeroSeq.pos (ht : IsZeroSeq φ t) (n : ℕ) : 0 < t n :=
+  ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+
+/-- The terms of the sequence of positive zeros are zeros. -/
+lemma IsZeroSeq.apply_eq_zero (ht : IsZeroSeq φ t) (n : ℕ) : φ (t n) = 0 :=
+  (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
+
+/-- There is no zero strictly between two consecutive positive zeros. -/
+lemma IsZeroSeq.apply_ne_zero_of_mem_Ioo (ht : IsZeroSeq φ t) {n : ℕ} {x : ℝ}
+    (hx : x ∈ Ioo (t n) (t (n + 1))) : φ x ≠ 0 := by
+  intro h0
+  obtain ⟨m, hm | hm⟩ := (ht.2.2.2 _).1 h0
+  · have hm' : x = t m := by exact_mod_cast hm
+    rw [hm'] at hx
+    have h1 := ht.1.lt_iff_lt.1 hx.1
+    have h2 := ht.1.lt_iff_lt.1 hx.2
+    omega
+  · have hm' : x = -t m := by exact_mod_cast hm
+    linarith [hx.1, ht.pos m, ht.pos n]
+
+namespace Duality
+
+/-! ### Elementary integrals and inequalities -/
+
+/-- `|x|^r` is integrable on every bounded interval if `-1 < r`. -/
+lemma intervalIntegrable_abs_rpow {r : ℝ} (hr : -1 < r) (a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ ↦ |x| ^ r) volume a b := by
+  have hpos : ∀ c : ℝ, 0 ≤ c → IntervalIntegrable (fun x : ℝ ↦ |x| ^ r) volume 0 c := by
+    intro c hc
+    refine (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := c) hr).congr fun x hx ↦ ?_
+    rw [uIoc_of_le hc] at hx
+    rw [abs_of_pos hx.1]
+  have h : ∀ c : ℝ, IntervalIntegrable (fun x : ℝ ↦ |x| ^ r) volume 0 c := by
+    intro c
+    rcases le_total 0 c with hc | hc
+    · exact hpos c hc
+    have h1 := (IntervalIntegrable.iff_comp_neg).1 (hpos (-c) (by linarith))
+    simpa only [abs_neg, neg_zero, neg_neg] using h1
+  exact (h a).symm.trans (h b)
 
 /-- The integral of `|sin|` over a period. -/
 lemma integral_abs_sin : ∫ x in (0 : ℝ)..2 * Real.pi, |Real.sin x| = 4 := by
@@ -44,7 +109,7 @@ lemma integral_abs_sin : ∫ x in (0 : ℝ)..2 * Real.pi, |Real.sin x| = 4 := by
   norm_num
 
 /-- `sin` is at least `sin a` on `[a, π - a]`. -/
-lemma sin_le_sin_of_mem {a x : ℝ} (ha : 0 ≤ a) (hx : x ∈ Icc a (Real.pi - a)) :
+private lemma sin_le_sin_of_mem {a x : ℝ} (ha : 0 ≤ a) (hx : x ∈ Icc a (Real.pi - a)) :
     Real.sin a ≤ Real.sin x := by
   have hpi := Real.pi_pos
   rcases le_total x (Real.pi / 2) with h | h
@@ -233,7 +298,7 @@ lemma norm_mul_norm_le_sq (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {χ : ℂ �
   simpa only [Complex.ofReal_sub, Complex.ofReal_add] using hle
 
 /-- The integral of `((x - a) (b - x))^(p-1)` over `(a, b)`. -/
-lemma integrableOn_and_setIntegral_le (hp : 1 / 2 ≤ p) {a b : ℝ} (hab : a < b) :
+private lemma integrableOn_and_setIntegral_le (hp : 1 / 2 ≤ p) {a b : ℝ} (hab : a < b) :
     IntegrableOn (fun x ↦ ((x - a) * (b - x)) ^ (p - 1)) (Ioo a b) ∧
       ∫ x in Ioo a b, ((x - a) * (b - x)) ^ (p - 1) ≤ (4 / p + 1) * (b - a) ^ (2 * p - 1) := by
   have hp0 : 0 < p := lt_of_lt_of_le (by norm_num) hp
@@ -376,7 +441,7 @@ lemma exists_setIntegral_psiFun_le (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {a
     rw [h1, h2]
     linarith
   obtain ⟨ξ, hξ, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hab.le)
-    (f := fun x : ℝ ↦ ‖ψ x‖) (hψd.continuous.comp Complex.continuous_ofReal).norm.continuousOn
+    (f := fun x : ℝ ↦ ‖ψ x‖) hψd.continuous_comp_ofReal.norm.continuousOn
   refine ⟨ξ, hξ, ?_⟩
   obtain ⟨hi, hle⟩ := integrableOn_and_setIntegral_le hp hab
   set M := ‖ψ ξ‖ ^ p * b ^ 2 with hM
@@ -410,7 +475,7 @@ lemma exists_setIntegral_psiFun_le (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {a
 /-- The function `x² |φ(x)|^p` is continuous. -/
 lemma continuous_sq_mul (hp : 0 < p) (hφ : IsExtremal p φ) :
     Continuous fun x : ℝ ↦ x ^ 2 * ‖φ x‖ ^ p :=
-  (continuous_pow 2).mul ((hφ.1.1.continuous.comp Complex.continuous_ofReal).norm.rpow_const
+  (continuous_pow 2).mul (hφ.1.1.continuous_comp_ofReal.norm.rpow_const
     fun _ ↦ Or.inr hp.le)
 
 /-- The first lower bound for the integral of `Ψ` outside `[a, b]`: from `[1/6, 1/3]`. -/
@@ -510,7 +575,7 @@ lemma infDist_realZeros_comp_neg (φ : ℂ → ℂ) (x : ℝ) :
   rwa [neg_neg, ← e] at h
 
 /-- The sum of `(1 + |s|)^{-2}` over a separated set converges. -/
-lemma summable_of_separated {Z : Set ℝ} {δ : ℝ} (hδ : 0 < δ) (hZ : IsSeparated δ Z) :
+private lemma summable_of_separated {Z : Set ℝ} {δ : ℝ} (hδ : 0 < δ) (hZ : IsSeparated δ Z) :
     Summable fun s : Z ↦ ((1 + |(s : ℝ)|) ^ 2)⁻¹ := by
   have hinj : Function.Injective fun s : Z ↦ ⌊(s : ℝ) / δ⌋ := by
     intro s u h
@@ -549,19 +614,12 @@ lemma summable_of_separated {Z : Set ℝ} {δ : ℝ} (hδ : 0 < δ) (hZ : IsSepa
   exact h2
 
 /-- The integral of `|x - s|^{p-1} (1 + |x|)^{-2}` over `(s - 1, s + 1)`. -/
-lemma lintegral_rpow_indicator_lt {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (s : ℝ) :
+private lemma lintegral_rpow_indicator_lt {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (s : ℝ) :
     ∫⁻ x : ℝ, (Ioo (s - 1) (s + 1)).indicator
         (fun x ↦ ENNReal.ofReal (|x - s| ^ (p - 1) * ((1 + |x|) ^ 2)⁻¹)) x ≤
       ENNReal.ofReal (8 / p * ((1 + |s|) ^ 2)⁻¹) := by
-  have h1 : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 1)) volume (-1) 1 := by
-    have h : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 1)) volume 0 1 := by
-      refine (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < p - 1)).congr ?_
-      intro x hx
-      rw [uIoc_of_le zero_le_one] at hx
-      simp only [abs_of_pos hx.1]
-    have h' := h.comp_sub_left 0
-    simp only [zero_sub, abs_neg, neg_zero] at h'
-    exact h'.symm.trans h
+  have h1 : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 1)) volume (-1) 1 :=
+    intervalIntegrable_abs_rpow (by linarith) _ _
   have hval : ∫ x in (-1 : ℝ)..1, |x| ^ (p - 1) = 2 / p := by
     have h0 : ∫ x in (0 : ℝ)..1, |x| ^ (p - 1) = 1 / p := by
       rw [intervalIntegral.integral_congr (g := fun x : ℝ ↦ x ^ (p - 1)),
@@ -576,12 +634,8 @@ lemma lintegral_rpow_indicator_lt {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (s : ℝ)
       simp only [abs_neg, neg_zero] at h
       rw [← h, h0]
     rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-      (h1.mono_set (by
-        rw [uIcc_of_le (by norm_num), uIcc_of_le (by norm_num)]
-        exact Icc_subset_Icc le_rfl zero_le_one))
-      (h1.mono_set (by
-        rw [uIcc_of_le zero_le_one, uIcc_of_le (by norm_num)]
-        exact Icc_subset_Icc (by norm_num) le_rfl)), h0, h2]
+      (intervalIntegrable_abs_rpow (by linarith) _ _)
+      (intervalIntegrable_abs_rpow (by linarith) _ _), h0, h2]
     ring
   have h3 : IntervalIntegrable (fun x : ℝ ↦ |x - s| ^ (p - 1)) volume (s - 1) (s + 1) := by
     have := h1.comp_sub_right s
@@ -722,4 +776,6 @@ lemma hasDerivAt_norm_add_rpow {a : ℂ} (ha : a ≠ 0) (b : ℂ) (p : ℝ) :
   simp only [Complex.ofReal_zero, zero_mul, add_zero, e2, Complex.inner, mul_comm b]
   ring
 
-end PointEval.Duality
+end Duality
+
+end PointEval

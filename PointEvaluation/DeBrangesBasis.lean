@@ -43,35 +43,33 @@ noncomputable def dBBasis (φ : ℂ → ℂ) (s : ℝ) (z : ℂ) : ℂ :=
 
 /-! ### The measure `m_p` -/
 
-/-- An entire function is continuous on the real line. -/
-lemma continuous_comp_ofReal {F : ℂ → ℂ} (hF : Differentiable ℂ F) :
-    Continuous fun x : ℝ ↦ F x :=
-  hF.continuous.comp Complex.continuous_ofReal
-
-private lemma IsExtremal.countable_realZeros (hφ : IsExtremal p φ) : (realZeros φ).Countable := by
-  have h0 : φ 0 ≠ 0 := by simp [hφ.2.1]
-  refine (countable_iUnion fun n : ℕ ↦
-    (finite_realZeros_inter_Icc hφ.1.1 h0 (-n) n).countable).mono fun x hx ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_ge |x|
-  exact mem_iUnion.2 ⟨n, hx, abs_le.1 hn⟩
+/-- A function of `PW^p` is bounded on the real line. -/
+lemma exists_norm_ofReal_le_of_mem_PW (hp : 0 < p) {f : ℂ → ℂ} (hf : f ∈ PW p) :
+    ∃ M : ℝ, ∀ x : ℝ, ‖f x‖ ≤ M := by
+  refine ⟨(pointConst p * normPow p f) ^ p⁻¹, fun x ↦ ?_⟩
+  have h1 := norm_rpow_ofReal_le_pointConst_mul hp hf x
+  have h2 := Real.rpow_le_rpow (by positivity) h1 (inv_nonneg.2 hp.le)
+  rwa [Real.rpow_rpow_inv (norm_nonneg _) hp.ne'] at h2
 
 /-- An extremal function has almost no zeros on `ℝ`. -/
 lemma IsExtremal.ae_ne_zero (hφ : IsExtremal p φ) : ∀ᵐ x : ℝ, φ x ≠ 0 := by
-  filter_upwards [(hφ.countable_realZeros).ae_notMem volume] with x hx using hx
+  filter_upwards [(countable_realZeros hφ.1.1 (by simp [hφ.2.1])).ae_notMem volume]
+    with x hx using hx
 
+/-- The powers of `|φ|` are measurable on `ℝ`. -/
 private lemma IsExtremal.measurable_weight (hφ : IsExtremal p φ) (a : ℝ) :
     Measurable fun x : ℝ ↦ ‖φ x‖ ^ a :=
-  (continuous_comp_ofReal hφ.1.1).norm.measurable.pow_const _
+  hφ.1.1.continuous_comp_ofReal.norm.measurable.pow_const _
 
 /-- Lebesgue measure and `m_p` have the same null sets. -/
-lemma IsExtremal.volume_absolutelyContinuous (hφ : IsExtremal p φ) :
+private lemma IsExtremal.volume_absolutelyContinuous (hφ : IsExtremal p φ) :
     volume ≪ dBMeasure p φ := by
   refine withDensity_absolutelyContinuous' (hφ.measurable_weight _).ennreal_ofReal.aemeasurable ?_
   filter_upwards [hφ.ae_ne_zero] with x hx
   exact (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (norm_pos_iff.2 hx) _)).ne'
 
 /-- `m_p` has a density with respect to Lebesgue measure. -/
-lemma dBMeasure_absolutelyContinuous : dBMeasure p φ ≪ volume :=
+private lemma dBMeasure_absolutelyContinuous : dBMeasure p φ ≪ volume :=
   withDensity_absolutelyContinuous _ _
 
 /-- Integrals with respect to `m_p`. -/
@@ -83,7 +81,7 @@ lemma IsExtremal.integral_dBMeasure (hφ : IsExtremal p φ) {E : Type*}
   simp only [ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _)]
 
 /-- Integrability with respect to `m_p`. -/
-lemma IsExtremal.integrable_dBMeasure_iff (hφ : IsExtremal p φ) {g : ℝ → ℝ} :
+private lemma IsExtremal.integrable_dBMeasure_iff (hφ : IsExtremal p φ) {g : ℝ → ℝ} :
     Integrable g (dBMeasure p φ) ↔ Integrable fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * g x := by
   rw [dBMeasure, integrable_withDensity_iff_integrable_smul'
     (hφ.measurable_weight _).ennreal_ofReal (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -97,20 +95,23 @@ lemma IsExtremal.memLp_dBMeasure_iff (hφ : IsExtremal p φ) {f : ℝ → ℂ}
     hφ.integrable_dBMeasure_iff]
 
 /-- `|φ|^{p-2} |φ|² = |φ|^p`, also at the zeros. -/
-lemma rpow_sub_two_mul_sq (hp : 0 < p) (z : ℂ) : ‖z‖ ^ (p - 2) * ‖z‖ ^ 2 = ‖z‖ ^ p := by
+lemma norm_rpow_sub_two_mul_sq (hp : 0 < p) (z : ℂ) : ‖z‖ ^ (p - 2) * ‖z‖ ^ 2 = ‖z‖ ^ p := by
   rw [← Real.rpow_two, ← Real.rpow_add' (norm_nonneg _) (by rw [sub_add_cancel]; exact hp.ne'),
     sub_add_cancel]
 
-/-- The square of the norm in `L²`. -/
-lemma norm_toLp_sq {μ : Measure ℝ} {f : ℝ → ℂ} (hf : MemLp f 2 μ) :
+/-! ### Norms and inner products in `L²` -/
+
+/-- The square of the norm in `L²` is the integral of the square. -/
+lemma _root_.MeasureTheory.MemLp.norm_toLp_sq {μ : Measure ℝ} {f : ℝ → ℂ} (hf : MemLp f 2 μ) :
     ‖hf.toLp f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
   rw [@norm_sq_eq_re_inner ℂ, L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
   refine integral_congr_ae ?_
   filter_upwards [hf.coeFn_toLp] with x hx
   rw [hx, ← norm_sq_eq_re_inner]
 
-/-- The inner product in `L²`. -/
-lemma inner_toLp {μ : Measure ℝ} {f g : ℝ → ℂ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+/-- The inner product in `L²` as an integral. -/
+lemma _root_.MeasureTheory.MemLp.inner_toLp_toLp {μ : Measure ℝ} {f g : ℝ → ℂ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
     inner ℂ (hg.toLp g) (hf.toLp f) = ∫ x, f x * starRingEnd ℂ (g x) ∂μ := by
   rw [L2.inner_def]
   refine integral_congr_ae ?_
@@ -118,25 +119,22 @@ lemma inner_toLp {μ : Measure ℝ} {f g : ℝ → ℂ} (hf : MemLp f 2 μ) (hg 
   rw [hx, hy, RCLike.inner_apply]
 
 /-- The square of a distance in `L²`. -/
-lemma norm_toLp_sub_sq {μ : Measure ℝ} {f g : ℝ → ℂ} (hf : MemLp f 2 μ)
-    (hg : MemLp g 2 μ) : ‖hf.toLp f - hg.toLp g‖ ^ 2 = ∫ x, ‖f x - g x‖ ^ 2 ∂μ := by
-  rw [← MemLp.toLp_sub, norm_toLp_sq]
+lemma _root_.MeasureTheory.MemLp.norm_toLp_sub_sq {μ : Measure ℝ} {f g : ℝ → ℂ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ‖hf.toLp f - hg.toLp g‖ ^ 2 = ∫ x, ‖f x - g x‖ ^ 2 ∂μ := by
+  rw [← MemLp.toLp_sub, MemLp.norm_toLp_sq]
   rfl
 
-/-- A function of `L²` has integrable square. -/
-lemma integrable_norm_sq {μ : Measure ℝ} {f : ℝ → ℂ} (hf : MemLp f 2 μ) :
-    Integrable (fun x ↦ ‖f x‖ ^ 2) μ :=
-  (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
-
 /-- The triangle inequality for squares in `L²`. -/
-lemma integral_normSq_add_le {μ : Measure ℝ} {u v : ℝ → ℂ} (hu : MemLp u 2 μ)
-    (hv : MemLp v 2 μ) (c : ℂ) :
+lemma _root_.MeasureTheory.MemLp.integral_normSq_add_le {μ : Measure ℝ} {u v : ℝ → ℂ}
+    (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) (c : ℂ) :
     ∫ x, ‖u x + c * v x‖ ^ 2 ∂μ ≤
       2 * (∫ x, ‖u x‖ ^ 2 ∂μ) + 2 * ‖c‖ ^ 2 * ∫ x, ‖v x‖ ^ 2 ∂μ := by
-  have h1 := (integrable_norm_sq hu).const_mul 2
-  have h2 := (integrable_norm_sq hv).const_mul (2 * ‖c‖ ^ 2)
+  have h1 := (hu.integrable_norm_pow two_ne_zero).const_mul 2
+  have h2 := (hv.integrable_norm_pow two_ne_zero).const_mul (2 * ‖c‖ ^ 2)
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add h1 h2]
-  refine integral_mono (integrable_norm_sq (hu.add (hv.const_mul c))) (h1.add h2) fun x ↦ ?_
+  refine integral_mono ((hu.add (hv.const_mul c)).integrable_norm_pow two_ne_zero) (h1.add h2)
+    fun x ↦ ?_
   have h3 := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (u x) (c * v x)) 2
   rw [norm_mul] at h3
   refine h3.trans ((add_sq_le).trans_eq ?_)
@@ -148,7 +146,7 @@ lemma IsExtremal.eq_of_ae_eq_dBMeasure (hφ : IsExtremal p φ) {F G : ℂ → �
     (h : ∀ᵐ x : ℝ ∂dBMeasure p φ, F x = G x) : F = G := by
   have h1 : (fun x : ℝ ↦ F x) =ᵐ[volume] fun x : ℝ ↦ G x :=
     hφ.volume_absolutelyContinuous.ae_le h
-  have h2 := ((continuous_comp_ofReal hF).ae_eq_iff_eq volume (continuous_comp_ofReal hG)).1 h1
+  have h2 := (hF.continuous_comp_ofReal.ae_eq_iff_eq volume hG.continuous_comp_ofReal).1 h1
   refine AnalyticOnNhd.eq_of_frequently_eq (z₀ := 0)
     (Complex.analyticOnNhd_univ_iff_differentiable.2 hF)
     (Complex.analyticOnNhd_univ_iff_differentiable.2 hG) ?_
@@ -222,9 +220,7 @@ lemma norm_dBBasis_le (hp : 1 ≤ p) (hφ : IsExtremal p φ) {s : ℝ}
     ‖dBBasis φ s z‖ ≤ Real.exp Real.pi * (1 + ‖z‖) ^ 2 * Real.exp (Real.pi * |z.im|) *
       (if s = 0 then 1 else |s|⁻¹) := by
   have hp0 : 0 < p := one_pos.trans_le hp
-  have hgrow : ∀ w, ‖φ w‖ ≤ Real.exp (Real.pi * |w.im|) := fun w ↦ by
-    have h := hφ.1.2.1.norm_le_mul_exp_abs_im hφ.1.1 (hφ.norm_ofReal_le_one hp0) w
-    rwa [one_mul] at h
+  have hgrow := hφ.norm_le_exp_abs_im hp0
   have h1z : (1 : ℝ) ≤ 1 + ‖z‖ := le_add_of_nonneg_right (norm_nonneg _)
   have h1pi : (1 : ℝ) ≤ Real.exp Real.pi := Real.one_le_exp Real.pi_pos.le
   split_ifs with h
@@ -257,8 +253,7 @@ lemma norm_dBBasis_le (hp : 1 ≤ p) (hφ : IsExtremal p φ) {s : ℝ}
           mul_le_mul (le_add_of_nonneg_left zero_le_one) h6 (by positivity) (by positivity)
       _ = 1 * (1 + ‖z‖) ^ 2 * Real.exp (Real.pi * |z.im|) := by ring
       _ ≤ _ := by gcongr
-  · have hd : Differentiable ℂ (dslope φ s) := differentiableOn_univ.1
-      ((Complex.differentiableOn_dslope univ_mem).2 hφ.1.1.differentiableOn)
+  · have hd := Duality.differentiable_dslope hφ.1.1 s
     have h1 : ‖dslope φ s z‖ ≤ Real.exp Real.pi := by
       refine Complex.norm_le_of_forall_mem_frontier_norm_le (Metric.isBounded_ball (x := (s : ℂ))
         (r := 1)) hd.diffContOnCl (fun w hw ↦ ?_) (subset_closure ?_)
@@ -288,7 +283,7 @@ lemma norm_dBBasis_le (hp : 1 ≤ p) (hφ : IsExtremal p φ) {s : ℝ}
 lemma weight_mul_normSq_dBBasis (hp : 0 < p) {s x : ℝ}
     (hs : s = 0 ∨ φ s = 0) (hx : x ≠ s) :
     ‖φ x‖ ^ (p - 2) * ‖dBBasis φ s x‖ ^ 2 = ‖φ x‖ ^ p * x ^ 2 / (x - s) ^ 2 := by
-  rw [dBBasis_ofReal hs hx, ← rpow_sub_two_mul_sq hp (φ x), norm_div, norm_mul,
+  rw [dBBasis_ofReal hs hx, ← norm_rpow_sub_two_mul_sq hp (φ x), norm_div, norm_mul,
     ← Complex.ofReal_sub, Complex.norm_real, Complex.norm_real, div_pow, mul_pow,
     Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
   ring
@@ -298,37 +293,28 @@ lemma memLp_dBBasis (hp : 1 < p) (hφ : IsExtremal p φ) {s : ℝ} (hs : s = 0 �
     MemLp (fun x : ℝ ↦ dBBasis φ s x) 2 (dBMeasure p φ) := by
   have hp0 : 0 < p := one_pos.trans hp
   have hd : Differentiable ℂ (dBBasis φ s) := (dBBasis_mem_PW hφ hs).1
-  rw [hφ.memLp_dBMeasure_iff (continuous_comp_ofReal hd).aestronglyMeasurable]
+  rw [hφ.memLp_dBMeasure_iff hd.continuous_comp_ofReal.aestronglyMeasurable]
   have hmeas : AEStronglyMeasurable
       (fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * ‖dBBasis φ s x‖ ^ 2) volume :=
     ((hφ.measurable_weight _).mul
-      ((continuous_comp_ofReal hd).norm.pow 2).measurable).aestronglyMeasurable
+      (hd.continuous_comp_ofReal.norm.pow 2).measurable).aestronglyMeasurable
   have hφp := integrable_norm_rpow_of_mem_PW hp0 hφ.1
   have hne : ∀ᵐ x : ℝ, x ≠ s := volume.ae_ne s
   rcases eq_or_ne s 0 with h | h
   · refine hφp.congr (.of_forall fun x ↦ ?_)
     have e : dBBasis φ s x = φ x := by simp [dBBasis, h]
     change ‖φ x‖ ^ p = ‖φ x‖ ^ (p - 2) * ‖dBBasis φ s x‖ ^ 2
-    rw [e, rpow_sub_two_mul_sq hp0]
+    rw [e, norm_rpow_sub_two_mul_sq hp0]
   have h0 := hs.resolve_left h
-  have hds : Differentiable ℂ (dslope φ s) := differentiableOn_univ.1
-    ((Complex.differentiableOn_dslope univ_mem).2 hφ.1.1.differentiableOn)
+  have hds := Duality.differentiable_dslope hφ.1.1 s
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := s - 1) (b := s + 1)).exists_bound_of_continuousOn
-    (continuous_comp_ofReal hds).continuousOn
+    hds.continuous_comp_ofReal.continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM s ⟨by linarith, by linarith⟩)
   set C : ℝ := (|s| + 1) ^ 2 * M ^ p with hC
   have hsing : Integrable ((Ioo (s - 1) (s + 1)).indicator fun x : ℝ ↦ C * |x - s| ^ (p - 2)) := by
-    have h1 : IntegrableOn (fun x : ℝ ↦ |x| ^ (p - 2)) (Ioo (-1) 1) := by
-      have h2 := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
-        (by linarith : (-1 : ℝ) < p - 2))
-      have h3 : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 2)) volume 0 1 :=
-        h2.congr fun x hx ↦ by
-          rw [uIoc_of_le zero_le_one] at hx
-          rw [abs_of_pos hx.1]
-      have h4 : IntervalIntegrable (fun x : ℝ ↦ |x| ^ (p - 2)) volume (-1) 0 := by
-        have h5 := ((IntervalIntegrable.iff_comp_neg).1 h3).symm
-        simpa only [abs_neg, neg_zero] using h5
-      exact ((intervalIntegrable_iff_integrableOn_Ioo_of_le (by norm_num)).1 (h4.trans h3))
+    have h1 : IntegrableOn (fun x : ℝ ↦ |x| ^ (p - 2)) (Ioo (-1) 1) :=
+      (intervalIntegrable_iff_integrableOn_Ioo_of_le (by norm_num)).1
+        (Duality.intervalIntegrable_abs_rpow (by linarith) _ _)
     have h6 := (((integrable_indicator_iff measurableSet_Ioo).2 h1).comp_sub_right s).const_mul C
     refine h6.congr (.of_forall fun x ↦ ?_)
     have e : x - s ∈ Ioo (-1 : ℝ) 1 ↔ x ∈ Ioo (s - 1) (s + 1) := by
@@ -392,10 +378,10 @@ noncomputable def dBNormSq (p : ℝ) (φ : ℂ → ℂ) (s : ℝ) : ℝ :=
 /-- `e_s` is not zero in `L²(m_p)`. -/
 lemma dBNormSq_pos (hp : 1 < p) (hφ : IsExtremal p φ) {s : ℝ} (hs : s = 0 ∨ φ s = 0) :
     0 < dBNormSq p φ s := by
-  have hc := continuous_comp_ofReal (dBBasis_mem_PW hφ hs).1
+  have hc := (dBBasis_mem_PW hφ hs).1.continuous_comp_ofReal
   refine (integral_nonneg fun _ ↦ sq_nonneg _).lt_of_ne fun h ↦ ?_
   have h1 := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-    (integrable_norm_sq (memLp_dBBasis hp hφ hs))).1 h.symm
+    ((memLp_dBBasis hp hφ hs).integrable_norm_pow two_ne_zero)).1 h.symm
   have h2 : (fun x : ℝ ↦ dBBasis φ s x) =ᵐ[volume] fun _ ↦ 0 := by
     filter_upwards [hφ.volume_absolutelyContinuous.ae_le h1] with x hx
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hx)
@@ -415,7 +401,7 @@ lemma integral_dBBasis_mul_conj (hp : 1 < p) (hφ : IsExtremal p φ) {s r : ℝ}
     have hre : ((φ x).re : ℂ) = φ x :=
       Complex.ext rfl (by simp [hφ.im_ofReal_eq_zero hp0 x])
     have hn : ‖φ x‖ ^ p = ‖φ x‖ ^ (p - 2) * (φ x).re ^ 2 := by
-      rw [← rpow_sub_two_mul_sq hp0 (φ x)]
+      rw [← norm_rpow_sub_two_mul_sq hp0 (φ x)]
       congr 1
       rw [← hre, Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_re]
     rw [dBBasis_ofReal hs hxs, dBBasis_ofReal hr hxr, hn, Complex.real_smul]
@@ -445,13 +431,30 @@ abbrev DBIndex (φ : ℂ → ℂ) : Type := {s : ℝ // s = 0 ∨ φ s = 0}
 
 /-- `Z(φ) ∪ {0}` is countable. -/
 lemma IsExtremal.countable_dBIndex (hφ : IsExtremal p φ) : Countable (DBIndex φ) := by
-  refine (hφ.countable_realZeros.insert 0).to_subtype.of_equiv _ (Equiv.subtypeEquivRight ?_)
+  refine ((countable_realZeros hφ.1.1 (by simp [hφ.2.1])).insert 0).to_subtype.of_equiv _
+    (Equiv.subtypeEquivRight ?_)
   exact fun _ ↦ Iff.rfl
 
 /-- `e_s` as an element of `L²(m_p)`. -/
 noncomputable def dBVec (hp : 1 < p) (hφ : IsExtremal p φ) (s : DBIndex φ) :
     Lp ℂ 2 (dBMeasure p φ) :=
   (memLp_dBBasis hp hφ s.property).toLp _
+
+/-- A finite linear combination of the `e_s` in `L²(m_p)` is represented by the combination of the
+functions. -/
+lemma coeFn_sum_smul_dBVec (hp : 1 < p) (hφ : IsExtremal p φ) (a : DBIndex φ → ℂ)
+    (T : Finset (DBIndex φ)) : ∀ᵐ x : ℝ ∂dBMeasure p φ,
+      (∑ s ∈ T, a s • dBVec hp hφ s : Lp ℂ 2 (dBMeasure p φ)) x =
+        ∑ s ∈ T, a s * dBBasis φ s x := by
+  have h : ∀ᵐ x : ℝ ∂dBMeasure p φ, ∀ s ∈ T,
+      (a s • dBVec hp hφ s : Lp ℂ 2 (dBMeasure p φ)) x = a s * dBBasis φ s x := by
+    refine (ae_ball_iff T.countable_toSet).2 fun s _ ↦ ?_
+    filter_upwards [Lp.coeFn_smul (a s) (dBVec hp hφ s),
+      (memLp_dBBasis hp hφ s.property).coeFn_toLp] with x hx hy
+    rw [hx, Pi.smul_apply, smul_eq_mul, dBVec, hy]
+  filter_upwards [Lp.coeFn_fun_finsetSum T fun s ↦ a s • dBVec hp hφ s, h] with x hx hy
+  rw [hx]
+  exact Finset.sum_congr rfl hy
 
 /-- The normalized functions `e_s / ‖e_s‖`. -/
 noncomputable def dBUnit (hp : 1 < p) (hφ : IsExtremal p φ) (s : DBIndex φ) :
@@ -463,16 +466,93 @@ lemma orthonormal_dBUnit (hp : 1 < p) (hφ : IsExtremal p φ) :
     Orthonormal ℂ (dBUnit hp hφ) := by
   refine ⟨fun s ↦ ?_, fun s r hsr ↦ ?_⟩
   · have h1 : ‖dBVec hp hφ s‖ = Real.sqrt (dBNormSq p φ s) := by
-      rw [← Real.sqrt_sq (norm_nonneg (dBVec hp hφ s)), dBVec, norm_toLp_sq, dBNormSq]
+      rw [← Real.sqrt_sq (norm_nonneg (dBVec hp hφ s)), dBVec, MemLp.norm_toLp_sq, dBNormSq]
     have h2 : 0 < Real.sqrt (dBNormSq p φ s) := Real.sqrt_pos.2 (dBNormSq_pos hp hφ s.property)
     unfold dBUnit
     rw [norm_smul, h1, norm_inv, Complex.norm_real, Real.norm_of_nonneg h2.le,
       inv_mul_cancel₀ h2.ne']
   · change inner ℂ (dBUnit hp hφ s) (dBUnit hp hφ r) = 0
     unfold dBUnit
-    rw [inner_smul_left, inner_smul_right, dBVec, dBVec, inner_toLp,
+    rw [inner_smul_left, inner_smul_right, dBVec, dBVec, MemLp.inner_toLp_toLp,
       integral_dBBasis_mul_conj hp hφ r.property s.property (Subtype.coe_injective.ne hsr.symm),
       mul_zero, mul_zero]
+
+/-- The coefficient of `x φ(x) 1_{(0, u)}(x)` on `e_s / ‖e_s‖`, for a zero `s ≥ u` of `φ`, is at
+least `A / (s ‖e_s‖)`, where `A = ∫_0^u x² |φ|^p`. This is the step of (8.10). -/
+private lemma sq_div_le_sq_norm_inner (hp : 1 < p) (hφ : IsExtremal p φ) {s u A : ℝ}
+    (hs : φ s = 0) (hu0 : 0 < u) (hus : u ≤ s) (hApos : 0 < A)
+    (hSint : ∫ x, (Ioo 0 u).indicator (fun x ↦ x ^ 2 * ‖φ x‖ ^ p) x = A)
+    (hf2 : MemLp ((Ioo 0 u).indicator fun x : ℝ ↦ x * φ x) 2 (dBMeasure p φ)) :
+    (A / s) ^ 2 * (dBNormSq p φ s)⁻¹ ≤
+      ‖inner ℂ (dBUnit hp hφ ⟨s, Or.inr hs⟩) (hf2.toLp _)‖ ^ 2 := by
+  have hs' : s = 0 ∨ φ s = 0 := Or.inr hs
+  have hp0 : 0 < p := one_pos.trans hp
+  have hcont : Continuous fun x : ℝ ↦ x ^ 2 * ‖φ x‖ ^ p := Duality.continuous_sq_mul hp0 hφ
+  set S : Set ℝ := Ioo 0 u
+  set f : ℝ → ℂ := S.indicator fun x ↦ x * φ x with hf
+  have hN : 0 < dBNormSq p φ (s) := dBNormSq_pos hp hφ (Or.inr hs)
+  set B : ℝ := ∫ x, S.indicator (fun x ↦ x ^ 2 * ‖φ x‖ ^ p / (s - x)) x with hB
+  have hin : inner ℂ (dBVec hp hφ ⟨s, Or.inr hs⟩) (hf2.toLp f) = ((-B : ℝ) : ℂ) := by
+    rw [dBVec, MemLp.inner_toLp_toLp, hφ.integral_dBMeasure, hB, ← integral_neg,
+      ← integral_complex_ofReal]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only
+    by_cases hx : x ∈ S
+    · have hxt : x ≠ s := (hx.2.trans_le hus).ne
+      have hre : ((φ x).re : ℂ) = φ x :=
+        Complex.ext rfl (by simp [hφ.im_ofReal_eq_zero hp0 x])
+      have hn : ‖φ x‖ ^ p = ‖φ x‖ ^ (p - 2) * (φ x).re ^ 2 := by
+        rw [← norm_rpow_sub_two_mul_sq hp0 (φ x)]
+        congr 1
+        rw [← hre, Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_re]
+      rw [hf, indicator_of_mem hx, indicator_of_mem hx, dBBasis_ofReal hs' hxt, hn,
+        Complex.real_smul]
+      simp only [map_div₀, map_mul, map_sub, Complex.conj_ofReal]
+      rw [← hre]
+      simp only [Complex.conj_ofReal, Complex.ofReal_re]
+      rw [← neg_sub (s : ℂ) x, div_neg]
+      push_cast
+      ring
+    · rw [hf, indicator_of_notMem hx, indicator_of_notMem hx, zero_mul, smul_zero, neg_zero,
+        Complex.ofReal_zero]
+  have hBA : A / s ≤ B := by
+    rw [← hSint, ← integral_div]
+    have hi : Integrable (S.indicator fun x ↦ x ^ 2 * ‖φ x‖ ^ p) := by
+      rw [integrable_indicator_iff measurableSet_Ioo]
+      exact (hcont.integrableOn_Icc).mono_set Ioo_subset_Icc_self
+    have hiB : Integrable (S.indicator fun x ↦ x ^ 2 * ‖φ x‖ ^ p / (s - x)) := by
+      have h1 : Integrable fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) *
+          ‖f x * starRingEnd ℂ (dBBasis φ (s) x)‖ := by
+        have h2 := (hf2.integrable_mul (memLp_dBBasis hp hφ hs').star).norm
+        exact hφ.integrable_dBMeasure_iff.1 h2
+      refine h1.congr (.of_forall fun x ↦ ?_)
+      simp only
+      by_cases hx : x ∈ S
+      · have hxt : x ≠ s := (hx.2.trans_le hus).ne
+        have hpos : 0 < s - x := sub_pos.2 (hx.2.trans_le hus)
+        rw [hf, indicator_of_mem hx, indicator_of_mem hx, dBBasis_ofReal hs' hxt,
+          norm_mul, RCLike.norm_conj, norm_div, norm_mul, ← Complex.ofReal_sub,
+          Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+          abs_sub_comm, abs_of_pos hpos, ← norm_rpow_sub_two_mul_sq hp0 (φ x), ← sq_abs x]
+        ring
+      · rw [hf, indicator_of_notMem hx, indicator_of_notMem hx, zero_mul, norm_zero, mul_zero]
+    refine integral_mono (hi.div_const _) hiB fun x ↦ ?_
+    by_cases hx : x ∈ S
+    · rw [indicator_of_mem hx, indicator_of_mem hx]
+      have hpos : 0 < s - x := sub_pos.2 (hx.2.trans_le hus)
+      exact div_le_div_of_nonneg_left
+        (mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _)) hpos
+        (sub_le_self _ hx.1.le)
+    · rw [indicator_of_notMem hx, indicator_of_notMem hx, zero_div]
+  have hB0 : 0 ≤ A / s := (div_pos hApos (hu0.trans_le hus)).le
+  have e : ‖inner ℂ (dBUnit hp hφ ⟨s, Or.inr hs⟩) (hf2.toLp f)‖ ^ 2 =
+      B ^ 2 * (dBNormSq p φ (s))⁻¹ := by
+    unfold dBUnit
+    rw [inner_smul_left, hin, norm_mul, RCLike.norm_conj, norm_inv, Complex.norm_real,
+      Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), norm_neg, Real.norm_eq_abs,
+      mul_pow, sq_abs, inv_pow, Real.sq_sqrt (by exact hN.le), mul_comm]
+  rw [e]
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hB0 hBA 2) (inv_nonneg.2 hN.le)
 
 /-- (8.10), with the explicit bound of the proof. -/
 lemma summable_inv_dBNormSq (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t) :
@@ -481,12 +561,10 @@ lemma summable_inv_dBNormSq (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq
         (∫ x in (0 : ℝ)..t 0, x ^ 2 * ‖φ x‖ ^ p)⁻¹ := by
   have hp0 : 0 < p := one_pos.trans hp
   set A : ℝ := ∫ x in (0 : ℝ)..t 0, x ^ 2 * ‖φ x‖ ^ p with hA
-  have hz : ∀ n, φ (t n) = 0 := fun n ↦ (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
-  have htpos : ∀ n, 0 < t n := fun n ↦ ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+  have hz := ht.apply_eq_zero
+  have htpos := ht.pos
   have hle : ∀ n, t 0 ≤ t n := fun n ↦ ht.1.monotone (Nat.zero_le n)
-  have hcont : Continuous fun x : ℝ ↦ x ^ 2 * ‖φ x‖ ^ p :=
-    (continuous_id.pow 2).mul
-      ((continuous_comp_ofReal hφ.1.1).norm.rpow_const fun _ ↦ Or.inr hp0.le)
+  have hcont : Continuous fun x : ℝ ↦ x ^ 2 * ‖φ x‖ ^ p := Duality.continuous_sq_mul hp0 hφ
   have hApos : 0 < A := by
     have h2 := intervalIntegral.intervalIntegral_pos_of_pos_on (hcont.intervalIntegrable 0 (t 0))
       (fun x hx ↦ (?_ : 0 < x ^ 2 * ‖φ x‖ ^ p)) ht.2.1
@@ -500,14 +578,14 @@ lemma summable_inv_dBNormSq (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq
   set S : Set ℝ := Ioo 0 (t 0)
   set f : ℝ → ℂ := S.indicator fun x ↦ x * φ x with hf
   have hfm : AEStronglyMeasurable f :=
-    ((Complex.continuous_ofReal.mul (continuous_comp_ofReal hφ.1.1)).aestronglyMeasurable).indicator
+    ((Complex.continuous_ofReal.mul hφ.1.1.continuous_comp_ofReal).aestronglyMeasurable).indicator
       measurableSet_Ioo
   have hsq : (fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * ‖f x‖ ^ 2) =
       S.indicator fun x ↦ x ^ 2 * ‖φ x‖ ^ p := by
     funext x
     by_cases hx : x ∈ S
     · rw [hf, indicator_of_mem hx, indicator_of_mem hx, norm_mul, Complex.norm_real, mul_pow,
-        Real.norm_eq_abs, sq_abs, mul_left_comm, rpow_sub_two_mul_sq hp0]
+        Real.norm_eq_abs, sq_abs, mul_left_comm, norm_rpow_sub_two_mul_sq hp0]
     · rw [hf, indicator_of_notMem hx, indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero,
         mul_zero]
   have hSint : ∫ x, S.indicator (fun x ↦ x ^ 2 * ‖φ x‖ ^ p) x = A := by
@@ -517,76 +595,13 @@ lemma summable_inv_dBNormSq (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq
     rw [hφ.memLp_dBMeasure_iff hfm, hsq, integrable_indicator_iff measurableSet_Ioo]
     exact (hcont.integrableOn_Icc).mono_set Ioo_subset_Icc_self
   have hfnorm : ‖hf2.toLp f‖ ^ 2 = A := by
-    rw [norm_toLp_sq, hφ.integral_dBMeasure, ← hSint, ← hsq]
+    rw [MemLp.norm_toLp_sq, hφ.integral_dBMeasure, ← hSint, ← hsq]
     rfl
-  set v : ℕ → DBIndex φ := fun n ↦ ⟨t n, Or.inr (hz n)⟩ with hv
+  set v : ℕ → DBIndex φ := fun n ↦ ⟨t n, Or.inr (hz n)⟩
   have hvinj : Function.Injective v := fun n m h ↦ ht.1.injective (congrArg Subtype.val h)
   have hcoef : ∀ n, (A / t n) ^ 2 * (dBNormSq p φ (t n))⁻¹ ≤
-      ‖inner ℂ (dBUnit hp hφ (v n)) (hf2.toLp f)‖ ^ 2 := by
-    intro n
-    have hN : 0 < dBNormSq p φ (t n) := dBNormSq_pos hp hφ (Or.inr (hz n))
-    set B : ℝ := ∫ x, S.indicator (fun x ↦ x ^ 2 * ‖φ x‖ ^ p / (t n - x)) x with hB
-    have hin : inner ℂ (dBVec hp hφ (v n)) (hf2.toLp f) = ((-B : ℝ) : ℂ) := by
-      rw [dBVec, inner_toLp, hφ.integral_dBMeasure, hB, ← integral_neg,
-        ← integral_complex_ofReal]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      simp only
-      by_cases hx : x ∈ S
-      · have hxt : x ≠ t n := (hx.2.trans_le (hle n)).ne
-        have hre : ((φ x).re : ℂ) = φ x :=
-          Complex.ext rfl (by simp [hφ.im_ofReal_eq_zero hp0 x])
-        have hn : ‖φ x‖ ^ p = ‖φ x‖ ^ (p - 2) * (φ x).re ^ 2 := by
-          rw [← rpow_sub_two_mul_sq hp0 (φ x)]
-          congr 1
-          rw [← hre, Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_re]
-        rw [hf, indicator_of_mem hx, indicator_of_mem hx, dBBasis_ofReal (v n).property hxt, hn,
-          Complex.real_smul]
-        simp only [hv, map_div₀, map_mul, map_sub, Complex.conj_ofReal]
-        rw [← hre]
-        simp only [Complex.conj_ofReal, Complex.ofReal_re]
-        rw [← neg_sub (t n : ℂ) x, div_neg]
-        push_cast
-        ring
-      · rw [hf, indicator_of_notMem hx, indicator_of_notMem hx, zero_mul, smul_zero, neg_zero,
-          Complex.ofReal_zero]
-    have hBA : A / t n ≤ B := by
-      rw [← hSint, ← integral_div]
-      have hi : Integrable (S.indicator fun x ↦ x ^ 2 * ‖φ x‖ ^ p) := by
-        rw [integrable_indicator_iff measurableSet_Ioo]
-        exact (hcont.integrableOn_Icc).mono_set Ioo_subset_Icc_self
-      have hiB : Integrable (S.indicator fun x ↦ x ^ 2 * ‖φ x‖ ^ p / (t n - x)) := by
-        have h1 : Integrable fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) *
-            ‖f x * starRingEnd ℂ (dBBasis φ (t n) x)‖ := by
-          have h2 := (hf2.integrable_mul (memLp_dBBasis hp hφ (v n).property).star).norm
-          exact hφ.integrable_dBMeasure_iff.1 h2
-        refine h1.congr (.of_forall fun x ↦ ?_)
-        simp only
-        by_cases hx : x ∈ S
-        · have hxt : x ≠ t n := (hx.2.trans_le (hle n)).ne
-          have hpos : 0 < t n - x := sub_pos.2 (hx.2.trans_le (hle n))
-          rw [hf, indicator_of_mem hx, indicator_of_mem hx, dBBasis_ofReal (v n).property hxt,
-            norm_mul, RCLike.norm_conj, norm_div, norm_mul, ← Complex.ofReal_sub,
-            Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-            abs_sub_comm, abs_of_pos hpos, ← rpow_sub_two_mul_sq hp0 (φ x), ← sq_abs x]
-          ring
-        · rw [hf, indicator_of_notMem hx, indicator_of_notMem hx, zero_mul, norm_zero, mul_zero]
-      refine integral_mono (hi.div_const _) hiB fun x ↦ ?_
-      by_cases hx : x ∈ S
-      · rw [indicator_of_mem hx, indicator_of_mem hx]
-        have hpos : 0 < t n - x := sub_pos.2 (hx.2.trans_le (hle n))
-        exact div_le_div_of_nonneg_left
-          (mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _)) hpos
-          (sub_le_self _ hx.1.le)
-      · rw [indicator_of_notMem hx, indicator_of_notMem hx, zero_div]
-    have hB0 : 0 ≤ A / t n := (div_pos hApos (htpos n)).le
-    have e : ‖inner ℂ (dBUnit hp hφ (v n)) (hf2.toLp f)‖ ^ 2 =
-        B ^ 2 * (dBNormSq p φ (t n))⁻¹ := by
-      unfold dBUnit
-      rw [inner_smul_left, hin, norm_mul, RCLike.norm_conj, norm_inv, Complex.norm_real,
-        Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), norm_neg, Real.norm_eq_abs,
-        mul_pow, sq_abs, inv_pow, Real.sq_sqrt (by exact hN.le), mul_comm]
-    rw [e]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hB0 hBA 2) (inv_nonneg.2 hN.le)
+      ‖inner ℂ (dBUnit hp hφ (v n)) (hf2.toLp f)‖ ^ 2 := fun n ↦
+    sq_div_le_sq_norm_inner hp hφ (hz n) ht.2.1 (hle n) hApos hSint hf2
   have hfin : ∀ N : ℕ, ∑ n ∈ Finset.range N, (dBNormSq p φ (t n) * t n ^ 2)⁻¹ ≤ A⁻¹ := by
     intro N
     have h1 := ((orthonormal_dBUnit hp hφ).comp v hvinj).sum_inner_products_le (hf2.toLp f)
@@ -626,8 +641,8 @@ lemma summable_dBWeight (hp : 1 < p) (hφ : IsExtremal p φ) :
     Summable fun s : DBIndex φ ↦
       (if (s : ℝ) = 0 then 1 else |(s : ℝ)|⁻¹) ^ 2 / dBNormSq p φ s := by
   obtain ⟨t, ht, -⟩ := hφ.exists_zeros hp.le
-  have htpos : ∀ n, 0 < t n := fun n ↦ ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
-  have hz : ∀ n, φ (t n) = 0 := fun n ↦ (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
+  have htpos := ht.pos
+  have hz := ht.apply_eq_zero
   set κ : ℝ → ℝ := fun s ↦ (dBNormSq p φ s * s ^ 2)⁻¹ with hκ
   have hκ0 : ∀ s, 0 ≤ κ s := fun s ↦
     inv_nonneg.2 (mul_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _))
@@ -636,7 +651,6 @@ lemma summable_dBWeight (hp : 1 < p) (hφ : IsExtremal p φ) :
     (if (s : ℝ) = 0 then 1 else |(s : ℝ)|⁻¹) ^ 2 / dBNormSq p φ s
   refine summable_of_sum_le (c := (dBNormSq p φ 0)⁻¹ + 2 * ∑' n, κ (t n))
     (fun s ↦ div_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _)) fun T ↦ ?_
-  classical
   set U : Finset ℝ := T.map (Function.Embedding.subtype _) with hU
   have e : ∑ s ∈ T, w s =
       ∑ s ∈ U, (if s = 0 then 1 else |s|⁻¹) ^ 2 / dBNormSq p φ s := by

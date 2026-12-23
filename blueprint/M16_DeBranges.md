@@ -23,14 +23,23 @@ All the statements of the module are proved as frozen. The proofs use results of
   unchanged statements; the measure; the functions `e_s`; (8.10)); `DeBrangesExpansion.lean` (expansion, (E2), limits);
   `DeBrangesMidpoint.lean` (Theorem 8.6); `DeBranges.lean` (the theorems).
 * **(P)** comes from the product `∏(1-z²/t_n²)` (`IsExtremal.exists_zeros`), not from `Zeros.lean`, and is stated as
-  `c ≤ |φ(x+iy)|(1+|x|)^4` for `|y| ≥ 1` (natural exponent, since `4/p ≤ 4`).
+  `c ≤ |φ(x+iy)|(1+|x|)^4` for `|y| ≥ 1` (natural exponent, since `4/p ≤ 4`; `exists_le_norm_mul`, from
+  `exists_infDist_le_mul_pow`).
+* **(Q), steps.** Phragmén–Lindelöf is applied to `plAux` (`exists_norm_le_of_halfPlane`); then `exists_norm_le_off_strip`,
+  `exists_norm_le_strip`, and Liouville in the form of Mathlib's `exists_eq_polynomial_eval_of_isBigO_pow`. The quotient by a function
+  with simple zeros (`exists_eq_mul_of_simple_zeros`) uses `TauCeti.differentiableAt_ite_deriv_div`.
 * **(Q) and Lemma 8.4** are one theorem, `IsExtremal.exists_polynomial_of_norm_mul_le`: `ω` entire with
   `|ω||φ|^k ≤ C(1+|z|)^N e^{kπ|y|}` is a polynomial. In Lemma 8.4 the type 0 of `ω` is used only to give `ωφ^k` type `≤ kπ`;
   `PhragmenLindelof.horizontal_strip` is not needed. The strip uses points at distance `≥ σ/4` from `Z`, with no condition `|x| ≥ 1`.
 * **(8.10)** is Bessel's inequality for `xφ·1_{(0,t_1)}`.
 * **Expansion.** The bounds are uniform: `∑|a_s|/|s| ≤ K‖f‖` with `K` independent of `f` (`exists_coeff_bound`), so (E2) is
-  obtained with the expansion.
+  obtained with the expansion. The vanishing of `f - H` is `eq_zero_of_apply_dBIndex`; the coefficient bound of (8.10) is
+  `sq_div_le_sq_norm_inner`.
 * **Theorem 8.6 (i).** Neither (B) of M08 nor the maximum of `Θ` is used. With `ψ = φ/(x-a)`, Lemma 4.1
   (`symmetrization_lower_bound`, at most one zero of `ψ` in an interval of length `3σ/4`) and
   `u^p + v^p ≥ 2(uv)^{p/2}` give, for `|x₀-a| ≤ σ/8`, `|ψ(x₀)|^p ≤ C∫_{σ/4}^{3σ/8}(|ψ(x₀-y)|^p+|ψ(x₀+y)|^p)dy ≤ C'a^{-2}∫Ψ_n`
-  (`rpow_dslope_le`). The near region is `|x-a| ≤ σ/8`.
+  (`rpow_dslope_le`, pointwise step `rpow_dslope_le_psiFun`). The near region is `|x-a| ≤ σ/8`
+  (`weight_dBBasis_le_of_near`, `weight_dBBasis_le_of_far`).
+* **`B_1`.** That `F` vanishes on `Z(φ)` is `apply_eq_zero_of_integrable_dBWeight`.
+* **`L²` lemmas** (namespace `MeasureTheory.MemLp`, in `DeBrangesBasis.lean`): `norm_toLp_sq`, `inner_toLp_toLp`, `norm_toLp_sub_sq`,
+  `integral_normSq_add_le`.

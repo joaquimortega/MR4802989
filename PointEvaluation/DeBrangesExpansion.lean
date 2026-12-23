@@ -89,13 +89,13 @@ private lemma inner_dBVec (hp : 1 < p) (hφ : IsExtremal p φ) {f : ℂ → ℂ}
       field_simp
     rw [h2, h1, mul_zero]
   have h3 : inner ℂ (dBVec hp hφ s) (hg2.toLp _) = 0 := by
-    rw [dBVec, inner_toLp]
+    rw [dBVec, MemLp.inner_toLp_toLp]
     exact horth
   have h4 : hg2.toLp _ = F - a s • dBVec hp hφ s := by
     rw [hF, dBVec, ← MemLp.toLp_const_smul, ← MemLp.toLp_sub]
     rfl
   have h5 : inner ℂ (dBVec hp hφ s) (dBVec hp hφ s) = (dBNormSq p φ s : ℂ) := by
-    rw [inner_self_eq_norm_sq_to_K, dBVec, ← RCLike.ofReal_pow, norm_toLp_sq]
+    rw [inner_self_eq_norm_sq_to_K, dBVec, ← RCLike.ofReal_pow, MemLp.norm_toLp_sq]
     rfl
   rwa [h4, inner_sub_right, inner_smul_right, h5, sub_eq_zero] at h3
 
@@ -108,7 +108,6 @@ private lemma exists_coeff_bound (hp : 1 < p) (hφ : IsExtremal p φ) :
       ∑' s : DBIndex φ, ‖f s / dBBasis φ s s‖ * (if (s : ℝ) = 0 then 1 else |(s : ℝ)|⁻¹) ≤
         K * ‖hf2.toLp _‖ ∧
       Summable fun s : DBIndex φ ↦ (f s / dBBasis φ s s) • dBVec hp hφ s := by
-  classical
   set b : DBIndex φ → ℝ := fun s ↦ if (s : ℝ) = 0 then 1 else |(s : ℝ)|⁻¹ with hb
   have hb0 : ∀ s, 0 ≤ b s := fun s ↦ by
     simp only [hb]
@@ -225,23 +224,84 @@ private lemma series_dBBasis (hp : 1 < p) (hφ : IsExtremal p φ) {a : DBIndex �
     obtain ⟨v, hv, hva⟩ := (tendstoInMeasure_of_tendsto_Lp (h1.comp hu)).exists_seq_tendsto_ae
     have h2 : ∀ᵐ x ∂dBMeasure p φ, ∀ n : ℕ,
         (∑ s ∈ u (v n), a s • dBVec hp hφ s : Lp ℂ 2 (dBMeasure p φ)) x =
-          ∑ s ∈ u (v n), a s * dBBasis φ s x := by
-      refine ae_all_iff.2 fun n ↦ ?_
-      have h3 : ∀ᵐ x ∂dBMeasure p φ, ∀ s ∈ u (v n),
-          (a s • dBVec hp hφ s : Lp ℂ 2 (dBMeasure p φ)) x = a s * dBBasis φ s x := by
-        refine (ae_ball_iff (u (v n)).countable_toSet).2 fun s _ ↦ ?_
-        filter_upwards [Lp.coeFn_smul (a s) (dBVec hp hφ s),
-          (memLp_dBBasis hp hφ s.property).coeFn_toLp] with x hx hy
-        rw [hx, Pi.smul_apply, smul_eq_mul, dBVec, hy]
-      filter_upwards [Lp.coeFn_fun_finsetSum (u (v n)) fun s ↦ a s • dBVec hp hφ s, h3]
-        with x hx hy
-      rw [hx]
-      exact Finset.sum_congr rfl hy
+          ∑ s ∈ u (v n), a s * dBBasis φ s x :=
+      ae_all_iff.2 fun n ↦ coeFn_sum_smul_dBVec hp hφ a _
     filter_upwards [hva, h2] with x hx hy
     refine tendsto_nhds_unique hx ?_
     have h3 := (hHs x).hasSum.comp (hu.comp hv.tendsto_atTop)
     exact h3.congr fun n ↦ (hy n).symm
   exact ⟨hHs, hHd, hHb, hLH⟩
+
+/-- An entire function of `L²(m_p)` with the growth of (E1) that vanishes on `Z(φ) ∪ {0}` is zero:
+it is `z φ(z)` times a polynomial, and Corollary 3.7 shows that the polynomial vanishes. -/
+private lemma eq_zero_of_apply_dBIndex (hp : 1 < p) (hφ : IsExtremal p φ) {h : ℂ → ℂ}
+    (hhd : Differentiable ℂ h) (hhr : ∀ r : DBIndex φ, h r = 0) {C : ℝ}
+    (hgrow : ∀ z, ‖h z‖ ≤ C * (1 + ‖z‖) ^ 2 * Real.exp (Real.pi * |z.im|))
+    (h1 : MemLp (fun x : ℝ ↦ h x) 2 (dBMeasure p φ)) : h = 0 := by
+  have hp0 : 0 < p := one_pos.trans hp
+  have hzero : ∀ z, z * φ z = 0 → h z = 0 ∧ deriv (fun w ↦ w * φ w) z ≠ 0 := by
+    intro z hz
+    have hder : deriv (fun w ↦ w * φ w) z = φ z + z * deriv φ z := by
+      have h1 := (hasDerivAt_id z).mul (hφ.1.1 z).hasDerivAt
+      rw [one_mul] at h1
+      exact h1.deriv
+    rw [hder]
+    rcases mul_eq_zero.1 hz with h0 | h0
+    · subst h0
+      refine ⟨?_, by simp [hφ.2.1]⟩
+      simpa using hhr ⟨0, Or.inl rfl⟩
+    have him := hφ.im_eq_zero_of_apply_eq_zero hp0 h0
+    have hzs : z = z.re := Complex.ext rfl (by simp [him])
+    have hφs : φ (z.re : ℂ) = 0 := by rwa [← hzs]
+    refine ⟨?_, ?_⟩
+    · rw [hzs]
+      exact hhr ⟨z.re, Or.inr hφs⟩
+    rw [h0, zero_add]
+    refine mul_ne_zero ?_ (hφ.deriv_ne_zero (by linarith) h0)
+    rw [hzs]
+    exact Complex.ofReal_ne_zero.2 (ne_zero_of_apply_eq_zero hφ hφs)
+  obtain ⟨ω, hω, hhω⟩ := exists_eq_mul_of_simple_zeros hhd (differentiable_id.mul hφ.1.1) hzero
+  obtain ⟨P, hP⟩ := hφ.exists_polynomial_of_norm_mul_le hp.le (ω := fun z ↦ z * ω z)
+    (differentiable_id.mul hω) 1 2 (C := C) fun z ↦ by
+    have h1 : ‖z * ω z‖ * ‖φ z‖ ^ 1 = ‖h z‖ := by
+      rw [pow_one, ← norm_mul, hhω]
+      simp only [Pi.mul_apply]
+      ring_nf
+    rw [h1, Nat.cast_one, one_mul]
+    exact hgrow z
+  have hP0 : P.coeff 0 = 0 := by
+    have h1 := hP 0
+    rw [zero_mul, ← Polynomial.coeff_zero_eq_eval_zero] at h1
+    exact h1.symm
+  set Q := P.divX
+  have hPQ : ∀ z, P.eval z = z * Q.eval z := fun z ↦ by
+    conv_lhs => rw [← P.X_mul_divX_add]
+    rw [hP0, map_zero, add_zero, Polynomial.eval_mul, Polynomial.eval_X]
+  have hωQ : ω = fun z ↦ Q.eval z := by
+    refine Continuous.ext_on (dense_compl_singleton (0 : ℂ)) hω.continuous Q.continuous
+      fun z hz ↦ ?_
+    exact mul_left_cancel₀ hz ((hP z).trans (hPQ z))
+  have hhQ : ∀ z, h z = z * φ z * Q.eval z := fun z ↦ by
+    rw [hhω, hωQ]
+    rfl
+  have hQ0 : Q = 0 := by
+    by_contra hQne
+    obtain ⟨d, R, hd, hR⟩ := exists_le_norm_eval_of_ne_zero hQne
+    have h2 := (hφ.memLp_dBMeasure_iff hhd.continuous_comp_ofReal.aestronglyMeasurable).1 h1
+    have e : (fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * ‖h x‖ ^ 2) =
+        fun x : ℝ ↦ ‖(x : ℂ) * Q.eval (x : ℂ)‖ ^ 2 * ‖φ x‖ ^ p := funext fun x ↦ by
+      rw [hhQ, ← norm_rpow_sub_two_mul_sq hp0 (φ x)]
+      simp only [norm_mul]
+      ring
+    rw [e] at h2
+    refine h2.lintegral_lt_top.ne (hφ.lintegral_normSq_mul_eq_top_of_le hp.le
+      (w := fun x : ℝ ↦ (x : ℂ) * Q.eval (x : ℂ)) (c := d ^ 2) (R := R) (pow_pos hd 2)
+      fun x hx ↦ ?_)
+    have h3 := hR x (by rwa [Complex.norm_real])
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs, mul_comm (x ^ 2)]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hd.le h3 2) (sq_nonneg _)
+  funext z
+  rw [hhQ z, hQ0, Polynomial.eval_zero, mul_zero, Pi.zero_apply]
 
 /-- Every function of `PW^p ∩ L²(m_p)` is the sum of its expansion in the `e_s`, in `L²(m_p)`,
 and this gives the bound (E2) of its values. -/
@@ -275,42 +335,17 @@ lemma exists_expansion (hp : 1 < p) (hφ : IsExtremal p φ) :
     rw [dBBasis_apply_of_ne s.property r.property (Subtype.coe_injective.ne hs.symm), mul_zero]
   have hhr : ∀ r : DBIndex φ, h r = 0 := fun r ↦ by
     rw [hh, Pi.sub_apply, hHr, sub_self]
-  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ x : ℝ, ‖f x‖ ≤ M := by
-    refine ⟨(pointConst p * normPow p f) ^ p⁻¹, fun x ↦ ?_⟩
-    have h1 := norm_rpow_ofReal_le_pointConst_mul hp0 hf x
-    have h2 := Real.rpow_le_rpow (by positivity) h1 (inv_nonneg.2 hp0.le)
-    rwa [Real.rpow_rpow_inv (norm_nonneg _) hp0.ne'] at h2
+  obtain ⟨M, hM⟩ := exists_norm_ofReal_le_of_mem_PW hp0 hf
   have hfgrow := hf.2.1.norm_le_mul_exp_abs_im hfd hM
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have hzero : ∀ z, z * φ z = 0 → h z = 0 ∧ deriv (fun w ↦ w * φ w) z ≠ 0 := by
-    intro z hz
-    have hder : deriv (fun w ↦ w * φ w) z = φ z + z * deriv φ z := by
-      have h1 := (hasDerivAt_id z).mul (hφ.1.1 z).hasDerivAt
-      rw [one_mul] at h1
-      exact h1.deriv
-    rw [hder]
-    rcases mul_eq_zero.1 hz with h0 | h0
-    · subst h0
-      refine ⟨?_, by simp [hφ.2.1]⟩
-      simpa using hhr ⟨0, Or.inl rfl⟩
-    have him := hφ.im_eq_zero_of_apply_eq_zero hp0 h0
-    have hzs : z = z.re := Complex.ext rfl (by simp [him])
-    have hφs : φ (z.re : ℂ) = 0 := by rwa [← hzs]
-    refine ⟨?_, ?_⟩
-    · rw [hzs]
-      exact hhr ⟨z.re, Or.inr hφs⟩
-    rw [h0, zero_add]
-    refine mul_ne_zero ?_ (hφ.deriv_ne_zero (by linarith) h0)
-    rw [hzs]
-    exact Complex.ofReal_ne_zero.2 (ne_zero_of_apply_eq_zero hφ hφs)
-  obtain ⟨ω, hω, hhω⟩ := exists_eq_mul_of_simple_zeros hhd (differentiable_id.mul hφ.1.1) hzero
-  obtain ⟨P, hP⟩ := hφ.exists_polynomial_of_norm_mul_le hp.le (ω := fun z ↦ z * ω z)
-    (differentiable_id.mul hω) 1 2 (C := M + Real.exp Real.pi * (K * ‖F‖)) fun z ↦ by
-    have h1 : ‖z * ω z‖ * ‖φ z‖ ^ 1 = ‖h z‖ := by
-      rw [pow_one, ← norm_mul, hhω]
-      simp only [Pi.mul_apply]
-      ring_nf
-    rw [h1, Nat.cast_one, one_mul, hh, Pi.sub_apply]
+  have hh2 : MemLp (fun x : ℝ ↦ h x) 2 (dBMeasure p φ) := by
+    refine (hf2.sub (Lp.memLp L)).ae_eq ?_
+    filter_upwards [hLH] with x hx
+    rw [Pi.sub_apply, hx, hh, Pi.sub_apply]
+  have hgrow : ∀ z, ‖h z‖ ≤
+      (M + Real.exp Real.pi * (K * ‖F‖)) * (1 + ‖z‖) ^ 2 * Real.exp (Real.pi * |z.im|) := by
+    intro z
+    rw [hh, Pi.sub_apply]
     refine (norm_sub_le _ _).trans ?_
     have h2 : (1 : ℝ) ≤ (1 + ‖z‖) ^ 2 := one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
     have h3 : ‖f z‖ ≤ M * (1 + ‖z‖) ^ 2 * Real.exp (Real.pi * |z.im|) :=
@@ -319,44 +354,7 @@ lemma exists_expansion (hp : 1 < p) (hφ : IsExtremal p φ) :
     refine (add_le_add h3 (hHb z)).trans_eq ?_
     simp only [hB]
     ring
-  have hP0 : P.coeff 0 = 0 := by
-    have h1 := hP 0
-    rw [zero_mul, ← Polynomial.coeff_zero_eq_eval_zero] at h1
-    exact h1.symm
-  set Q := P.divX
-  have hPQ : ∀ z, P.eval z = z * Q.eval z := fun z ↦ by
-    conv_lhs => rw [← P.X_mul_divX_add]
-    rw [hP0, map_zero, add_zero, Polynomial.eval_mul, Polynomial.eval_X]
-  have hωQ : ω = fun z ↦ Q.eval z := by
-    refine Continuous.ext_on (dense_compl_singleton (0 : ℂ)) hω.continuous Q.continuous
-      fun z hz ↦ ?_
-    exact mul_left_cancel₀ hz ((hP z).trans (hPQ z))
-  have hhQ : ∀ z, h z = z * φ z * Q.eval z := fun z ↦ by
-    rw [hhω, hωQ]
-    rfl
-  have hQ0 : Q = 0 := by
-    by_contra hQne
-    obtain ⟨d, R, hd, hR⟩ := exists_le_norm_eval_of_ne_zero hQne
-    have h1 : MemLp (fun x : ℝ ↦ h x) 2 (dBMeasure p φ) := by
-      refine (hf2.sub (Lp.memLp L)).ae_eq ?_
-      filter_upwards [hLH] with x hx
-      rw [Pi.sub_apply, hx, hh, Pi.sub_apply]
-    have h2 := (hφ.memLp_dBMeasure_iff (continuous_comp_ofReal hhd).aestronglyMeasurable).1 h1
-    have e : (fun x : ℝ ↦ ‖φ x‖ ^ (p - 2) * ‖h x‖ ^ 2) =
-        fun x : ℝ ↦ ‖(x : ℂ) * Q.eval (x : ℂ)‖ ^ 2 * ‖φ x‖ ^ p := funext fun x ↦ by
-      rw [hhQ, ← rpow_sub_two_mul_sq hp0 (φ x)]
-      simp only [norm_mul]
-      ring
-    rw [e] at h2
-    refine h2.lintegral_lt_top.ne (hφ.lintegral_normSq_mul_eq_top_of_le hp.le
-      (w := fun x : ℝ ↦ (x : ℂ) * Q.eval (x : ℂ)) (c := d ^ 2) (R := R) (pow_pos hd 2)
-      fun x hx ↦ ?_)
-    have h3 := hR x (by rwa [Complex.norm_real])
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs, mul_comm (x ^ 2)]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hd.le h3 2) (sq_nonneg _)
-  have hfH : f = H := funext fun z ↦ by
-    have h1 := hhQ z
-    rwa [hQ0, Polynomial.eval_zero, mul_zero, hh, Pi.sub_apply, sub_eq_zero] at h1
+  have hfH : f = H := sub_eq_zero.1 (eq_zero_of_apply_dBIndex hp hφ hhd hhr hgrow hh2)
   have hLF : L = F := by
     refine Lp.ext ?_
     filter_upwards [hLH, hf2.coeFn_toLp] with x hx hy
@@ -469,7 +467,7 @@ lemma exists_seq_of_mem_dBSpace {F : ℂ → ℂ} (hF : F ∈ dBSpace p φ) :
     rwa [Real.sqrt_zero] at h2
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) h1
   refine Real.le_sqrt_of_sq_le ?_
-  rw [norm_sub_rev, norm_toLp_sub_sq]
+  rw [norm_sub_rev, MemLp.norm_toLp_sub_sq]
   exact (hfF n).le
 
 /-- The bound (E2) in `B_p`, and pointwise convergence of the approximating functions. -/
