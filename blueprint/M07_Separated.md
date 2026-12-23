@@ -21,3 +21,15 @@ Lower bound of `|g|`, `0 ≤ y ≤ 1`, with `d = max(d', 1)`, `d'` from `exists_
 `p > 1/2`: `|E ∩ [0,1]| ≤ Σ2θ|ξ-r| ≤ D·2θ·2 ≤ 1/5`, so `∫_{[1/2,1]∖E}y^{2(p-1)} ≥ c`. We get `c ≤ Cδ^{2p-1}`.
 `p = 1/2`: `∫_{[2δ,1]∖E}dy/y ≥ log(1/(2δ)) - D log((1+θ)/(1-θ)) ≥ log(1/(2δ)) - 1`. We get `c(log(1/(2δ)) - 1) ≤ C`.
 In both cases `δ ≥ δ₁ > 0`. Zeros in `[-3,3]` are finitely many; negative zeros by symmetry.
+
+## Implementation notes
+All five theorems of `Separated.lean` are proved; the results of `Zeros.lean` and `Variation.lean` are used through their statements.
+Differences from the plan:
+* `Separated.lean` imports `AnalysisToolkit.PaleyWiener.Zeros` (`dslope_mem_paleyWienerLp`). The quotients `φ/∏(z - t)` are built by iterating `dslope`, so they stay in `PW^p`.
+* The classes of Lemma 4.1 and of the far zeros in 1.4(b) are one lemma (`pow_le_prod_of_classes`), applied to the Wallis factors and to `1 - 1/j²` (product `≥ 1/2`).
+* The finiteness of the zeros of `ψ` in Lemma 4.1 (where `ψ 0 = 0` is possible) is `finite_realZeros_inter_Icc` for `z ↦ ψ(z + ξ)`.
+* 1.4(a), bound of `W`: one constant `c = 12^{-(kp-2)}/57600` for both cases.
+* 1.4(b): `D = 4d` (four unit intervals cover `[ξ-2, ξ+2]`), `θ = 1/(80d)`. The exceptional set is the union over the zeros with `|ξ-r| ≤ 2` (closed), the near factors are those with `|ξ-r| < 2`.
+* 1.4(b), `p = 1/2`: no logarithm of `(1+θ)/(1-θ)`; on each interval `∫dy/y ≤ 4θ` (maximum of `1/y` times length).
+* The zeros `|x| < 2` are not treated separately: two zeros at distance `< 1` are both in `[2, ∞)`, both in `(-∞, -2]`, or both in `[-3, 3]`.
+
