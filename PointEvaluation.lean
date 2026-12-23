@@ -9,6 +9,7 @@ public import PointEvaluation.Variation
 public import PointEvaluation.ConvexAux
 public import PointEvaluation.Convex
 public import PointEvaluation.Prolate
+public import PointEvaluation.SeparatedAux
 public import PointEvaluation.Separated
 public import PointEvaluation.WeightedProd
 public import PointEvaluation.PsiShape

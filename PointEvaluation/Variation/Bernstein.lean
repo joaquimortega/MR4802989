@@ -5,9 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import Mathlib.Analysis.Fourier.AddCircle
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import AnalysisToolkit.PaleyWiener.Theorem
 
 /-!
@@ -33,10 +30,13 @@ variable {f : ℂ → ℂ}
 private noncomputable def rieszCoeff (θ : ℝ) (n : ℤ) : ℝ :=
   -(-1) ^ n * Real.pi * Real.sin θ ^ 2 / (θ - Real.pi * n) ^ 2
 
+/-- The function `λ ↦ (iλ sin θ - π cos θ) e^{iλθ/π}`, whose Fourier coefficients are
+`rieszCoeff`. -/
 private noncomputable def rieszFun (θ lam : ℝ) : ℂ :=
   (Complex.I * lam * Real.sin θ - Real.pi * Real.cos θ) *
     Complex.exp (Complex.I * lam * θ / Real.pi)
 
+/-- No multiple of `π` is equal to `θ ∈ (0, π)`. -/
 private lemma theta_sub_ne_zero {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) (n : ℤ) :
     θ - Real.pi * n ≠ 0 := by
   intro h
@@ -53,6 +53,7 @@ private lemma theta_sub_ne_zero {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) (n 
   have h6 : n < 1 := by exact_mod_cast h4
   omega
 
+/-- The integral of `(α x + β) e^{iax}` over `[-π, π]`. -/
 private lemma integral_linear_mul_cexp (α β : ℂ) {a : ℝ} (ha : a ≠ 0) :
     ∫ x in (-Real.pi)..Real.pi, (α * x + β) * Complex.exp (Complex.I * a * x) =
       (α / (Complex.I * a) * Real.pi + (β / (Complex.I * a) + α / a ^ 2)) *
@@ -77,8 +78,11 @@ private lemma integral_linear_mul_cexp (α β : ℂ) {a : ℝ} (ha : a ≠ 0) :
   push_cast
   ring
 
+
+/-- The period `2π` is positive. -/
 private instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 
+/-- The Fourier coefficients of `rieszFun θ` are `rieszCoeff θ`. -/
 private lemma fourierCoeff_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) (n : ℤ) :
     AddCircle.fourierCoeff (AddCircle.liftIco (2 * Real.pi) (-Real.pi) (rieszFun θ)) n =
       (rieszCoeff θ n : ℂ) := by
@@ -139,6 +143,7 @@ private lemma fourierCoeff_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi)
   rw [Complex.I_pow_three]
   ring
 
+/-- The value of `rieszFun θ` at `π` is `-π`. -/
 private lemma rieszFun_pi (θ : ℝ) : rieszFun θ Real.pi = -Real.pi := by
   have hpi' : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_pos.ne'
   have h : Complex.I * Real.pi * θ / Real.pi = (θ : ℂ) * Complex.I := by field_simp
@@ -148,6 +153,7 @@ private lemma rieszFun_pi (θ : ℝ) : rieszFun θ Real.pi = -Real.pi := by
   linear_combination (-(Real.pi : ℂ)) * h2 +
     (Real.pi : ℂ) * Complex.sin θ ^ 2 * Complex.I_sq
 
+/-- The value of `rieszFun θ` at `-π` is `-π`, so it is continuous on the circle. -/
 private lemma rieszFun_neg_pi (θ : ℝ) : rieszFun θ (-Real.pi) = -Real.pi := by
   have hpi' : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_pos.ne'
   have h : Complex.I * ((-Real.pi : ℝ) : ℂ) * θ / Real.pi = (-θ : ℂ) * Complex.I := by
@@ -158,12 +164,14 @@ private lemma rieszFun_neg_pi (θ : ℝ) : rieszFun θ (-Real.pi) = -Real.pi := 
   linear_combination (-(Real.pi : ℂ)) * h2 +
     (Real.pi : ℂ) * Complex.sin θ ^ 2 * Complex.I_sq
 
+/-- The absolute value of the Fourier coefficients. -/
 private lemma norm_rieszCoeff (θ : ℝ) (n : ℤ) :
     ‖(rieszCoeff θ n : ℂ)‖ = Real.pi * Real.sin θ ^ 2 / (θ - Real.pi * n) ^ 2 := by
   rw [Complex.norm_real, rieszCoeff, norm_div, norm_mul, norm_mul, norm_neg, norm_zpow,
     norm_neg, norm_one, one_zpow, one_mul, Real.norm_of_nonneg Real.pi_pos.le,
     Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (sq_nonneg _)]
 
+/-- The Fourier coefficients are summable. -/
 private lemma summable_rieszCoeff (θ : ℝ) : Summable fun n : ℤ ↦ (rieszCoeff θ n : ℂ) := by
   have := Real.pi_pos
   refine Summable.of_norm ?_
@@ -174,6 +182,7 @@ private lemma summable_rieszCoeff (θ : ℝ) : Summable fun n : ℤ ↦ (rieszCo
   rw [neg_sq, mul_pow]
   field_simp
 
+/-- The Fourier series of `rieszFun θ` converges to it on `[-π, π]`. -/
 private lemma hasSum_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) {lam : ℝ}
     (hlam : lam ∈ Icc (-Real.pi) Real.pi) :
     HasSum (fun n : ℤ ↦ (rieszCoeff θ n : ℂ) * Complex.exp (Complex.I * n * lam))
@@ -207,6 +216,7 @@ private lemma hasSum_rieszFun {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) {lam 
   push_cast
   field_simp
 
+/-- The absolute values of the Fourier coefficients add up to `π`: the series at `λ = π`. -/
 private lemma hasSum_norm_rieszCoeff {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) :
     HasSum (fun n : ℤ ↦ ‖(rieszCoeff θ n : ℂ)‖) Real.pi := by
   have := Real.pi_pos
@@ -223,6 +233,61 @@ private lemma hasSum_norm_rieszCoeff {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi
     push_cast
     linear_combination (-(Real.pi : ℂ) * Complex.sin θ ^ 2 / (θ - Real.pi * n) ^ 2) * hsq
   exact_mod_cast h'
+
+/-- Differentiation under the integral sign in the Paley–Wiener transform, at a real point. -/
+private lemma hasDerivAt_paleyWienerFunction {a : ℝ} (ha : 0 ≤ a) {ψ : ℝ → ℂ}
+    (hψ : IntervalIntegrable ψ volume (-a) a) (x : ℝ) :
+    HasDerivAt (TauCeti.paleyWienerFunction a ψ)
+      (∫ s in (-a)..a, ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x)) x := by
+  have hle : -a ≤ a := by linarith
+  have hexp : ∀ z : ℂ, Continuous fun s : ℝ ↦ Complex.exp (Complex.I * s * z) := by
+    intro z; fun_prop
+  have hint : ∀ z : ℂ, IntervalIntegrable (fun s : ℝ ↦ ψ s * Complex.exp (Complex.I * s * z))
+      volume (-a) a := fun z ↦ hψ.mul_continuousOn (hexp z).continuousOn
+  have hi1 : IntervalIntegrable (fun s : ℝ ↦
+      ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x)) volume (-a) a := by
+    have := hψ.mul_continuousOn
+      (g := fun s : ℝ ↦ Complex.I * s * Complex.exp (Complex.I * s * x))
+      (by apply Continuous.continuousOn; fun_prop)
+    simpa only [mul_assoc] using this
+  have key := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (μ := volume) (a := -a) (b := a) (x₀ := (x : ℂ)) (s := Metric.ball (x : ℂ) 1)
+    (F := fun z s ↦ ψ s * Complex.exp (Complex.I * s * z))
+    (F' := fun z s ↦ ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * z))
+    (bound := fun s ↦ ‖ψ s‖ * (a * Real.exp a))
+    (Metric.ball_mem_nhds _ one_pos)
+    (.of_forall fun z ↦ (hint z).def'.aestronglyMeasurable)
+    (hint _)
+    hi1.def'.aestronglyMeasurable
+    (.of_forall fun s hs z hz ↦ by
+      have hs' : |s| ≤ a := by
+        rw [uIoc_of_le hle] at hs
+        exact abs_le.mpr ⟨hs.1.le, hs.2⟩
+      have him : |z.im| ≤ 1 := by
+        have h2 := Complex.abs_im_le_norm (z - x)
+        rw [Metric.mem_ball, dist_eq_norm] at hz
+        simp only [Complex.sub_im, Complex.ofReal_im, sub_zero] at h2
+        linarith
+      rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+        Complex.norm_exp, Real.norm_eq_abs, mul_assoc]
+      gcongr
+      have hre : (Complex.I * s * z).re = -(s * z.im) := by simp
+      rw [hre]
+      calc -(s * z.im) ≤ |s * z.im| := neg_le_abs _
+        _ = |s| * |z.im| := abs_mul _ _
+        _ ≤ a * 1 := by gcongr
+        _ = a := mul_one _)
+    (hψ.norm.mul_const _)
+    (.of_forall fun s _ z _ ↦ by
+      have h2 := (((hasDerivAt_id z).const_mul (Complex.I * s)).cexp).const_mul (ψ s)
+      refine h2.congr_deriv ?_
+      simp only [id_eq]
+      ring)
+  have hpw : TauCeti.paleyWienerFunction a ψ =
+      fun z ↦ ∫ s in (-a)..a, ψ s * Complex.exp (Complex.I * s * z) :=
+    funext fun z ↦ TauCeti.paleyWienerFunction_def _ _ _
+  rw [hpw]
+  exact key.2
 
 /-- The Fourier series identity for `f ∈ PW^2`. -/
 private lemma hasSum_rieszCoeff_of_memLp {f : ℂ → ℂ} (hf : Differentiable ℂ f)
@@ -246,49 +311,7 @@ private lemma hasSum_rieszCoeff_of_memLp {f : ℂ → ℂ} (hf : Differentiable 
       (g := fun s : ℝ ↦ Complex.I * s * Complex.exp (Complex.I * s * x))
       (by apply Continuous.continuousOn; fun_prop)
     simpa only [mul_assoc] using this
-  -- the derivative
-  have hder : HasDerivAt (TauCeti.paleyWienerFunction Real.pi ψ)
-      (∫ s in (-Real.pi)..Real.pi,
-        ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * x)) x := by
-    have key := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (μ := volume) (a := -Real.pi) (b := Real.pi) (x₀ := (x : ℂ))
-      (s := Metric.ball (x : ℂ) 1)
-      (F := fun z s ↦ ψ s * Complex.exp (Complex.I * s * z))
-      (F' := fun z s ↦ ψ s * (Complex.I * s) * Complex.exp (Complex.I * s * z))
-      (bound := fun s ↦ ‖ψ s‖ * (Real.pi * Real.exp Real.pi))
-      (Metric.ball_mem_nhds _ one_pos)
-      (Filter.Eventually.of_forall fun z ↦ (hint z).def'.aestronglyMeasurable)
-      (hint _)
-      hi1.def'.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun s hs z hz ↦ by
-        have hs' : |s| ≤ Real.pi := by
-          rw [uIoc_of_le hle] at hs
-          exact abs_le.mpr ⟨hs.1.le, hs.2⟩
-        have him : |z.im| ≤ 1 := by
-          have h2 := Complex.abs_im_le_norm (z - x)
-          rw [Metric.mem_ball, dist_eq_norm] at hz
-          simp only [Complex.sub_im, Complex.ofReal_im, sub_zero] at h2
-          linarith
-        rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
-          Complex.norm_exp, Real.norm_eq_abs, mul_assoc]
-        gcongr
-        have hre : (Complex.I * s * z).re = -(s * z.im) := by simp
-        rw [hre]
-        calc -(s * z.im) ≤ |s * z.im| := neg_le_abs _
-          _ = |s| * |z.im| := abs_mul _ _
-          _ ≤ Real.pi * 1 := by gcongr
-          _ = Real.pi := mul_one _)
-      (hψi.norm.mul_const _)
-      (Filter.Eventually.of_forall fun s _ z _ ↦ by
-        have h2 := (((hasDerivAt_id z).const_mul (Complex.I * s)).cexp).const_mul (ψ s)
-        refine h2.congr_deriv ?_
-        simp only [id_eq]
-        ring)
-    have hpw : TauCeti.paleyWienerFunction Real.pi ψ =
-        fun z ↦ ∫ s in (-Real.pi)..Real.pi, ψ s * Complex.exp (Complex.I * s * z) :=
-      funext fun z ↦ TauCeti.paleyWienerFunction_def _ _ _
-    rw [hpw]
-    exact key.2
+  have hder := hasDerivAt_paleyWienerFunction hpi.le hψi x
   have hsumn := hasSum_norm_rieszCoeff h0 h1
   have hswap := intervalIntegral.hasSum_integral_of_dominated_convergence
     (μ := volume) (a := -Real.pi) (b := Real.pi)
@@ -355,13 +378,16 @@ private lemma hasSum_rieszCoeff_of_memLp {f : ℂ → ℂ} (hf : Differentiable 
 /-- The entire function `sin w / w`. -/
 private noncomputable def csinc : ℂ → ℂ := dslope Complex.sin 0
 
+/-- `sin w / w` is entire. -/
 private lemma differentiable_csinc : Differentiable ℂ csinc := by
   rw [← differentiableOn_univ, csinc, Complex.differentiableOn_dslope Filter.univ_mem]
   exact Complex.differentiable_sin.differentiableOn
 
+/-- The value of `sin w / w` at `0` is `1`. -/
 private lemma csinc_zero : csinc 0 = 1 := by
   rw [csinc, dslope_same, (Complex.hasDerivAt_sin 0).deriv, Complex.cos_zero]
 
+/-- On the real line `csinc` is `Real.sinc`. -/
 private lemma csinc_ofReal (y : ℝ) : csinc y = (Real.sinc y : ℂ) := by
   by_cases hy : y = 0
   · simp [hy, csinc_zero]
@@ -369,10 +395,12 @@ private lemma csinc_ofReal (y : ℝ) : csinc y = (Real.sinc y : ℂ) := by
     rw [csinc, dslope_of_ne _ hy', slope_def_field, Real.sinc_of_ne_zero hy]
     simp
 
+/-- `|sin x / x| ≤ 1` for real `x`. -/
 private lemma norm_csinc_ofReal_le (y : ℝ) : ‖csinc y‖ ≤ 1 := by
   rw [csinc_ofReal, Complex.norm_real, Real.norm_eq_abs]
   exact Real.abs_sinc_le_one y
 
+/-- `sin w / w` has exponential type at most `1`. -/
 private lemma isExpTypeLE_csinc : AnalysisToolkit.IsExpTypeLE 1 csinc := by
   obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn
     differentiable_csinc.continuous.continuousOn
@@ -403,11 +431,13 @@ private lemma isExpTypeLE_csinc : AnalysisToolkit.IsExpTypeLE 1 csinc := by
 private noncomputable def damp (f : ℂ → ℂ) (δ : ℝ) (z : ℂ) : ℂ :=
   f (((1 - δ : ℝ) : ℂ) * z) * csinc (((Real.pi * δ : ℝ) : ℂ) * z)
 
+/-- The approximations `damp f δ` are entire. -/
 private lemma differentiable_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) (δ : ℝ) :
     Differentiable ℂ (damp f δ) :=
   (hf.comp (differentiable_id.const_mul _)).mul
     (differentiable_csinc.comp (differentiable_id.const_mul _))
 
+/-- The approximations `damp f δ` have type at most `π`. -/
 private lemma isExpTypeLE_damp {f : ℂ → ℂ} (ht : AnalysisToolkit.IsExpTypeLE Real.pi f)
     {δ : ℝ} (h0 : 0 < δ) (h1 : δ < 1) : AnalysisToolkit.IsExpTypeLE Real.pi (damp f δ) := by
   have h := (ht.comp_const_mul ((1 - δ : ℝ) : ℂ)).mul
@@ -416,6 +446,7 @@ private lemma isExpTypeLE_damp {f : ℂ → ℂ} (ht : AnalysisToolkit.IsExpType
   rw [Complex.norm_of_nonneg (by linarith), Complex.norm_of_nonneg (by positivity)] at h
   exact h.mono (le_of_eq (by ring))
 
+/-- The approximations `damp f δ` have the same bound on `ℝ` as `f`. -/
 private lemma norm_damp_le {f : ℂ → ℂ} {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M) (δ x : ℝ) :
     ‖damp f δ x‖ ≤ M := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
@@ -423,6 +454,7 @@ private lemma norm_damp_le {f : ℂ → ℂ} {M : ℝ} (hM : ∀ x : ℝ, ‖f x
   calc _ ≤ M * 1 := mul_le_mul (hM _) (norm_csinc_ofReal_le _) (norm_nonneg _) hM0
     _ = M := mul_one M
 
+/-- The approximations `damp f δ` of a bounded function are in `L²`. -/
 private lemma memLp_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) {M : ℝ}
     (hM : ∀ x : ℝ, ‖f x‖ ≤ M) {δ : ℝ} (h0 : 0 < δ) :
     MemLp (fun x : ℝ ↦ damp f δ x) 2 := by
@@ -456,6 +488,7 @@ private lemma memLp_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) {M : ℝ}
     _ ≤ M ^ 2 * 2 := by gcongr
     _ = 2 * M ^ 2 := by ring
 
+/-- `damp f δ → f` pointwise as `δ → 0`. -/
 private lemma tendsto_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) (z : ℂ) :
     Tendsto (fun δ ↦ damp f δ z) (𝓝 0) (𝓝 (f z)) := by
   have hc : Continuous fun δ : ℝ ↦ damp f δ z := by
@@ -466,6 +499,7 @@ private lemma tendsto_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) (z : �
   have h := hc.tendsto 0
   simpa [damp, csinc_zero] using h
 
+/-- The derivatives of `damp f δ` tend to `f'` as `δ → 0`. -/
 private lemma tendsto_deriv_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) (z : ℂ) :
     Tendsto (fun δ ↦ deriv (damp f δ) z) (𝓝 0) (𝓝 (deriv f z)) := by
   have hd : ∀ δ : ℝ, deriv (damp f δ) z =
@@ -491,9 +525,7 @@ private lemma tendsto_deriv_damp {f : ℂ → ℂ} (hf : Differentiable ℂ f) (
   rw [hd 0] at h
   simpa [csinc_zero] using h
 
-private lemma eventually_Ioo_zero_one : ∀ᶠ δ in 𝓝[>] (0 : ℝ), δ ∈ Ioo (0 : ℝ) 1 :=
-  Ioo_mem_nhdsGT one_pos
-
+/-- `|f' sin θ - π f cos θ| ≤ π M` on `ℝ`, for `f` of type at most `π` bounded on `ℝ` by `M`. -/
 private lemma norm_deriv_mul_sin_sub_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (ht : AnalysisToolkit.IsExpTypeLE Real.pi f) {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M)
     {θ : ℝ} (h0 : 0 < θ) (h1 : θ < Real.pi) (x : ℝ) :
@@ -504,7 +536,7 @@ private lemma norm_deriv_mul_sin_sub_le {f : ℂ → ℂ} (hf : Differentiable �
     ((((tendsto_deriv_damp hf x).mul_const _).sub
       (((tendsto_damp hf x).const_mul _).mul_const _)).norm).mono_left nhdsWithin_le_nhds
   refine le_of_tendsto hlim ?_
-  filter_upwards [eventually_Ioo_zero_one] with δ hδ
+  filter_upwards [Ioo_mem_nhdsGT (one_pos (α := ℝ))] with δ hδ
   have h := hasSum_rieszCoeff_of_memLp (differentiable_damp hf δ)
     (isExpTypeLE_damp ht hδ.1 hδ.2) (memLp_damp hf hM hδ.1) h0 h1 x
   have hs := (hasSum_norm_rieszCoeff h0 h1).mul_right M
@@ -574,7 +606,7 @@ theorem hasSum_riesz (hf : Differentiable ℂ f) (ht : AnalysisToolkit.IsExpType
   have hlim' : Tendsto (fun δ ↦ ∑' m : ℤ, (c m : ℂ) * damp f δ ((x + m + 1 / 2 : ℝ) : ℂ))
       (𝓝[>] 0) (𝓝 (deriv f x)) := by
     refine ((tendsto_deriv_damp hf x).mono_left nhdsWithin_le_nhds).congr' ?_
-    filter_upwards [eventually_Ioo_zero_one] with δ hδ
+    filter_upwards [Ioo_mem_nhdsGT (one_pos (α := ℝ))] with δ hδ
     exact ((key _ (differentiable_damp hf δ) (isExpTypeLE_damp ht hδ.1 hδ.2)
       (memLp_damp hf hM hδ.1)).tsum_eq).symm
   rw [← tendsto_nhds_unique hlim hlim']
@@ -645,6 +677,70 @@ theorem sq_deriv_add_sq_le (hf : Differentiable ℂ f)
     rw [hsq, hb] at h2
     nlinarith [h2]
 
+/-- A real function with `|h| ≤ M`, `h'² ≤ π² (M² - h²)` and `h(0) = M` satisfies
+`h(u) ≥ M cos πu` for `0 ≤ u ≤ 1/2`: the function `arccos (h / M')` has slope at most `π`. -/
+private lemma mul_cos_le_of_sq_deriv_add_sq_le {h h' : ℝ → ℝ} {M : ℝ} (h0 : 0 < M)
+    (hder : ∀ s, HasDerivAt h (h' s) s) (habs : ∀ s, |h s| ≤ M)
+    (hDS : ∀ s, h' s ^ 2 ≤ Real.pi ^ 2 * (M ^ 2 - h s ^ 2)) (h00 : h 0 = M) {u : ℝ}
+    (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2) : M * Real.cos (Real.pi * u) ≤ h u := by
+  have := Real.pi_pos
+  have hbound : ∀ M' : ℝ, M < M' →
+      M' * Real.cos (Real.arccos (M / M') + Real.pi * u) ≤ h u := by
+    intro M' hM'
+    have hM'0 : 0 < M' := h0.trans hM'
+    have hlt : ∀ s, |h s / M'| < 1 := fun s ↦ by
+      rw [abs_div, abs_of_pos hM'0, div_lt_one hM'0]
+      exact (habs s).trans_lt hM'
+    set ϑ : ℝ → ℝ := fun s ↦ Real.arccos (h s / M') with hϑ
+    have hϑd : ∀ s, HasDerivAt ϑ
+        (-(1 / Real.sqrt (1 - (h s / M') ^ 2)) * (h' s / M')) s := fun s ↦ by
+      have h2 := abs_lt.mp (hlt s)
+      exact HasDerivAt.comp (h₂ := Real.arccos) (h := fun s ↦ h s / M') s
+        (Real.hasDerivAt_arccos h2.1.ne' h2.2.ne) ((hder s).div_const M')
+    have hϑ' : ∀ s, ‖-(1 / Real.sqrt (1 - (h s / M') ^ 2)) * (h' s / M')‖ ≤ Real.pi := by
+      intro s
+      have h2 : 0 < 1 - (h s / M') ^ 2 := by
+        have := (sq_lt_one_iff_abs_lt_one (h s / M')).mpr (hlt s)
+        linarith
+      have h3 : |h' s / M'| ≤ Real.pi * Real.sqrt (1 - (h s / M') ^ 2) := by
+        refine abs_le_of_sq_le_sq ?_ (by positivity)
+        rw [mul_pow, Real.sq_sqrt h2.le, div_pow, div_pow, div_le_iff₀ (by positivity)]
+        have h4 : Real.pi ^ 2 * (1 - h s ^ 2 / M' ^ 2) * M' ^ 2 =
+            Real.pi ^ 2 * (M' ^ 2 - h s ^ 2) := by field_simp
+        rw [h4]
+        refine (hDS s).trans ?_
+        gcongr
+      have h5 := Real.sqrt_pos.mpr h2
+      rw [norm_mul, norm_neg, Real.norm_of_nonneg (by positivity), Real.norm_eq_abs,
+        one_div_mul_eq_div, div_le_iff₀ h5]
+      exact h3
+    have hmv := (convex_univ (𝕜 := ℝ) (E := ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun s _ ↦ (hϑd s).hasDerivWithinAt) (fun s _ ↦ hϑ' s) (mem_univ 0) (mem_univ u)
+    rw [sub_zero, Real.norm_of_nonneg hu0, Real.norm_eq_abs] at hmv
+    have hϑ0 : ϑ 0 = Real.arccos (M / M') := by simp only [hϑ, h00]
+    have h6 : ϑ u ≤ Real.arccos (M / M') + Real.pi * u := by
+      have := (le_abs_self _).trans hmv
+      linarith
+    have h7 : Real.arccos (M / M') + Real.pi * u ≤ Real.pi := by
+      have h8 : Real.arccos (M / M') ≤ Real.pi / 2 :=
+        Real.arccos_le_pi_div_two.mpr (by positivity)
+      have h9 : Real.pi * u ≤ Real.pi * (1 / 2) := by gcongr
+      linarith
+    have h10 := Real.cos_le_cos_of_nonneg_of_le_pi (Real.arccos_nonneg _) h7 h6
+    have h11 := abs_lt.mp (hlt u)
+    rw [Real.cos_arccos h11.1.le h11.2.le, le_div_iff₀ hM'0] at h10
+    linarith
+  have hlim : Tendsto (fun M' ↦ M' * Real.cos (Real.arccos (M / M') + Real.pi * u)) (𝓝[>] M)
+      (𝓝 (M * Real.cos (Real.pi * u))) := by
+    have hc : ContinuousAt (fun M' ↦ M' * Real.cos (Real.arccos (M / M') + Real.pi * u)) M := by
+      have h1 : ContinuousAt (fun M' : ℝ ↦ M / M') M :=
+        continuousAt_const.div continuousAt_id h0.ne'
+      exact continuousAt_id.mul (Real.continuous_cos.continuousAt.comp
+        ((Real.continuous_arccos.continuousAt.comp h1).add continuousAt_const))
+    have h2 := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi M))
+    rwa [div_self h0.ne', Real.arccos_one, zero_add] at h2
+  exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall hbound)
+
 /-- **Lemma 3.4** (Hörmander): near a point `ξ` where `|f|` takes its maximum,
 `|f(x)| ≥ ‖f‖_∞ cos π(x - ξ)`. -/
 theorem norm_mul_cos_le_norm (hf : Differentiable ℂ f)
@@ -702,64 +798,9 @@ theorem norm_mul_cos_le_norm (hf : Differentiable ℂ f)
     rw [hnorm, sq_abs] at key
     simp only [hh, hh', mul_pow, hσ2, he2, one_mul, mul_one]
     nlinarith
-  have hbound : ∀ M' : ℝ, M < M' →
-      M' * Real.cos (Real.arccos (M / M') + Real.pi * u) ≤ h u := by
-    intro M' hM'
-    have hM'0 : 0 < M' := h0.trans hM'
-    have hlt : ∀ s, |h s / M'| < 1 := fun s ↦ by
-      rw [abs_div, abs_of_pos hM'0, div_lt_one hM'0]
-      exact (habs s).trans_lt hM'
-    set ϑ : ℝ → ℝ := fun s ↦ Real.arccos (h s / M') with hϑ
-    have hϑd : ∀ s, HasDerivAt ϑ
-        (-(1 / Real.sqrt (1 - (h s / M') ^ 2)) * (h' s / M')) s := fun s ↦ by
-      have h2 := abs_lt.mp (hlt s)
-      exact HasDerivAt.comp (h₂ := Real.arccos) (h := fun s ↦ h s / M') s
-        (Real.hasDerivAt_arccos h2.1.ne' h2.2.ne) ((hder s).div_const M')
-    have hϑ' : ∀ s, ‖-(1 / Real.sqrt (1 - (h s / M') ^ 2)) * (h' s / M')‖ ≤ Real.pi := by
-      intro s
-      have h2 : 0 < 1 - (h s / M') ^ 2 := by
-        have := (sq_lt_one_iff_abs_lt_one (h s / M')).mpr (hlt s)
-        linarith
-      have h3 : |h' s / M'| ≤ Real.pi * Real.sqrt (1 - (h s / M') ^ 2) := by
-        refine abs_le_of_sq_le_sq ?_ (by positivity)
-        rw [mul_pow, Real.sq_sqrt h2.le, div_pow, div_pow, div_le_iff₀ (by positivity)]
-        have h4 : Real.pi ^ 2 * (1 - h s ^ 2 / M' ^ 2) * M' ^ 2 =
-            Real.pi ^ 2 * (M' ^ 2 - h s ^ 2) := by field_simp
-        rw [h4]
-        refine (hDS s).trans ?_
-        gcongr
-      have h5 := Real.sqrt_pos.mpr h2
-      rw [norm_mul, norm_neg, Real.norm_of_nonneg (by positivity), Real.norm_eq_abs,
-        one_div_mul_eq_div, div_le_iff₀ h5]
-      exact h3
-    have hmv := (convex_univ (𝕜 := ℝ) (E := ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun s _ ↦ (hϑd s).hasDerivWithinAt) (fun s _ ↦ hϑ' s) (mem_univ 0) (mem_univ u)
-    rw [sub_zero, Real.norm_of_nonneg hu0, Real.norm_eq_abs] at hmv
-    have h00 : h 0 = M := by simp [hh, hσξ]
-    have hϑ0 : ϑ 0 = Real.arccos (M / M') := by simp only [hϑ, h00]
-    have h6 : ϑ u ≤ Real.arccos (M / M') + Real.pi * u := by
-      have := (le_abs_self _).trans hmv
-      linarith
-    have h7 : Real.arccos (M / M') + Real.pi * u ≤ Real.pi := by
-      have h8 : Real.arccos (M / M') ≤ Real.pi / 2 :=
-        Real.arccos_le_pi_div_two.mpr (by positivity)
-      have h9 : Real.pi * u ≤ Real.pi * (1 / 2) := by gcongr
-      linarith
-    have h10 := Real.cos_le_cos_of_nonneg_of_le_pi (Real.arccos_nonneg _) h7 h6
-    have h11 := abs_lt.mp (hlt u)
-    rw [Real.cos_arccos h11.1.le h11.2.le, le_div_iff₀ hM'0] at h10
-    linarith
-  have hlim : Tendsto (fun M' ↦ M' * Real.cos (Real.arccos (M / M') + Real.pi * u)) (𝓝[>] M)
-      (𝓝 (M * Real.cos (Real.pi * u))) := by
-    have hc : ContinuousAt (fun M' ↦ M' * Real.cos (Real.arccos (M / M') + Real.pi * u)) M := by
-      have h1 : ContinuousAt (fun M' : ℝ ↦ M / M') M :=
-        continuousAt_const.div continuousAt_id h0.ne'
-      exact continuousAt_id.mul (Real.continuous_cos.continuousAt.comp
-        ((Real.continuous_arccos.continuousAt.comp h1).add continuousAt_const))
-    have h2 := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi M))
-    rwa [div_self h0.ne', Real.arccos_one, zero_add] at h2
+  have h00 : h 0 = M := by simp [hh, hσξ]
   have hfin : M * Real.cos (Real.pi * u) ≤ h u :=
-    le_of_tendsto hlim (eventually_nhdsWithin_of_forall hbound)
+    mul_cos_le_of_sq_deriv_add_sq_le h0 hder habs hDS h00 hu0 hx
   rw [hcos]
   refine hfin.trans ((le_abs_self _).trans ?_)
   have h12 : h u = σ * (f x).re := by

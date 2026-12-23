@@ -44,3 +44,17 @@ All thirteen statements are proved, without change. Differences from the plan:
   restrictions are in `L²`.
 * Superfluous but harmless (the proofs use them, but they follow from the rest): `h0 : φ ≠ 0` in
   Theorem 3.6 and Corollary 3.9, `hD : 0 ≤ D` in `pointConst_rpow_le_of_dual` (see rv1_A, finding 11).
+
+Final names after the quality pass:
+* The sinc kernel facts in `isExtremal_two_iff` are `Basic.lean`'s `kernel_ofReal` and `kernel_mem`;
+  the a.e. non-vanishing is `ae_apply_ne_zero` of `Variation.lean`.
+* General lemmas in `ConvexAux.lean`: `eLpNorm_comp_mul_le_two_mul`,
+  `tendsto_eLpNorm_comp_mul_sub_of_hasCompactSupport`, `tendsto_eLpNorm_mul_sub`,
+  `exists_schwartzMap_eq_mul_comp`, `tsupport_fourier_subset_of_mem_paleyWienerLp_one`,
+  `integral_mul_eq_zero_of_tendsto_eLpNorm`.
+* `eq_case` is renamed `mul_nonneg_and_eq_of_abs_add_div_two_rpow_eq`; the unused `normPow_reflect`
+  is removed.
+* Private steps in `Convex.lean`: `analyticOrderAt_prod_one_sub_sq_div`, `eq_zero_of_exp_mul_eq`,
+  `eventually_one_le_norm_prod` (infinitely many zeros); `tendsto_eLpNorm_const_mul_comp_mul_sub`,
+  `norm_weighted_dual_le`, `weighted_mul_weighted_dual`, `integral_sq_mul_abs_rpow_ne_zero`
+  (Corollary 3.7).

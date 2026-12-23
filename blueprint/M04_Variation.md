@@ -40,3 +40,12 @@ Keep as separate lemmas: `norm_deriv_le` (`|f'| ≤ πM`, `θ = π/2`, no realit
   membership in `PW^p` at once; `λ^{1/2} ≤ λ ≤ 1 + 2ε²/t²`. The integral comparison is a lemma on a weight
   `w` with `c ≤ w ≤ W` near `t`.
 * Lemma 3.4: `arccos(M/M') + πu ≤ π` holds for every `M' > M`, so no restriction to `M'` near `M`.
+
+Final names after the quality pass:
+* Growth of polynomials: Mathlib's `Polynomial.isBigO_cobounded_of_degree_le` (in `exists_norm_eval_le`);
+  the private `tendsto_eval_div_pow` is gone.
+* `ae_apply_ne_zero` (an entire `f` with `f 0 ≠ 0` is a.e. nonzero on `ℝ`) is public in `Variation.lean`.
+* Long proofs are split: `hasDerivAt_integral_mul_abs_one_add_rpow` (Lemma 3.1), `sqrt_abs_sq_sub_sq_le`,
+  `integral_indicator_inv_abs_sub`, `exists_forall_abs_sub_le_mem_Icc`, `exists_pos_le_log`,
+  `IsExtremal.normPow_half_le` (Lemma 3.2); in `Bernstein.lean`, `hasDerivAt_paleyWienerFunction` and
+  `mul_cos_le_of_sq_deriv_add_sq_le`.

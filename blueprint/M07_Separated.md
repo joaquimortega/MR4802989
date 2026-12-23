@@ -25,7 +25,7 @@ In both cases `δ ≥ δ₁ > 0`. Zeros in `[-3,3]` are finitely many; negative 
 ## Implementation notes
 All five theorems of `Separated.lean` are proved; the results of `Zeros.lean` and `Variation.lean` are used through their statements.
 Differences from the plan:
-* `Separated.lean` imports `AnalysisToolkit.PaleyWiener.Zeros` (`dslope_mem_paleyWienerLp`). The quotients `φ/∏(z - t)` are built by iterating `dslope`, so they stay in `PW^p`.
+* `SeparatedAux.lean` imports `AnalysisToolkit.PaleyWiener.Zeros` (`dslope_mem_paleyWienerLp`). The quotients `φ/∏(z - t)` are built by iterating `dslope`, so they stay in `PW^p`.
 * The classes of Lemma 4.1 and of the far zeros in 1.4(b) are one lemma (`pow_le_prod_of_classes`), applied to the Wallis factors and to `1 - 1/j²` (product `≥ 1/2`).
 * The finiteness of the zeros of `ψ` in Lemma 4.1 (where `ψ 0 = 0` is possible) is `finite_realZeros_inter_Icc` for `z ↦ ψ(z + ξ)`.
 * 1.4(a), bound of `W`: one constant `c = 12^{-(kp-2)}/57600` for both cases.
@@ -33,3 +33,13 @@ Differences from the plan:
 * 1.4(b), `p = 1/2`: no logarithm of `(1+θ)/(1-θ)`; on each interval `∫dy/y ≤ 4θ` (maximum of `1/y` times length).
 * The zeros `|x| < 2` are not treated separately: two zeros at distance `< 1` are both in `[2, ∞)`, both in `(-∞, -2]`, or both in `[-3, 3]`.
 
+Final names after the quality pass:
+* New file `PointEvaluation/SeparatedAux.lean`: products over zeros, division by zeros
+  (`exists_eq_prod_mul`, `IsExtremal.exists_quotient`, `analyticOrderNatAt_le_of_eq_mul`),
+  `exists_beta_integral`, counting (`sum_le_of_unit_intervals`, `le_prod_zeros`),
+  `uniformlyDiscrete_of_finite`, `setIntegral_add_reflect_le`.
+* Renamed: `finite_realZeros_inter_Icc_of_apply_ne_zero`, `sum_analyticOrderNatAt_le_zeroCount`,
+  `two_div_pi_le_prod_one_sub`, `le_sub_of_le_card`, `half_le_prod_one_sub`.
+* Private steps of 1.4(a): `exists_forall_norm_quotient_le`, `setIntegral_psiFun_Icc_le`,
+  `le_setIntegral_psiFun_compl`; of 1.4(b): `setIntegral_psiFun_Icc_le_of_two`,
+  `le_setIntegral_psiFun_compl_of_two`, `card_le_of_sum_analyticOrderNatAt_le`.

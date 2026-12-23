@@ -11,8 +11,9 @@ public import AnalysisToolkit.PaleyWiener.Spectrum
 /-!
 # Auxiliary lemmas for the consequences of convexity
 
-Hölder estimates for the dual function `Φ`, the first variation of `∫ |u + ε v|^p`, and some
-particular functions of `PW^p`, used in `PointEvaluation.Convex`.
+Hölder estimates for the dual function `Φ`, the first variation of `∫ |u + ε v|^p`, some
+particular functions of `PW^p`, and general facts on limits in `L^p` (dilations, multipliers),
+used in `PointEvaluation.Convex`.
 -/
 
 public section
@@ -50,8 +51,9 @@ lemma normPow_pos_of_ne (hp : 0 < p) (hf : f ∈ PW p) (h0 : f ≠ 0) : 0 < norm
   rw [Real.rpow_eq_zero (norm_nonneg _) hp.ne', norm_eq_zero] at h''
   exact h''
 
-/-- The equality case in the convexity of `t ↦ t ^ p`, for real numbers. -/
-lemma eq_case (hp : 1 ≤ p) {a b : ℝ} (h : |(a + b) / 2| ^ p = (|a| ^ p + |b| ^ p) / 2) :
+/-- The equality case in the convexity of `t ↦ |t| ^ p`, for real numbers. -/
+lemma mul_nonneg_and_eq_of_abs_add_div_two_rpow_eq (hp : 1 ≤ p) {a b : ℝ}
+    (h : |(a + b) / 2| ^ p = (|a| ^ p + |b| ^ p) / 2) :
     0 ≤ a * b ∧ (1 < p → a = b) := by
   have hp0 : 0 < p := one_pos.trans_le hp
   have h1 : |(a + b) / 2| ≤ (|a| + |b|) / 2 := by
@@ -227,7 +229,7 @@ lemma measurable_dualFun (hφ : φ ∈ PW p) : Measurable (dualFun p φ) := by
   exact (Complex.measurable_ofReal.comp ((hc.norm.pow_const _).div_const _)).mul hc
 
 /-- The bound of `|g Φ|`. -/
-lemma norm_mul_dualFun_le {g : ℝ → ℂ} (x : ℝ) :
+private lemma norm_mul_dualFun_le {g : ℝ → ℂ} (x : ℝ) :
     ‖g x * dualFun p φ x‖ ≤ ‖g x‖ * ‖φ x‖ ^ (p - 1) / normPow p φ := by
   rw [norm_mul, mul_div_assoc]
   exact mul_le_mul_of_nonneg_left (norm_dualFun_le x) (norm_nonneg _)
@@ -528,11 +530,6 @@ lemma reflect_mem (hf : f ∈ PW p) : (fun z ↦ f (-z)) ∈ PW p := by
   simp only [Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul] at h
   exact h
 
-/-- The norm is invariant under `z ↦ -z`. -/
-lemma normPow_reflect (p : ℝ) (f : ℂ → ℂ) : normPow p (fun z ↦ f (-z)) = normPow p f := by
-  simp only [normPow, ← Complex.ofReal_neg]
-  exact integral_neg_eq_self (fun y : ℝ ↦ ‖f y‖ ^ p) volume
-
 /-- `sinc πx` is in `L^p(ℝ)` for `p > 1`. -/
 lemma memLp_sinc_pi (hp : 1 < p) :
     MemLp (fun x : ℝ ↦ (Real.sinc (Real.pi * x) : ℂ)) (ENNReal.ofReal p) := by
@@ -564,5 +561,226 @@ lemma memLp_sinc_pi (hp : 1 < p) :
     Complex.norm_real, Real.norm_eq_abs, Real.rpow_neg h1.le, ← div_eq_mul_inv,
     ← Real.div_rpow zero_le_two h1.le]
   exact Real.rpow_le_rpow (abs_nonneg _) h2 hp0.le
+
+section Dilations
+
+variable {E : Type*} [NormedAddCommGroup E] {P : ℝ≥0∞}
+
+/-- A dilation by a factor `a ≥ 1/2` at most doubles the `L^P` norm, `1 ≤ P < ∞`. -/
+lemma eLpNorm_comp_mul_le_two_mul (hP1 : 1 ≤ P) (hPtop : P ≠ ∞) {g : ℝ → E}
+    (hg : AEStronglyMeasurable g volume) {a : ℝ} (ha : 1 / 2 ≤ a) :
+    eLpNorm (fun x ↦ g (a * x)) P volume ≤ 2 * eLpNorm g P volume := by
+  have ha0 : 0 < a := by linarith
+  have hm := Real.map_volume_mul_left ha0.ne'
+  have hg' : AEStronglyMeasurable g (Measure.map (a * ·) volume) := by
+    rw [hm]; exact hg.smul_measure _
+  have e := eLpNorm_map_measure (p := P) hg' (measurable_const_mul a).aemeasurable
+  rw [show (fun x ↦ g (a * x)) = g ∘ (a * ·) from rfl, ← e, hm,
+    eLpNorm_smul_measure_of_ne_top hPtop g _ hg, smul_eq_mul]
+  refine mul_le_mul_left ?_ _
+  have h2 : ENNReal.ofReal |a⁻¹| ≤ 2 := by
+    rw [← ENNReal.ofReal_ofNat 2]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [abs_of_pos (inv_pos.2 ha0)]
+    exact inv_le_of_inv_le₀ two_pos (by linarith)
+  have h3 : (1 / P).toReal ≤ 1 := by
+    refine ENNReal.toReal_le_of_le_ofReal zero_le_one ?_
+    rw [ENNReal.ofReal_one, one_div]
+    exact ENNReal.inv_le_one.2 hP1
+  calc ENNReal.ofReal |a⁻¹| ^ (1 / P).toReal ≤ 2 ^ (1 / P).toReal :=
+        ENNReal.rpow_le_rpow h2 ENNReal.toReal_nonneg
+    _ ≤ 2 ^ (1 : ℝ) := ENNReal.rpow_le_rpow_of_exponent_le one_le_two h3
+    _ = 2 := ENNReal.rpow_one 2
+
+/-- Dilations of a continuous function with compact support are continuous in `L^P`. -/
+lemma tendsto_eLpNorm_comp_mul_sub_of_hasCompactSupport {c : ℝ → E} (hcs : HasCompactSupport c)
+    (hcc : Continuous c) (P : ℝ≥0∞) :
+    Tendsto (fun a : ℝ ↦ eLpNorm (fun x ↦ c (a * x) - c x) P volume) (𝓝 1) (𝓝 0) := by
+  obtain ⟨R, hR0, hR⟩ := hcs.isCompact.isBounded.exists_pos_norm_le
+  have hzero : ∀ x : ℝ, R < |x| → c x = 0 := fun x hx ↦
+    image_eq_zero_of_notMem_tsupport fun h ↦ (hR x h).not_gt hx
+  have huc := hcc.uniformContinuous_of_tendsto_cocompact (x := 0) (by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hcs.isCompact.compl_mem_cocompact] with x hx
+    exact (image_eq_zero_of_notMem_tsupport hx).symm)
+  set K : Set ℝ := Icc (-(2 * R)) (2 * R)
+  set V : ℝ≥0∞ := volume K ^ P.toReal⁻¹
+  have hVtop : V ≠ ∞ := by
+    refine ENNReal.rpow_ne_top_of_nonneg (by positivity) ?_
+    simp [K, Real.volume_Icc]
+  rw [ENNReal.tendsto_nhds_zero]
+  intro η hη
+  obtain ⟨d, hd0, hd⟩ : ∃ d : ℝ, 0 < d ∧ V * ENNReal.ofReal d ≤ η := by
+    have h : Tendsto (fun d : ℝ ↦ V * ENNReal.ofReal d) (𝓝[>] 0) (𝓝 0) := by
+      have h0 : Tendsto (fun d : ℝ ↦ ENNReal.ofReal d) (𝓝[>] 0) (𝓝 0) := by
+        rw [← ENNReal.ofReal_zero]
+        exact ENNReal.tendsto_ofReal (tendsto_id.mono_left nhdsWithin_le_nhds)
+      simpa using ENNReal.Tendsto.const_mul h0 (Or.inr hVtop)
+    obtain ⟨d, hd1, hd2⟩ := ((h.eventually_lt_const hη).and self_mem_nhdsWithin).exists
+    exact ⟨d, hd2, hd1.le⟩
+  obtain ⟨δ, hδ0, hδ⟩ := Metric.uniformContinuous_iff.1 huc d hd0
+  have hδ' : 0 < min (1 / 2) (δ / (2 * R + 1)) := lt_min one_half_pos (by positivity)
+  filter_upwards [Metric.ball_mem_nhds (1 : ℝ) hδ'] with a ha
+  rw [Metric.mem_ball, Real.dist_eq, lt_min_iff] at ha
+  have ha1 := abs_lt.1 ha.1
+  have hsupp : Function.support (fun x ↦ c (a * x) - c x) ⊆ K := by
+    intro x hx
+    by_contra h
+    have h1 : 2 * R < |x| := by
+      by_contra h'
+      exact h (abs_le.1 (not_lt.1 h'))
+    have h2 : R < |a * x| := by
+      rw [abs_mul, abs_of_pos (by linarith : 0 < a)]
+      nlinarith
+    exact hx (by simp only [hzero _ h2, hzero x (by linarith), sub_zero])
+  rw [← eLpNorm_restrict_eq_of_support_subset (f := fun x ↦ c (a * x) - c x)
+    ((hcc.comp (continuous_const_mul a)).sub hcc).aestronglyMeasurable hsupp]
+  refine (eLpNorm_le_of_ae_bound (C := d)
+    ((hcc.comp (continuous_const_mul a)).sub hcc).aestronglyMeasurable ?_).trans ?_
+  · filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
+    have hx' : |x| ≤ 2 * R := abs_le.2 hx
+    change ‖c (a * x) - c x‖ ≤ d
+    rw [← dist_eq_norm]
+    refine (hδ ?_).le
+    rw [Real.dist_eq, show a * x - x = (a - 1) * x by ring, abs_mul]
+    have h3 := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * R + 1)).1 ha.2
+    nlinarith [abs_nonneg (a - 1)]
+  · rwa [Measure.restrict_apply_univ]
+
+end Dilations
+
+/-- Multiplication by functions `m n`, bounded by `1` and tending to `1` pointwise, does not change
+a limit in `L^p`, `0 < p < ∞`. -/
+lemma tendsto_eLpNorm_mul_sub (hp : 1 ≤ p) {G m : ℕ → ℝ → ℂ} {g : ℝ → ℂ}
+    (hG : ∀ n, AEStronglyMeasurable (G n) volume) (hg : MemLp g (ENNReal.ofReal p))
+    (hGg : Tendsto (fun n ↦ eLpNorm (fun x ↦ G n x - g x) (ENNReal.ofReal p)) atTop (𝓝 0))
+    (hm : ∀ n, Continuous (m n)) (hm1 : ∀ n x, ‖m n x‖ ≤ 1)
+    (hmlim : ∀ x, Tendsto (fun n ↦ m n x) atTop (𝓝 1)) :
+    Tendsto (fun n ↦ eLpNorm (fun x ↦ G n x * m n x - g x) (ENNReal.ofReal p)) atTop (𝓝 0) := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  set P := ENNReal.ofReal p with hP
+  have hP1 : 1 ≤ P := by rwa [hP, ENNReal.one_le_ofReal]
+  set A : ℕ → ℝ → ℂ := fun n x ↦ (G n x - g x) * m n x with hA
+  set B : ℕ → ℝ → ℂ := fun n x ↦ g x * (m n x - 1) with hB
+  have hAm : ∀ n, AEStronglyMeasurable (A n) volume := fun n ↦
+    ((hG n).sub hg.aestronglyMeasurable).mul (hm n).aestronglyMeasurable
+  have hBm : ∀ n, AEStronglyMeasurable (B n) volume := fun n ↦
+    hg.aestronglyMeasurable.mul ((hm n).sub continuous_const).aestronglyMeasurable
+  have hA0 : Tendsto (fun n ↦ eLpNorm (A n) P volume) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hGg
+      (fun _ ↦ zero_le) fun n ↦ eLpNorm_mono (hAm n) fun x ↦ ?_
+    simp only [hA, norm_mul]
+    exact mul_le_of_le_one_right (norm_nonneg _) (hm1 n x)
+  have hB2 : ∀ n x, ‖B n x‖ ≤ 2 * ‖g x‖ := fun n x ↦ by
+    simp only [hB, norm_mul]
+    rw [mul_comm 2]
+    refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
+    rw [norm_one]
+    linarith [hm1 n x]
+  have hBLp : ∀ n, MemLp (B n) P := fun n ↦
+    (hg.norm.const_mul 2).mono' (hBm n) (.of_forall (hB2 n))
+  have hB0 : Tendsto (fun n ↦ eLpNorm (B n) P volume) atTop (𝓝 0) := by
+    have hgi : Integrable fun x ↦ ‖g x‖ ^ p := by
+      have h := hg.integrable_norm_rpow (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
+      simpa only [hP, ENNReal.toReal_ofReal hp0.le] using h
+    have hi : Tendsto (fun n ↦ ∫ x, ‖B n x‖ ^ p) atTop (𝓝 (∫ _ : ℝ, (0 : ℝ))) := by
+      refine tendsto_integral_of_dominated_convergence (fun x : ℝ ↦ 2 ^ p * ‖g x‖ ^ p)
+        (fun n ↦ (Real.continuous_rpow_const hp0.le).comp_aestronglyMeasurable (hBm n).norm)
+        (hgi.const_mul _) (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
+      · rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+          ← Real.mul_rpow zero_le_two (norm_nonneg _)]
+        exact Real.rpow_le_rpow (norm_nonneg _) (hB2 n x) hp0.le
+      · have h2 : Tendsto (fun n ↦ B n x) atTop (𝓝 (g x * (1 - 1))) :=
+          ((hmlim x).sub_const 1).const_mul (g x)
+        rw [sub_self, mul_zero] at h2
+        have h3 := h2.norm.rpow_const (p := p) (Or.inr hp0.le)
+        rwa [norm_zero, Real.zero_rpow hp0.ne'] at h3
+    rw [integral_zero] at hi
+    have h := ENNReal.tendsto_ofReal (hi.rpow_const (p := p⁻¹) (Or.inr (inv_nonneg.2 hp0.le)))
+    rw [Real.zero_rpow (inv_ne_zero hp0.ne'), ENNReal.ofReal_zero] at h
+    refine h.congr fun n ↦ ?_
+    rw [(hBLp n).eLpNorm_eq_integral_rpow_norm (by simpa [hP] using hp0) ENNReal.ofReal_ne_top,
+      ENNReal.toReal_ofReal hp0.le]
+  have h := hA0.add hB0
+  rw [add_zero] at h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun n ↦ ?_
+  have e : (fun x : ℝ ↦ G n x * m n x - g x) = A n + B n := by
+    funext x
+    simp only [hA, hB, Pi.add_apply]
+    ring
+  rw [e]
+  exact eLpNorm_add_le hP1
+
+/-- A temperate function times a dilated Schwartz function is a Schwartz function. -/
+lemma exists_schwartzMap_eq_mul_comp {g : ℝ → ℂ} (hg : Function.HasTemperateGrowth g)
+    (σ : 𝓢(ℝ, ℂ)) {c : ℝ} (hc : c ≠ 0) :
+    ∃ s : 𝓢(ℝ, ℂ), ∀ x : ℝ, s x = g x * σ (c * x) := by
+  set e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 c hc)
+  refine ⟨SchwartzMap.smulLeftCLM ℂ g (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e σ),
+    fun x ↦ ?_⟩
+  rw [SchwartzMap.smulLeftCLM_apply_apply hg, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+    Function.comp_apply, smul_eq_mul]
+  congr 2
+  exact mul_comm x c
+
+/-- The spectrum of a function of `PW_t^1` which is a Schwartz function on `ℝ` is in
+`[-t/2π, t/2π]`. -/
+lemma tsupport_fourier_subset_of_mem_paleyWienerLp_one {t : ℝ} {F : ℂ → ℂ}
+    (hF : F ∈ AnalysisToolkit.paleyWienerLp t 1) {s : ℝ → ℂ} (hs : ∀ x : ℝ, F x = s x) :
+    tsupport (𝓕 s) ⊆ Icc (-(t / (2 * Real.pi))) (t / (2 * Real.pi)) := by
+  have e : s = fun x : ℝ ↦ F x := funext fun x ↦ (hs x).symm
+  refine closure_minimal (fun ξ hξ ↦ abs_le.1 (le_of_not_gt fun h ↦ hξ ?_)) isClosed_Icc
+  rw [e]
+  refine AnalysisToolkit.fourier_eq_zero_of_mem_paleyWienerLp_one hF ?_
+  rw [div_lt_iff₀ (by positivity)] at h
+  linarith
+
+/-- Let `w_n → w` in `L^p`, `|v| ≤ |w|^{p-1}`, and `|σ_n| ≤ 1`, `σ_n → 1` pointwise. If all the
+integrals `∫ σ_n w_n v` vanish, then `∫ w v = 0`. -/
+lemma integral_mul_eq_zero_of_tendsto_eLpNorm (hp : 1 ≤ p) {w v : ℝ → ℝ} {wn σ : ℕ → ℝ → ℝ}
+    (hw : MemLp w (ENNReal.ofReal p)) (hwn : ∀ n, MemLp (wn n) (ENNReal.ofReal p))
+    (hlim : Tendsto (fun n ↦ eLpNorm (fun x ↦ wn n x - w x) (ENNReal.ofReal p)) atTop (𝓝 0))
+    (hv : AEStronglyMeasurable v volume) (hvw : ∀ x, ‖v x‖ ≤ ‖w x‖ ^ (p - 1))
+    (hσc : ∀ n, Continuous (σ n)) (hσ1 : ∀ n x, ‖σ n x‖ ≤ 1)
+    (hσlim : ∀ x, Tendsto (fun n ↦ σ n x) atTop (𝓝 1))
+    (hzero : ∀ n, ∫ x, σ n x * (wn n x * v x) = 0) : ∫ x, w x * v x = 0 := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  have hwv : ∀ (g : ℝ → ℝ) (x : ℝ), ‖g x * v x‖ ≤ ‖g x‖ * ‖w x‖ ^ (p - 1) := fun g x ↦ by
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (hvw x) (norm_nonneg _)
+  have hint : ∀ g : ℝ → ℝ, MemLp g (ENNReal.ofReal p) → Integrable fun x ↦ g x * v x :=
+    fun g hg ↦ (integrable_norm_mul_rpow hp hg hw).mono'
+      (hg.aestronglyMeasurable.mul hv) (.of_forall (hwv g))
+  have hlim1 : Tendsto (fun n ↦ ∫ x, σ n x * ((wn n x - w x) * v x)) atTop (𝓝 0) := by
+    have h1 := (tendsto_integral_rpow_of_eLpNorm hp0 (fun n ↦ (hwn n).sub hw) hlim).mul_const
+      ((∫ x, ‖w x‖ ^ p) ^ (1 - 1 / p))
+    rw [zero_mul] at h1
+    refine squeeze_zero_norm (fun n ↦ ?_) h1
+    refine (norm_integral_le_of_norm_le
+      (integrable_norm_mul_rpow hp ((hwn n).sub hw) hw) (.of_forall fun x ↦ ?_)).trans
+      (integral_norm_mul_rpow_le hp ((hwn n).sub hw) hw)
+    rw [norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hσ1 n x)).trans
+      (hwv (fun y ↦ wn n y - w y) x)
+  have hlim2 : Tendsto (fun n ↦ ∫ x, σ n x * (w x * v x)) atTop (𝓝 (∫ x, w x * v x)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖w x * v x‖)
+      (fun n ↦ (hσc n).aestronglyMeasurable.mul (hint w hw).aestronglyMeasurable)
+      (hint w hw).norm (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
+    · rw [norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) (hσ1 n x)
+    · simpa using (hσlim x).mul_const (w x * v x)
+  have hsum : ∀ n, ∫ x, σ n x * (wn n x * v x)
+      = (∫ x, σ n x * ((wn n x - w x) * v x)) + ∫ x, σ n x * (w x * v x) := by
+    intro n
+    have hi : ∀ g : ℝ → ℝ, MemLp g (ENNReal.ofReal p) → Integrable fun x ↦ σ n x * (g x * v x) :=
+      fun g hg ↦ (hint g hg).bdd_mul (c := 1) (hσc n).aestronglyMeasurable
+        (.of_forall (hσ1 n))
+    rw [← integral_add (hi (fun x ↦ wn n x - w x) ((hwn n).sub hw)) (hi w hw)]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    ring
+  have h := hlim1.add hlim2
+  simp only [← hsum, hzero, zero_add] at h
+  exact (tendsto_nhds_unique tendsto_const_nhds h).symm
 
 end PointEval

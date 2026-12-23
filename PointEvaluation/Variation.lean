@@ -6,8 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PointEvaluation.Zeros
-public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.Polynomial.Basic
 public import PointEvaluation.Variation.Bernstein
 
 /-!
@@ -91,56 +90,17 @@ theorem abs_one_add_rpow_sub_one_le (hp : 0 < p) :
 
 /-! ### Variations of an extremal function -/
 
-private lemma tendsto_eval_div_pow {q : ℂ[X]} {n : ℕ} (hq : q.natDegree ≤ n) :
-    Tendsto (fun z : ℂ ↦ q.eval z / z ^ n) (Bornology.cobounded ℂ) (𝓝 (q.coeff n)) := by
-  have h : Tendsto (fun z : ℂ ↦ ∑ k ∈ Finset.range (n + 1), q.coeff k * z⁻¹ ^ (n - k))
-      (Bornology.cobounded ℂ)
-      (𝓝 (∑ k ∈ Finset.range (n + 1), q.coeff k * 0 ^ (n - k))) :=
-    tendsto_finsetSum _ fun k _ ↦ (tendsto_inv₀_cobounded.pow _).const_mul _
-  have h0 : ∑ k ∈ Finset.range (n + 1), q.coeff k * (0 : ℂ) ^ (n - k) = q.coeff n := by
-    rw [Finset.sum_range_succ, Finset.sum_eq_zero, zero_add, Nat.sub_self, pow_zero, mul_one]
-    intro k hk
-    rw [Finset.mem_range] at hk
-    rw [zero_pow (by omega), mul_zero]
-  rw [h0] at h
-  refine h.congr' ?_
-  have hne : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, z ≠ 0 :=
-    (Bornology.isBounded_singleton (x := (0 : ℂ))).compl
-  filter_upwards [hne] with z hz
-  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.sum_div]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [Finset.mem_range] at hk
-  have e : z ^ n = z ^ k * z ^ (n - k) := by rw [← pow_add]; congr 1; omega
-  have := pow_ne_zero k hz
-  rw [e, inv_pow]
-  field_simp
-
+/-- If `deg q₁ ≤ deg q₂`, then `q₂` has no zero and `|q₁| ≤ C |q₂|` outside a large disc. -/
 private lemma exists_norm_eval_le {q₁ q₂ : ℂ[X]} (h : q₁.natDegree ≤ q₂.natDegree)
     (h2 : q₂ ≠ 0) : ∃ R C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, R ≤ ‖z‖ →
       q₂.eval z ≠ 0 ∧ ‖q₁.eval z‖ ≤ C * ‖q₂.eval z‖ := by
-  set n := q₂.natDegree with hn
-  set a := ‖q₂.coeff n‖ with ha
-  have ha0 : 0 < a := norm_pos_iff.mpr (by rw [hn]; exact leadingCoeff_ne_zero.mpr h2)
-  set b := ‖q₁.coeff n‖ + 1 with hb
-  have hb0 : 0 < b := by positivity
-  have e1 : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, ‖q₁.eval z / z ^ n‖ < b :=
-    (tendsto_eval_div_pow h).norm.eventually_lt_const (by rw [hb]; linarith)
-  have e2 : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, a / 2 < ‖q₂.eval z / z ^ n‖ :=
-    (tendsto_eval_div_pow le_rfl).norm.eventually_const_lt (by rw [← hn, ← ha]; linarith)
-  have e3 : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, z ≠ 0 :=
-    (Bornology.isBounded_singleton (x := (0 : ℂ))).compl
-  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.mp (e1.and (e2.and e3))
-  refine ⟨R, 2 * b / a, by positivity, fun z hz ↦ ?_⟩
-  obtain ⟨h1, h3, h4⟩ := hR (x := z) hz
-  have hzn : 0 < ‖z ^ n‖ := norm_pos_iff.mpr (pow_ne_zero _ h4)
-  rw [norm_div, div_lt_iff₀ hzn] at h1
-  rw [norm_div, lt_div_iff₀ hzn] at h3
-  refine ⟨fun h0 ↦ ?_, ?_⟩
-  · rw [h0, norm_zero] at h3
-    have := mul_pos (half_pos ha0) hzn
-    linarith
-  · rw [div_mul_eq_mul_div, le_div_iff₀ ha0]
-    nlinarith
+  have hdeg : q₁.degree ≤ q₂.degree :=
+    degree_le_natDegree.trans ((Nat.cast_le.2 h).trans_eq (degree_eq_natDegree h2).symm)
+  obtain ⟨C, hC0, hC⟩ := (isBigO_cobounded_of_degree_le hdeg).exists_pos
+  have h0 : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q₂.eval z ≠ 0 :=
+    (finite_setOfPred_isRoot h2).isBounded.compl
+  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.mp (h0.and hC.bound)
+  exact ⟨R, C, hC0.le, fun z hz ↦ hR (x := z) hz⟩
 
 /-- A function `g = φ r`, with `r` a rational function bounded at infinity, is in `PW^p` if `φ`
 is. -/
@@ -199,15 +159,17 @@ private lemma mem_PW_of_mul_eq (hφ : φ ∈ PW p) (hg : Differentiable ℂ g) {
     have hiff : (x : ℂ) ∈ Metric.closedBall (0 : ℂ) R ↔ x ∈ Icc (-R) R := by
       rw [Metric.mem_closedBall, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_le,
         mem_Icc]
-    classical
-    simp only [indicator_apply, hiff]
+    by_cases h : x ∈ Icc (-R) R
+    · rw [indicator_of_mem (hiff.2 h), indicator_of_mem h]
+    · rw [indicator_of_notMem (mt hiff.1 h), indicator_of_notMem h]
 
+/-- A real polynomial takes real values on the real line. -/
 private lemma eval_map_ofReal (r : ℝ[X]) (x : ℝ) :
     (r.map (algebraMap ℝ ℂ)).eval (x : ℂ) = ((r.eval x : ℝ) : ℂ) :=
   eval_map_apply (algebraMap ℝ ℂ) x
 
-private lemma ae_apply_ne_zero (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) :
-    ∀ᵐ x : ℝ, f x ≠ 0 := by
+/-- An entire function which does not vanish at `0` is nonzero a.e. on the real line. -/
+lemma ae_apply_ne_zero (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) : ∀ᵐ x : ℝ, f x ≠ 0 := by
   have hc : (realZeros f).Countable := by
     have h : realZeros f = ⋃ n : ℕ, realZeros f ∩ Icc (-(n : ℝ)) n := by
       ext x
@@ -218,6 +180,68 @@ private lemma ae_apply_ne_zero (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) :
     rw [h]
     exact countable_iUnion fun n ↦ (finite_realZeros_inter_Icc hf h0 _ _).countable
   exact measure_eq_zero_iff_ae_notMem.mp (hc.measure_zero volume)
+
+/-- The derivative at `ε = 0` of `∫ w |1 + ε r|^p` is `p ∫ w r`, for a weight `w ≥ 0`. -/
+private lemma hasDerivAt_integral_mul_abs_one_add_rpow {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} (hp : 0 < p) {w r : α → ℝ} (hw : ∀ x, 0 ≤ w x) (hwi : Integrable w μ)
+    (hwr : Integrable (fun x ↦ w x * r x) μ) (hwrp : Integrable (fun x ↦ w x * |r x| ^ p) μ)
+    (hN : ∀ t : ℝ, Integrable (fun x ↦ w x * |1 + t * r x| ^ p) μ) :
+    HasDerivAt (fun t : ℝ ↦ ∫ x, w x * |1 + t * r x| ^ p ∂μ) (∫ x, w x * (p * r x) ∂μ) 0 := by
+  obtain ⟨C, hC0, hC, hC1⟩ := abs_one_add_rpow_sub_one_le hp
+  rw [hasDerivAt_iff_tendsto_slope_zero]
+  have key : Tendsto (fun t : ℝ ↦ ∫ x, t⁻¹ * (w x * |1 + t * r x| ^ p - w x) ∂μ)
+      (𝓝[≠] 0) (𝓝 (∫ x, w x * (p * r x) ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun x ↦ C * (‖w x * r x‖ + w x * |r x| ^ p)) (.of_forall fun t ↦ ?_)
+      ?_ ((hwr.norm.add hwrp).const_mul C) (.of_forall fun x ↦ ?_)
+    · exact (((hN t).sub hwi).const_mul _).aestronglyMeasurable
+    · have ht1 : ∀ᶠ t : ℝ in 𝓝[≠] 0, |t| ≤ 1 := by
+        refine nhdsWithin_le_nhds ?_
+        filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with t ht
+        simpa using ht
+      have ht0 : ∀ᶠ t : ℝ in 𝓝[≠] 0, t ≠ 0 := self_mem_nhdsWithin
+      filter_upwards [ht1, ht0] with t ht1 ht0
+      refine .of_forall fun x ↦ ?_
+      have ht' : 0 < |t| := abs_pos.mpr ht0
+      have hdiff : |(|1 + t * r x| ^ p - 1)| ≤ |t| * (C * (|r x| + |r x| ^ p)) := by
+        have hrp : 0 ≤ |r x| ^ p := by positivity
+        rcases le_total p 1 with hp1 | hp1
+        · refine (hC1 hp1 _).trans ?_
+          rw [abs_mul, mul_left_comm]
+          gcongr
+          exact le_add_of_nonneg_right hrp
+        · refine (hC _).trans ?_
+          rw [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), mul_left_comm |t|]
+          have htp : |t| ^ p ≤ |t| := by
+            simpa using Real.rpow_le_rpow_of_exponent_ge ht' ht1 hp1
+          gcongr
+          rw [mul_add]
+          gcongr
+      rw [show w x * |1 + t * r x| ^ p - w x = w x * (|1 + t * r x| ^ p - 1) by ring, norm_mul,
+        norm_mul, norm_inv, Real.norm_of_nonneg (hw x), Real.norm_eq_abs, Real.norm_eq_abs,
+        Real.norm_eq_abs, inv_mul_le_iff₀ ht']
+      calc w x * |(|1 + t * r x| ^ p - 1)|
+          ≤ w x * (|t| * (C * (|r x| + |r x| ^ p))) := mul_le_mul_of_nonneg_left hdiff (hw x)
+        _ = |t| * (C * (w x * |r x| + w x * |r x| ^ p)) := by ring
+        _ = _ := by rw [abs_mul (w x), abs_of_nonneg (hw x)]
+    · have hd : HasDerivAt (fun t : ℝ ↦ |1 + t * r x| ^ p) (p * r x) 0 := by
+        have h1 : HasDerivAt (fun t : ℝ ↦ 1 + t * r x) (r x) 0 := by
+          simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (r x)).const_add 1
+        have h2 := h1.rpow_const (p := p) (Or.inl (by simp))
+        simp only [zero_mul, add_zero, Real.one_rpow, mul_one] at h2
+        rw [mul_comm]
+        refine h2.congr_of_eventuallyEq ?_
+        have h3 : ∀ᶠ t : ℝ in 𝓝 0, 0 < 1 + t * r x :=
+          h1.continuousAt.eventually_const_lt (by simp)
+        filter_upwards [h3] with t ht
+        rw [abs_of_pos ht]
+      have h := (hasDerivAt_iff_tendsto_slope_zero.mp hd).const_mul (w x)
+      refine h.congr fun t ↦ ?_
+      simp only [zero_add, zero_mul, add_zero, abs_one, Real.one_rpow, smul_eq_mul]
+      ring
+  refine key.congr fun t ↦ ?_
+  have h0 : ∫ x, w x * |1 + 0 * r x| ^ p ∂μ = ∫ x, w x ∂μ := by simp
+  rw [zero_add, h0, smul_eq_mul, integral_const_mul, integral_sub (hN t) hwi]
 
 /-- **Lemma 3.1.** Let `r = r₁/r₂` be a real rational function with `deg r₁ ≤ deg r₂`, `r(0) = 0`,
 such that `φ r` is an entire function (called `g` here) and `|φ|^p r` is integrable. Then
@@ -270,88 +294,34 @@ theorem IsExtremal.integral_mul_rational_eq_zero (hp : 0 < p) (hφ : IsExtremal 
   have hmin : IsLocalMin N 0 := Filter.Eventually.of_forall fun ε ↦ by
     rw [hN0, ← hNψ]
     exact hφ.2.2 _ (hψ ε) (by simp [hφ.2.1, hg0])
-  have hder : HasDerivAt N (∫ x : ℝ, ‖φ x‖ ^ p * (p * r x)) 0 := by
-    obtain ⟨C, hC0, hC, hC1⟩ := abs_one_add_rpow_sub_one_le hp
-    rw [hasDerivAt_iff_tendsto_slope_zero]
-    have key : Tendsto
-        (fun t : ℝ ↦ ∫ x : ℝ, t⁻¹ * (‖φ x‖ ^ p * |1 + t * r x| ^ p - ‖φ x‖ ^ p))
-        (𝓝[≠] 0) (𝓝 (∫ x : ℝ, ‖φ x‖ ^ p * (p * r x))) := by
-      refine tendsto_integral_filter_of_dominated_convergence
-        (fun x ↦ C * (‖‖φ x‖ ^ p * r x‖ + ‖g x‖ ^ p)) (Filter.Eventually.of_forall fun t ↦ ?_)
-        ?_ ((hint.norm.add (integrable_norm_rpow_of_mem_PW hp hgPW)).const_mul C) ?_
-      · exact (((hNint t).sub ((integrable_norm_rpow_of_mem_PW hp hφ.1))).const_mul
-          _).aestronglyMeasurable
-      · have ht1 : ∀ᶠ t : ℝ in 𝓝[≠] 0, |t| ≤ 1 := by
-          refine nhdsWithin_le_nhds ?_
-          filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with t ht
-          simpa using ht
-        have ht0 : ∀ᶠ t : ℝ in 𝓝[≠] 0, t ≠ 0 := self_mem_nhdsWithin
-        filter_upwards [ht1, ht0] with t ht1 ht0
-        filter_upwards [hae] with x hx
-        have hφp : 0 ≤ ‖φ x‖ ^ p := by positivity
-        have hgx : ‖g x‖ ^ p = ‖φ x‖ ^ p * |r x| ^ p := by
-          rw [hx, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-            Real.mul_rpow (norm_nonneg _) (abs_nonneg _)]
-        have ht' : 0 < |t| := abs_pos.mpr ht0
-        have hdiff : |(|1 + t * r x| ^ p - 1)| ≤ |t| * (C * (|r x| + |r x| ^ p)) := by
-          have hrp : 0 ≤ |r x| ^ p := by positivity
-          rcases le_total p 1 with hp1 | hp1
-          · refine (hC1 hp1 _).trans ?_
-            rw [abs_mul, mul_left_comm]
-            gcongr
-            exact le_add_of_nonneg_right hrp
-          · refine (hC _).trans ?_
-            rw [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), mul_left_comm |t|]
-            have htp : |t| ^ p ≤ |t| := by
-              simpa using Real.rpow_le_rpow_of_exponent_ge ht' ht1 hp1
-            gcongr
-            rw [mul_add]
-            gcongr
-        rw [show ‖φ x‖ ^ p * |1 + t * r x| ^ p - ‖φ x‖ ^ p =
-            ‖φ x‖ ^ p * (|1 + t * r x| ^ p - 1) by ring, norm_mul, norm_mul, norm_inv,
-          Real.norm_of_nonneg hφp, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
-          hgx, inv_mul_le_iff₀ ht']
-        calc ‖φ x‖ ^ p * |(|1 + t * r x| ^ p - 1)|
-            ≤ ‖φ x‖ ^ p * (|t| * (C * (|r x| + |r x| ^ p))) := by gcongr
-          _ = |t| * (C * (‖φ x‖ ^ p * |r x| + ‖φ x‖ ^ p * |r x| ^ p)) := by ring
-          _ = _ := by rw [abs_mul (‖φ x‖ ^ p), abs_of_nonneg hφp]
-      · refine Filter.Eventually.of_forall fun x ↦ ?_
-        have hd : HasDerivAt (fun t : ℝ ↦ |1 + t * r x| ^ p) (p * r x) 0 := by
-          have h1 : HasDerivAt (fun t : ℝ ↦ 1 + t * r x) (r x) 0 := by
-            simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (r x)).const_add 1
-          have h2 := h1.rpow_const (p := p) (Or.inl (by simp))
-          simp only [zero_mul, add_zero, Real.one_rpow, mul_one] at h2
-          rw [mul_comm]
-          refine h2.congr_of_eventuallyEq ?_
-          have h3 : ∀ᶠ t : ℝ in 𝓝 0, 0 < 1 + t * r x :=
-            h1.continuousAt.eventually_const_lt (by simp)
-          filter_upwards [h3] with t ht
-          rw [abs_of_pos ht]
-        have h := (hasDerivAt_iff_tendsto_slope_zero.mp hd).const_mul (‖φ x‖ ^ p)
-        refine h.congr fun t ↦ ?_
-        simp only [zero_add, zero_mul, add_zero, abs_one, Real.one_rpow, smul_eq_mul]
-        ring
-    refine key.congr fun t ↦ ?_
-    have h0 : N 0 = ∫ x : ℝ, ‖φ x‖ ^ p := by simp [hN]
-    rw [zero_add, h0, hN, smul_eq_mul, integral_const_mul,
-      integral_sub (hNint t) (integrable_norm_rpow_of_mem_PW hp hφ.1)]
+  have hgr' : Integrable fun x : ℝ ↦ ‖φ x‖ ^ p * |r x| ^ p := by
+    refine (integrable_norm_rpow_of_mem_PW hp hgPW).congr (hae.mono fun x hx ↦ ?_)
+    simp only [hx, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    rw [Real.mul_rpow (norm_nonneg _) (abs_nonneg _)]
+  have hder : HasDerivAt N (∫ x : ℝ, ‖φ x‖ ^ p * (p * r x)) 0 :=
+    hasDerivAt_integral_mul_abs_one_add_rpow hp (fun _ ↦ by positivity)
+      (integrable_norm_rpow_of_mem_PW hp hφ.1) hint hgr' hNint
   have h := hmin.hasDerivAt_eq_zero hder
   have e : (fun x : ℝ ↦ ‖φ x‖ ^ p * (p * r x)) = fun x : ℝ ↦ p * (‖φ x‖ ^ p * r x) := by
     funext x; ring
   rw [e, integral_const_mul] at h
   exact (mul_eq_zero.mp h).resolve_left hp.ne'
 
+/-- The difference quotient of an entire function is entire. -/
 private lemma differentiable_dslope_of (hf : Differentiable ℂ f) (a : ℂ) :
     Differentiable ℂ (dslope f a) := by
   rw [← differentiableOn_univ, Complex.differentiableOn_dslope Filter.univ_mem]
   exact hf.differentiableOn
 
+/-- Division by a zero: `f(z) = (z - a) f[a, z]` if `f(a) = 0`. -/
 private lemma eq_sub_mul_dslope {a : ℂ} (ha : f a = 0) (z : ℂ) :
     f z = (z - a) * dslope f a z := by
   have h := sub_smul_dslope f a z
   rw [ha, sub_zero, smul_eq_mul] at h
   exact h.symm
 
+/-- An entire function with a zero of order at least `n` at `a` is `(z - a)^n` times an entire
+function. -/
 private lemma exists_eq_pow_mul (hf : Differentiable ℂ f) (a : ℂ) :
     ∀ n : ℕ, (n : ℕ∞) ≤ analyticOrderAt f a →
       ∃ h : ℂ → ℂ, Differentiable ℂ h ∧ ∀ z, f z = (z - a) ^ n * h z := by
@@ -373,6 +343,7 @@ private lemma exists_eq_pow_mul (hf : Differentiable ℂ f) (a : ℂ) :
     rw [he z, eq_sub_mul_dslope ha z, pow_succ]
     ring
 
+/-- The factorization `f(z) = (z - a)^n h(z)`, with `n` the order of `f` at `a` and `h(a) ≠ 0`. -/
 private lemma exists_eq_pow_order_mul (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) (a : ℂ) :
     ∃ h : ℂ → ℂ, Differentiable ℂ h ∧ h a ≠ 0 ∧
       ∀ z, f z = (z - a) ^ analyticOrderNatAt f a * h z := by
@@ -418,6 +389,7 @@ private lemma integrable_indicator_abs_sub_rpow {s : ℝ} (hs : -1 < s) (t : ℝ
   rw [neg_add_eq_sub, add_comm d t] at h4
   exact h4.mono_set Ioo_subset_Ioc_self
 
+/-- If `f = (z - t)^n h`, then `|f(x)| ≤ L |x - t|^n` near `t`. -/
 private lemma exists_norm_le_mul_pow {h : ℂ → ℂ} (hh : Differentiable ℂ h) {t : ℝ} {n : ℕ}
     (he : ∀ z, f z = (z - t) ^ n * h z) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ x : ℝ, |x - t| ≤ 1 → ‖f x‖ ≤ L * |x - t| ^ n := by
@@ -546,8 +518,7 @@ private lemma IsExtremal.false_of_one_lt_mul (hp : 0 < p) (hφ : IsExtremal p φ
     have hdom := ((integrable_norm_rpow_of_mem_PW hp hφ.1).add
       ((integrable_indicator_abs_sub_rpow hs t zero_le_one).const_mul (L ^ p))).const_mul
         ((1 + |t|) ^ 2)
-    have hc : Continuous fun x : ℝ ↦ ‖φ x‖ ^ p :=
-      (hφd.continuous.comp Complex.continuous_ofReal).norm.rpow_const fun _ ↦ Or.inr hp.le
+    have hc := continuous_norm_rpow hp hφ.1
     refine hdom.mono' (hc.measurable.mul (by fun_prop)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun x ↦ ?_)
     have hφp : 0 ≤ ‖φ x‖ ^ p := by positivity
@@ -618,9 +589,52 @@ private lemma IsExtremal.false_of_one_lt_mul (hp : 0 < p) (hφ : IsExtremal p φ
     positivity
   exact (mul_pos h1 (div_pos h2 h3)).ne' hx0
 
+/-- `√(ξ² - ε²) ≤ |ξ| - ε² / (2|ξ|)` for `ε ≤ |ξ|`. -/
+private lemma sqrt_abs_sq_sub_sq_le {ξ ε : ℝ} (hε : 0 < ε) (h : ε ≤ |ξ|) :
+    √|ξ ^ 2 - ε ^ 2| ≤ |ξ| - ε ^ 2 / (2 * |ξ|) := by
+  have hξ : 0 < |ξ| := hε.trans_le h
+  have hsq : ε ^ 2 ≤ |ξ| ^ 2 := pow_le_pow_left₀ hε.le h 2
+  have h2 : ε ^ 2 / (2 * |ξ|) ≤ |ξ| := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith
+  rw [Real.sqrt_le_iff]
+  refine ⟨by linarith, ?_⟩
+  rw [← sq_abs ξ, abs_of_nonneg (by linarith)]
+  have e : (|ξ| - ε ^ 2 / (2 * |ξ|)) ^ 2 = |ξ| ^ 2 - ε ^ 2 + (ε ^ 2 / (2 * |ξ|)) ^ 2 := by
+    field_simp
+    ring
+  rw [e]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- `k / |x - t|` on the two intervals at distance between `ε` and `ρ` from `t` is integrable, and
+its integral over each of them is `k log (ρ / ε)`. -/
+private lemma integral_indicator_inv_abs_sub (k t : ℝ) {ε ρ : ℝ} (hε : 0 < ε) (hερ : ε ≤ ρ) :
+    (Integrable ((Icc (t - ρ) (t - ε)).indicator fun x ↦ k * (t - x)⁻¹) ∧
+      ∫ x, (Icc (t - ρ) (t - ε)).indicator (fun x ↦ k * (t - x)⁻¹) x = k * Real.log (ρ / ε)) ∧
+    (Integrable ((Icc (t + ε) (t + ρ)).indicator fun x ↦ k * (x - t)⁻¹) ∧
+      ∫ x, (Icc (t + ε) (t + ρ)).indicator (fun x ↦ k * (x - t)⁻¹) x = k * Real.log (ρ / ε)) := by
+  have hinv : ∫ y in ε..ρ, y⁻¹ = Real.log (ρ / ε) := integral_inv_of_pos hε (hε.trans_le hερ)
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  · rw [integrable_indicator_iff measurableSet_Icc]
+    refine ContinuousOn.integrableOn_Icc (continuousOn_const.mul
+      ((continuousOn_const.sub continuousOn_id).inv₀ fun x hx ↦ ?_))
+    exact (by simp only [id_eq]; linarith [hx.2] : 0 < t - id x).ne'
+  · rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_sub_left (fun y ↦ y⁻¹), sub_sub_cancel, sub_sub_cancel,
+      hinv]
+  · rw [integrable_indicator_iff measurableSet_Icc]
+    refine ContinuousOn.integrableOn_Icc (continuousOn_const.mul
+      ((continuousOn_id.sub continuousOn_const).inv₀ fun x hx ↦ ?_))
+    exact (by simp only [id_eq]; linarith [hx.1] : 0 < id x - t).ne'
+  · rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_sub_right (fun y ↦ y⁻¹), add_sub_cancel_left,
+      add_sub_cancel_left, hinv]
+
 /-- The loss in `∫ w |x - t|` when `|x - t|` is replaced by `√|(x - t)² - ε²|`. -/
 private lemma integral_mul_sqrt_abs_sq_sub_le {w : ℝ → ℝ} (hw0 : ∀ x, 0 ≤ w x) {t ε ρ c W : ℝ}
-    (hε0 : 0 < ε) (hρ0 : 0 < ρ) (hερ : ε ≤ ρ) (hW0 : 0 ≤ W)
+    (hε0 : 0 < ε) (hερ : ε ≤ ρ) (hW0 : 0 ≤ W)
     (hcw : ∀ x : ℝ, |x - t| ≤ ρ → c ≤ w x) (hwW : ∀ x : ℝ, |x - t| ≤ ρ → w x ≤ W)
     (hNint : Integrable fun x : ℝ ↦ w x * |x - t|)
     (hvint : Integrable fun x : ℝ ↦ w x * √|(x - t) ^ 2 - ε ^ 2|) :
@@ -630,34 +644,14 @@ private lemma integral_mul_sqrt_abs_sq_sub_le {w : ℝ → ℝ} (hw0 : ∀ x, 0 
   set G₁ : ℝ → ℝ := (Ioo (t - ε) (t + ε)).indicator fun _ ↦ W * ε with hG₁
   set G₂ : ℝ → ℝ := (Icc (t - ρ) (t - ε)).indicator (fun x ↦ c * ε ^ 2 / 2 * (t - x)⁻¹) with hG₂
   set G₃ : ℝ → ℝ := (Icc (t + ε) (t + ρ)).indicator (fun x ↦ c * ε ^ 2 / 2 * (x - t)⁻¹) with hG₃
+  obtain ⟨⟨hi₂, hI₂⟩, hi₃, hI₃⟩ := integral_indicator_inv_abs_sub (c * ε ^ 2 / 2) t hε0 hερ
   have hi₁ : Integrable G₁ := by
     rw [hG₁, integrable_indicator_iff measurableSet_Ioo]
     exact integrableOn_const measure_Ioo_lt_top.ne
-  have hi₂ : Integrable G₂ := by
-    rw [hG₂, integrable_indicator_iff measurableSet_Icc]
-    refine ContinuousOn.integrableOn_Icc (continuousOn_const.mul
-      ((continuousOn_const.sub continuousOn_id).inv₀ fun x hx ↦ ?_))
-    exact (by simp only [id_eq]; linarith [hx.2] : 0 < t - id x).ne'
-  have hi₃ : Integrable G₃ := by
-    rw [hG₃, integrable_indicator_iff measurableSet_Icc]
-    refine ContinuousOn.integrableOn_Icc (continuousOn_const.mul
-      ((continuousOn_id.sub continuousOn_const).inv₀ fun x hx ↦ ?_))
-    exact (by simp only [id_eq]; linarith [hx.1] : 0 < id x - t).ne'
   have hI₁ : ∫ x, G₁ x = 2 * W * ε ^ 2 := by
     rw [hG₁, integral_indicator measurableSet_Ioo, setIntegral_const,
       Real.volume_real_Ioo_of_le (by linarith), smul_eq_mul]
     ring
-  have hinv : ∫ y in ε..ρ, y⁻¹ = Real.log (ρ / ε) := integral_inv_of_pos hε0 hρ0
-  have hI₂ : ∫ x, G₂ x = c * ε ^ 2 / 2 * Real.log (ρ / ε) := by
-    rw [hG₂, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_sub_left (fun y ↦ y⁻¹), sub_sub_cancel, sub_sub_cancel,
-      hinv]
-  have hI₃ : ∫ x, G₃ x = c * ε ^ 2 / 2 * Real.log (ρ / ε) := by
-    rw [hG₃, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_sub_right (fun y ↦ y⁻¹), add_sub_cancel_left,
-      add_sub_cancel_left, hinv]
   have hpt : ∀ x, v x ≤ w x * |x - t| + G₁ x - G₂ x - G₃ x := by
     intro x
     rcases lt_or_ge |x - t| ε with hx | hx
@@ -679,20 +673,10 @@ private lemma integral_mul_sqrt_abs_sq_sub_le {w : ℝ → ℝ} (hw0 : ∀ x, 0 
       have m1 : x ∉ Ioo (t - ε) (t + ε) := fun h ↦ by
         have : |x - t| < ε := abs_lt.mpr ⟨by linarith [h.1], by linarith [h.2]⟩
         linarith
-      have hsq : ε ^ 2 ≤ |x - t| ^ 2 := pow_le_pow_left₀ hε0.le hx 2
       have h1 : √|(x - t) ^ 2 - ε ^ 2| ≤ |x - t| - ε ^ 2 / (2 * |x - t|) := by
-        have h2 : ε ^ 2 / (2 * |x - t|) ≤ |x - t| := by
-          rw [div_le_iff₀ (by positivity)]
-          nlinarith
-        rw [Real.sqrt_le_iff]
-        refine ⟨by linarith, ?_⟩
-        rw [← sq_abs (x - t), abs_of_nonneg (by linarith)]
-        have e : (|x - t| - ε ^ 2 / (2 * |x - t|)) ^ 2 =
-            |x - t| ^ 2 - ε ^ 2 + (ε ^ 2 / (2 * |x - t|)) ^ 2 := by
-          field_simp
-          ring
-        rw [e]
-        exact le_add_of_nonneg_right (sq_nonneg _)
+        rw [← sq_abs (x - t)]
+        simpa only [abs_abs] using sqrt_abs_sq_sub_sq_le hε0 (show ε ≤ |(|x - t|)| by
+          rwa [abs_abs])
       have h3 : v x ≤ w x * |x - t| - w x * (ε ^ 2 / (2 * |x - t|)) := by
         rw [← mul_sub]
         exact mul_le_mul_of_nonneg_left h1 (hw0 x)
@@ -731,6 +715,73 @@ private lemma integral_mul_sqrt_abs_sq_sub_le {w : ℝ → ℝ} (hw0 : ∀ x, 0 
   rw [h2] at h1
   exact h1.trans_eq (by ring)
 
+/-- A positive continuous function is between half and twice its value near a point. -/
+private lemma exists_forall_abs_sub_le_mem_Icc {w : ℝ → ℝ} (hw : Continuous w) {t : ℝ}
+    (ht : 0 < w t) : ∃ ρ : ℝ, 0 < ρ ∧ ∀ x : ℝ, |x - t| ≤ ρ → w x ∈ Icc (w t / 2) (2 * w t) := by
+  have h1 : ∀ᶠ x : ℝ in 𝓝 t, w x ∈ Icc (w t / 2) (2 * w t) :=
+    hw.continuousAt.eventually_mem (Icc_mem_nhds (by linarith) (by linarith))
+  obtain ⟨δ, hδ, hδ'⟩ := Metric.eventually_nhds_iff.mp h1
+  exact ⟨δ / 2, by positivity, fun x hx ↦ hδ' (by rw [Real.dist_eq]; linarith)⟩
+
+/-- There are arbitrarily small `ε` with `log (ρ / ε)` large. -/
+private lemma exists_pos_le_log {ρ d M : ℝ} (hρ : 0 < ρ) (hd : 0 < d) (hM : 0 ≤ M) :
+    ∃ ε : ℝ, 0 < ε ∧ ε ≤ ρ ∧ ε ≤ d ∧ M ≤ Real.log (ρ / ε) := by
+  set ε := min (ρ * Real.exp (-M)) d
+  have hε0 : 0 < ε := lt_min (mul_pos hρ (Real.exp_pos _)) hd
+  have hεM : ε ≤ ρ * Real.exp (-M) := min_le_left _ _
+  refine ⟨ε, hε0, hεM.trans (mul_le_of_le_one_right hρ.le ?_), min_le_right _ _, ?_⟩
+  · exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr hM)
+  rw [Real.le_log_iff_exp_le (div_pos hρ hε0), le_div_iff₀ hε0]
+  have h1 := mul_le_mul_of_nonneg_left hεM (Real.exp_pos M).le
+  rwa [mul_left_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one] at h1
+
+/-- The competitor of the case `p = 1/2`: the double zero `t` of `φ = (z - t)² h` is replaced by
+the two zeros `t ± ε`, and the result is normalized at `0`. -/
+private lemma IsExtremal.normPow_half_le (hφ : IsExtremal (1 / 2) φ) {t ε : ℝ} (ht : t ≠ 0)
+    (hε : ε ^ 2 < t ^ 2) {h : ℂ → ℂ} (hhPW : h ∈ PW (1 / 2))
+    (he : ∀ z, φ z = (z - t) ^ 2 * h z) :
+    Integrable (fun x : ℝ ↦ ‖h x‖ ^ (1 / 2 : ℝ) * √|(x - t) ^ 2 - ε ^ 2|) ∧
+      normPow (1 / 2) φ ≤ √(t ^ 2 / (t ^ 2 - ε ^ 2)) *
+        ∫ x : ℝ, ‖h x‖ ^ (1 / 2 : ℝ) * √|(x - t) ^ 2 - ε ^ 2| := by
+  have hp : (0 : ℝ) < 1 / 2 := by norm_num
+  have hden : 0 < t ^ 2 - ε ^ 2 := sub_pos.2 hε
+  set lam : ℝ := t ^ 2 / (t ^ 2 - ε ^ 2) with hlam
+  have hlam0 : 0 < lam := div_pos (by positivity) hden
+  set ψ : ℂ → ℂ := (lam : ℂ) • (φ - ((ε ^ 2 : ℝ) : ℂ) • h) with hψ
+  have hψPW : ψ ∈ PW (1 / 2) :=
+    (PW _).smul_mem _ ((PW _).sub_mem hφ.1 ((PW _).smul_mem _ hhPW))
+  have hψ0 : ψ 0 = 1 := by
+    have htc : (t : ℂ) ≠ 0 := by exact_mod_cast ht
+    have hdc : (t : ℂ) ^ 2 - (ε : ℂ) ^ 2 ≠ 0 := by exact_mod_cast hden.ne'
+    have h0 : h 0 = 1 / (t : ℂ) ^ 2 := by
+      have h' := he 0
+      rw [hφ.2.1, zero_sub, neg_sq] at h'
+      rw [eq_div_iff (pow_ne_zero _ htc), mul_comm, ← h']
+    simp only [hψ, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, hφ.2.1, h0, hlam]
+    push_cast
+    field_simp
+  have hsqrt : ∀ y : ℝ, y ^ (1 / 2 : ℝ) = √y := fun y ↦ (Real.sqrt_eq_rpow y).symm
+  have hψv : ∀ x : ℝ, ‖ψ x‖ ^ (1 / 2 : ℝ) =
+      √lam * (‖h x‖ ^ (1 / 2 : ℝ) * √|(x - t) ^ 2 - ε ^ 2|) := by
+    intro x
+    have e : ψ x = (lam : ℂ) * ((((x - t) ^ 2 - ε ^ 2 : ℝ) : ℂ) * h x) := by
+      simp only [hψ, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, he]
+      push_cast
+      ring
+    rw [e, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
+      Real.norm_of_nonneg hlam0.le, Real.norm_eq_abs, Real.mul_rpow hlam0.le (by positivity),
+      Real.mul_rpow (abs_nonneg _) (norm_nonneg _), hsqrt lam, hsqrt |_|]
+    ring
+  constructor
+  · have h1 := (integrable_norm_rpow_of_mem_PW hp hψPW).const_mul (√lam)⁻¹
+    refine h1.congr (.of_forall fun x ↦ ?_)
+    have : √lam ≠ 0 := (Real.sqrt_pos.mpr hlam0).ne'
+    simp only [hψv]
+    field_simp
+  · refine (hφ.2.2 ψ hψPW hψ0).trans_eq ?_
+    rw [normPow, ← integral_const_mul]
+    exact integral_congr_ae (.of_forall hψv)
+
 /-- A solution for `p = 1/2` has no double zero. -/
 private lemma IsExtremal.false_of_half (hφ : IsExtremal (1 / 2) φ) {t : ℝ} (ht : t ≠ 0)
     {h : ℂ → ℂ} (hh : Differentiable ℂ h) (hht : h t ≠ 0)
@@ -742,43 +793,26 @@ private lemma IsExtremal.false_of_half (hφ : IsExtremal (1 / 2) φ) {t : ℝ} (
     simp only [Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, eval_pow, eval_sub, eval_X,
       eval_C, Complex.coe_algebraMap, Polynomial.map_one, eval_one, he z]
     ring
-  have hh0 : h 0 * (t : ℂ) ^ 2 = 1 := by
-    have := he 0
-    rw [hφ.2.1, zero_sub, neg_sq] at this
-    rw [this]; ring
-  set w : ℝ → ℝ := fun x ↦ ‖h x‖ ^ (1 / 2 : ℝ) with hw
+  set w : ℝ → ℝ := fun x ↦ ‖h x‖ ^ (1 / 2 : ℝ)
   have hw0 : ∀ x, 0 ≤ w x := fun x ↦ by positivity
   -- bounds for `w` near `t`
-  have hcont : Continuous fun x : ℝ ↦ ‖h x‖ :=
-    (hh.continuous.comp Complex.continuous_ofReal).norm
-  set m := ‖h t‖ with hm
-  have hm0 : 0 < m := norm_pos_iff.mpr hht
-  obtain ⟨ρ, hρ0, hρ⟩ : ∃ ρ : ℝ, 0 < ρ ∧ ∀ x : ℝ, |x - t| ≤ ρ →
-      m / 2 ≤ ‖h x‖ ∧ ‖h x‖ ≤ 2 * m := by
-    have h1 : ∀ᶠ x : ℝ in 𝓝 t, ‖h x‖ ∈ Ioo (m / 2) (2 * m) :=
-      hcont.continuousAt.eventually_mem (Ioo_mem_nhds (by rw [← hm]; linarith)
-        (by rw [← hm]; linarith))
-    obtain ⟨δ, hδ, hδ'⟩ := Metric.eventually_nhds_iff.mp h1
-    refine ⟨δ / 2, by positivity, fun x hx ↦ ?_⟩
-    have h2 := hδ' (y := x) (by rw [Real.dist_eq]; linarith)
-    exact ⟨h2.1.le, h2.2.le⟩
-  set c := (m / 2) ^ (1 / 2 : ℝ)
-  set W := (2 * m) ^ (1 / 2 : ℝ)
-  have hc0 : 0 < c := by positivity
+  have hwc : Continuous w := continuous_norm_rpow hp hhPW
+  have hwt : 0 < w t := Real.rpow_pos_of_pos (norm_pos_iff.mpr hht) _
+  obtain ⟨ρ, hρ0, hρ⟩ := exists_forall_abs_sub_le_mem_Icc hwc hwt
+  set c := w t / 2
+  set W := 2 * w t
+  have hc0 : 0 < c := half_pos hwt
   have hW0 : 0 ≤ W := by positivity
-  have hcw : ∀ x : ℝ, |x - t| ≤ ρ → c ≤ w x := fun x hx ↦
-    Real.rpow_le_rpow (by positivity) (hρ x hx).1 hp.le
-  have hwW : ∀ x : ℝ, |x - t| ≤ ρ → w x ≤ W := fun x hx ↦
-    Real.rpow_le_rpow (norm_nonneg _) (hρ x hx).2 hp.le
+  have hcw : ∀ x : ℝ, |x - t| ≤ ρ → c ≤ w x := fun x hx ↦ (hρ x hx).1
+  have hwW : ∀ x : ℝ, |x - t| ≤ ρ → w x ≤ W := fun x hx ↦ (hρ x hx).2
   -- the norm of `φ`
-  have hsqrt : ∀ y : ℝ, y ^ (1 / 2 : ℝ) = √y := fun y ↦ (Real.sqrt_eq_rpow y).symm
   have hφw : ∀ x : ℝ, ‖φ x‖ ^ (1 / 2 : ℝ) = w x * |x - t| := by
     intro x
     rw [he, norm_mul, norm_pow, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
-      Real.mul_rpow (by positivity) (norm_nonneg _), hsqrt, Real.sqrt_sq (abs_nonneg _),
-      mul_comm]
+      Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.sqrt_eq_rpow (|x - t| ^ 2),
+      Real.sqrt_sq (abs_nonneg _), mul_comm]
   set N := normPow (1 / 2) φ
-  have hN0 : 0 ≤ N := integral_nonneg fun x ↦ by positivity
+  have hN0 : 0 ≤ N := normPow_nonneg _ _
   have hNint : Integrable fun x : ℝ ↦ w x * |x - t| :=
     (integrable_norm_rpow_of_mem_PW hp hφ.1).congr (Filter.Eventually.of_forall hφw)
   have hNw : N = ∫ x : ℝ, w x * |x - t| := integral_congr_ae (Filter.Eventually.of_forall hφw)
@@ -787,17 +821,8 @@ private lemma IsExtremal.false_of_half (hφ : IsExtremal (1 / 2) φ) {t : ℝ} (
   have hK0 : 0 ≤ K := by positivity
   set M : ℝ := (2 * W + K * N + 1) / c with hM
   have hM0 : 0 ≤ M := by positivity
-  obtain ⟨ε, hε0, hεM, hεt⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ ρ * Real.exp (-M) ∧ ε ≤ |t| / 2 := by
-    refine ⟨min (ρ * Real.exp (-M)) (|t| / 2), lt_min (mul_pos hρ0 (Real.exp_pos _)) ?_,
-      min_le_left _ _, min_le_right _ _⟩
-    exact half_pos (abs_pos.mpr ht)
-  have hερ : ε ≤ ρ := by
-    refine hεM.trans (mul_le_of_le_one_right hρ0.le ?_)
-    exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr hM0)
-  have hlog : M ≤ Real.log (ρ / ε) := by
-    rw [Real.le_log_iff_exp_le (div_pos hρ0 hε0), le_div_iff₀ hε0]
-    have h1 := mul_le_mul_of_nonneg_left hεM (Real.exp_pos M).le
-    rwa [mul_left_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one] at h1
+  obtain ⟨ε, hε0, hερ, hεt, hlog⟩ :=
+    exists_pos_le_log hρ0 (half_pos (abs_pos.mpr ht)) hM0
   have hεt2 : ε ^ 2 ≤ t ^ 2 / 4 := by
     have := pow_le_pow_left₀ hε0.le hεt 2
     rw [div_pow, sq_abs] at this
@@ -815,44 +840,13 @@ private lemma IsExtremal.false_of_half (hφ : IsExtremal (1 / 2) φ) {t : ℝ} (
     rw [e, hlam, div_le_div_iff₀ hden ht2]
     have := mul_le_mul_of_nonneg_left hεt2 (sq_nonneg ε)
     nlinarith
-  -- the competitor
-  set ψ : ℂ → ℂ := (lam : ℂ) • (φ - ((ε ^ 2 : ℝ) : ℂ) • h) with hψ
-  have hψPW : ψ ∈ PW (1 / 2) :=
-    (PW _).smul_mem _ ((PW _).sub_mem hφ.1 ((PW _).smul_mem _ hhPW))
-  have hψ0 : ψ 0 = 1 := by
-    have htc : (t : ℂ) ≠ 0 := by exact_mod_cast ht
-    have hdc : (t : ℂ) ^ 2 - (ε : ℂ) ^ 2 ≠ 0 := by exact_mod_cast hden.ne'
-    have h0 : h 0 = 1 / (t : ℂ) ^ 2 := by
-      rw [eq_div_iff (pow_ne_zero _ htc)]; exact hh0
-    simp only [hψ, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, hφ.2.1, h0, hlam]
-    push_cast
-    field_simp
-  set v : ℝ → ℝ := fun x ↦ w x * √|(x - t) ^ 2 - ε ^ 2| with hv
-  have hψv : ∀ x : ℝ, ‖ψ x‖ ^ (1 / 2 : ℝ) = √lam * v x := by
-    intro x
-    have e : ψ x = (lam : ℂ) * ((((x - t) ^ 2 - ε ^ 2 : ℝ) : ℂ) * h x) := by
-      simp only [hψ, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, he]
-      push_cast
-      ring
-    rw [e, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hlam0,
-      Real.norm_eq_abs, Real.mul_rpow hlam0 (by positivity),
-      Real.mul_rpow (abs_nonneg _) (norm_nonneg _), hsqrt lam, hsqrt |_|]
-    simp only [hv, hw]
-    ring
-  have hψnorm : normPow (1 / 2) ψ = √lam * ∫ x, v x := by
-    rw [normPow, ← integral_const_mul]
-    exact integral_congr_ae (Filter.Eventually.of_forall hψv)
-  have hvint : Integrable v := by
-    have h1 := (integrable_norm_rpow_of_mem_PW hp hψPW).const_mul (√lam)⁻¹
-    refine h1.congr (Filter.Eventually.of_forall fun x ↦ ?_)
-    have : √lam ≠ 0 := (Real.sqrt_pos.mpr (zero_lt_one.trans_le hlam1)).ne'
-    simp only [hψv]
-    field_simp
-  have hmin : N ≤ √lam * ∫ x, v x := hψnorm ▸ hφ.2.2 ψ hψPW hψ0
   -- the comparison
+  obtain ⟨hvint, hmin⟩ := hφ.normPow_half_le (ε := ε) ht (by linarith) hhPW he
+  set v : ℝ → ℝ := fun x ↦ w x * √|(x - t) ^ 2 - ε ^ 2|
+  change N ≤ √lam * ∫ x, v x at hmin
   have hle : ∫ x, v x ≤ N + ε ^ 2 * (2 * W - c * Real.log (ρ / ε)) := by
     rw [hNw]
-    exact integral_mul_sqrt_abs_sq_sub_le hw0 hε0 hρ0 hερ hW0 hcw hwW hNint hvint
+    exact integral_mul_sqrt_abs_sq_sub_le hw0 hε0 hερ hW0 hcw hwW hNint hvint
   have hv0 : 0 ≤ ∫ x, v x := integral_nonneg fun x ↦ mul_nonneg (hw0 x) (Real.sqrt_nonneg _)
   set B := 2 * W - c * Real.log (ρ / ε) with hB
   have hBM : B ≤ -(K * N) - 1 := by
@@ -931,6 +925,7 @@ theorem IsExtremal.analyticOrderNatAt_le (hp : 0 < p) (hp2 : p < 1 / 2) (hφ : I
   have ht : t ≠ 0 := fun h ↦ h0 (by simpa [h] using hz)
   exact hφ.false_of_one_lt_mul hp ht hn2 hnp hh he
 
+/-- `|f(x)|^p / |x - t|` is integrable near a zero `t` of the entire function `f`. -/
 private lemma integrable_indicator_div (hp : 0 < p) (hf : Differentiable ℂ f) {t : ℝ}
     (ht : f t = 0) {d : ℝ} (hd0 : 0 ≤ d) (hd : d ≤ 1) :
     Integrable ((Ioo (t - d) (t + d)).indicator fun x : ℝ ↦ ‖f x‖ ^ p / |x - t|) := by
@@ -955,6 +950,7 @@ private lemma integrable_indicator_div (hp : 0 < p) (hf : Differentiable ℂ f) 
     exact div_le_div_of_nonneg_right h1 hξ.le
   · simp [indicator_of_notMem hx]
 
+/-- Bounds for `|x / (x - t)|`, away from `t` and near `t`. -/
 private lemma abs_div_sub_le {t d x : ℝ} (hd0 : 0 < d) (hd : d ≤ 1) (hx : x ≠ t) :
     (d ≤ |x - t| → |x / (x - t)| ≤ 1 + |t| / d) ∧
       (|x - t| < d → |x / (x - t)| ≤ (1 + |t| / d) / |x - t|) := by
@@ -982,8 +978,7 @@ theorem IsExtremal.integral_mul_div_sub_eq_zero (hp : 0 < p) (hφ : IsExtremal p
   set r₁ : ℝ[X] := X with hr₁
   set r₂ : ℝ[X] := X - C t with hr₂
   have hr : ∀ x : ℝ, r₁.eval x / r₂.eval x = x / (x - t) := by simp [hr₁, hr₂]
-  have hc : Continuous fun x : ℝ ↦ ‖φ x‖ ^ p :=
-    (hφd.continuous.comp Complex.continuous_ofReal).norm.rpow_const fun _ ↦ Or.inr hp.le
+  have hc := continuous_norm_rpow hp hφ.1
   have hint : Integrable fun x : ℝ ↦ ‖φ x‖ ^ p * (x / (x - t)) := by
     have hdom := ((integrable_norm_rpow_of_mem_PW hp hφ.1).add
       (integrable_indicator_div hp hφd ht zero_le_one le_rfl)).const_mul (1 + |t|)
@@ -1032,8 +1027,7 @@ theorem IsExtremal.integral_mul_sq_div_eq_zero (hp : 0 < p) (hφ : IsExtremal p 
   set r₁ : ℝ[X] := X ^ 2 with hr₁
   set r₂ : ℝ[X] := (X - C t) * (X - C s) with hr₂
   have hr : ∀ x : ℝ, r₁.eval x / r₂.eval x = x ^ 2 / ((x - t) * (x - s)) := by simp [hr₁, hr₂]
-  have hc : Continuous fun x : ℝ ↦ ‖φ x‖ ^ p :=
-    (hφd.continuous.comp Complex.continuous_ofReal).norm.rpow_const fun _ ↦ Or.inr hp.le
+  have hc := continuous_norm_rpow hp hφ.1
   set d : ℝ := min 1 (|t - s| / 2)
   have hd0 : 0 < d := lt_min one_pos (half_pos (abs_pos.mpr (sub_ne_zero.mpr hts)))
   have hd1 : d ≤ 1 := min_le_left _ _
