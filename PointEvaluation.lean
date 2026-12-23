@@ -6,3 +6,13 @@ public import PointEvaluation.Zeros
 public import PointEvaluation.PowerFormula
 public import PointEvaluation.Variation
 public import PointEvaluation.Convex
+public import PointEvaluation.Prolate
+public import PointEvaluation.Separated
+public import PointEvaluation.Dense
+public import PointEvaluation.Gaps
+public import PointEvaluation.UpperBound
+public import PointEvaluation.GammaFun
+public import PointEvaluation.LargeP
+public import PointEvaluation.SmallP
+public import PointEvaluation.Duality
+public import PointEvaluation.DeBranges

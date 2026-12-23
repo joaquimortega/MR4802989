@@ -35,8 +35,7 @@ theorem existsUnique_isExtremal (hp : 1 ≤ p) : ∃! φ, IsExtremal p φ := by
 
 /-- **Lemma 3.5**, the form of the solution. (The zeros `t_1, t_2, …` are `t 0, t 1, …`.) -/
 theorem IsExtremal.exists_zeros (hp : 1 ≤ p) (hφ : IsExtremal p φ) :
-    ∃ t : ℕ → ℝ, StrictMono t ∧ 0 < t 0 ∧ Tendsto t atTop atTop ∧
-      (∀ z : ℂ, φ z = 0 ↔ ∃ n, z = t n ∨ z = -t n) ∧
+    ∃ t : ℕ → ℝ, IsZeroSeq φ t ∧
       ∀ z : ℂ, HasProd (fun n ↦ 1 - z ^ 2 / (t n : ℂ) ^ 2) (φ z) := by
   sorry
 

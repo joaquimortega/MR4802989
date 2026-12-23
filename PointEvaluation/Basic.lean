@@ -62,7 +62,8 @@ theorem IsExtremal.pointConst_eq (hp : 0 < p) (hφ : IsExtremal p φ) :
     pointConst p = (normPow p φ)⁻¹ := by
   sorry
 
-/-- (1.6): a function of `PW^p` with value `1` at the origin and norm at most `1 / C_p` is a solution. -/
+/-- (1.6): a function of `PW^p` with value `1` at the origin and norm at most `1 / C_p` is a
+solution. -/
 theorem isExtremal_of_normPow_le (hp : 0 < p) (hφ : φ ∈ PW p) (h0 : φ 0 = 1)
     (h : normPow p φ ≤ (pointConst p)⁻¹) : IsExtremal p φ := by
   sorry

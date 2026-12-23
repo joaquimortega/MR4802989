@@ -48,7 +48,8 @@ theorem exists_eq_mul_exp_mul (hf : Differentiable ℂ f) (hg : Differentiable �
   sorry
 
 /-- A function of exponential type with real zeros is, up to a factor `f(0) e^{iaz}` with `a` real,
-a function that is real on `ℝ`; if `f` is bounded on `ℝ`, the type of this function is not larger. -/
+a function that is real on `ℝ`; if `f` is bounded on `ℝ`, the type of this function is not
+larger. -/
 theorem exists_real_factor {τ M : ℝ} (hf : Differentiable ℂ f)
     (hτ : AnalysisToolkit.IsExpTypeLE τ f) (hM : ∀ x : ℝ, ‖f x‖ ≤ M) (h0 : f 0 ≠ 0)
     (hz : ∀ z, f z = 0 → z.im = 0) :
@@ -70,7 +71,8 @@ theorem hasProd_one_sub_sq_div_sq (hf : Differentiable ℂ f)
 theorem hasProd_symmetrization (hf : Differentiable ℂ f)
     (ht : AnalysisToolkit.IsExpTypeLE t f) (hz : ∀ z, f z = 0 → z.im = 0) {x : ℝ} (hx : f x ≠ 0)
     (y : ℂ) :
-    HasProd (fun s : realZeros f ↦ (1 - y ^ 2 / ((x : ℂ) - (s : ℝ)) ^ 2) ^ analyticOrderNatAt f (s : ℝ))
+    HasProd (fun s : realZeros f ↦
+        (1 - y ^ 2 / ((x : ℂ) - (s : ℝ)) ^ 2) ^ analyticOrderNatAt f (s : ℝ))
       (f (x - y) * f (x + y) / f x ^ 2) := by
   sorry
 

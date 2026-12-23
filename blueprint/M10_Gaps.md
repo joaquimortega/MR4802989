@@ -1,0 +1,22 @@
+# M10 — Section 5: Theorem 5.1, Lemmas 5.2, 5.3, Theorem 1.5  (`Gaps.lean`)
+Depends on: M04, M05, M06. `‖φ‖_∞ = φ(0) = 1`. Constants: in Theorem 5.1(b) the paper uses `√2/π = 0.4502` where (a) gives `1/2` (true, but weaker: clarification E7); (E8): in Lemma 5.2 `‖ψ‖_∞` should have the power `p`.
+
+**5.1(a)**: Lemma 3.4 with `ξ = 0`: `|φ(x)| ≥ cos πx > 0` for `|x| < 1/2`.
+**5.1(b)**: the paper: (5.2)–(5.9). `ψ = xφ/((x-a)(x-b)) ∈ PW²`, real, `‖ψ‖_∞² ≤ ‖ψ‖₂²` (`C_2 = 1`). With `Λ ≥ λ₀(πδ)`: `∫_{ℝ∖J}ψ² ≥ (1-Λ)‖ψ‖₂²`. Result (5.9): `1 - Λ ≤ δ(2/9)^{2/p}B^{1-2/p}`, `B = constB(δ/μ)`, increasing in `δ/μ`. If `δ < 3/5`: `t_n ≥ 1/2`, so `δ/μ ≤ δ/(1/2+δ/2) < 3/4 < 4/5`, `B ≤ constB(4/5) < 0.17 < 2/9`; so `0.1405 ≤ 1-Λ ≤ (2/9)(3/5) = 0.1334`. Contradiction (`concentration_three_fifths`).
+(5.7): on `[0,δ/2]`, `(δ²/4-x²)/(μ-x)` — direct: `(1/4-x²) ≤ (1-βx)/(√(4-β²)+2)`, `β = δ/μ`: it is `x² - βx/(s+2) + 1/(s+2) - 1/4 ≥ 0`, `s = √(4-β²)`, discriminant `β²/(s+2)² - 4/(s+2) + 1 = 0`. Integrals: `∫_1^∞dx/(x²-1/4)² = (16/3-4log3)/2`, `∫_1^∞x²dx/(x²-1/4)² = (4+3log3)/6` (partial fractions).
+
+**Lemma 5.2**: the paper, (5.10)–(5.13), with `λ₀(πδ)` replaced by `Λ`. In (5.13) the product over `Z(ψ)`: `Z(ψ) = (Z(φ)∖{a,b}) ∪ {0}`, `dist(μ, Z(ψ)) ≥ δ/2+δ₀`, and on each side of `μ` the `n`-th zero is at distance `≥ δ/2 + nδ₀ ≥ δ₀(1/2+n)` (`δ ≥ δ₀`; `t_0 ≥ γ ≥ δ₀`, and `2t_0 ≥ δ₀`). Each factor `(1-δ²(1-x)²/r²)/(1-δ²x²/r²)` increases with `r ≥ 3δ₀/2 ≥ δ`. The product over `n ≥ 1` on both sides is `(G_α(1-x)/G_α(x))²`: `cos πu/(1-4u²) = ∏_{n≥1}(1-u²/(n+1/2)²)` (`cos` product from `sin 2πu/(2 sin πu)`). Finite products first, then limits.
+The last factor `((μ²-δ²(1-x)²)/(μ²-δ²x²))^{1-p/2} ≥ 1` as `1-p/2 < 0`.
+The set `{α x = 1/2 …}`: `G_α` has removable singularities where Lean gives the value 0; they are finitely many `x`, irrelevant for the integral `A`.
+
+**Lemma 5.3**. *New proof in `α`* (E2: the paper uses `f'' ≤ 0` on `[0,3/2]` for `f = cos πy/(1-4y²)`; this is false: `f''` changes sign at `y = 0.8102…`). `G_α(1-x)/G_α(x) = ∏_{n≥1}(a_n²-α²(1-x)²)/(a_n²-α²x²)`, `a_n = n+1/2 ≥ 3/2`. Each factor is nonnegative (`α(1-x) ≤ 3/2`) and decreasing in `α`, as `1-x ≥ x`. In `p`: `R = ratioFun = r₁(r_α/r₁)^p`, `r₁(x) = (1+2x)/(3-2x) = G_1(1-x)/G_1(x)` (direct computation), `r_α ≤ r₁` by the first part.
+
+**Simplification of `A`** (replaces the numerical integration of the paper). For `1 ≤ α`, `r_α/r₁` *increases* in `x ∈ [0,1/2]`: it is `∏ q_n(1-x)/q_n(x)`, `q_n(y) = (a_n²-α²y²)/(a_n²-y²)` decreasing in `y`. So `r_α/r₁ ≥ κ(α) := r_α(0)/r₁(0) = 3G_α(1)`, and for `2 < p ≤ 4`, `R ≥ κ⁴r₁`. κ decreases in `α` (first part). Hence
+`constA α p ≤ (4/3)∫_0^{1/2}(1/4-x²)(2 - min(1, 2κ⁴r₁(x)))dx`, and `∫_0^{1/2}(1/4-x²)r₁(x)dx = (40/3 - 32 log(3/2))/8 = 0.0448067…`.
+* `α ≤ (2/π)/(3/5) = 10/(3π)`: `κ⁴ > 1/2` (`3G = 0.84067…`, `κ⁴ = 0.4995` — **not** `> 1/2`; use `κ⁴ ≥ 0.499`): `A ≤ (4/3)(1/6 - 0.998·0.0448) < 0.163`.
+* `α ≤ (2/3)/(2/π) = π/3`: `κ = 0.87615…`, `κ⁴ ≥ 0.589`. On `[0,2/5]` use `1.178r₁ ≤ 1` (at `2/5` it is `0.9639`), on `[2/5,1/2]` use `min ≥ 0.9638`: `A < 0.1523`.
+`cos` near `π`: `-cos πα = cos π(α-1) ≥ 1-(π(α-1))²/2`, `π(α-1) = 10/3-π` resp. `π(π/3-1)`.
+
+**Theorem 1.5(a)**: for `p = 2`, `φ = sinc π·`, `t_1 = 1`. For `2 < p ≤ 4` the paper, (5.15)–(5.22). At the end: if `t_1 < 2/π`, `1 - Λ ≤ t_1√B`, `B = (2log3-8/9)(16log(3/2)-6203/960)`, so `0.1187 ≤ (2/π)√B < 0.1174` (margin `0.0013`; `log 2, log 3, π` to 6 digits). `A = (16/3)log(3/2)-2 = 0.1625 < √B = 0.18438`, and the exponents of `A^{(4-p)/p}(√B)^{2(p-2)/p}` add up to 1.
+
+**Theorem 1.5(b)**: `p = 2` clear. *Step 1*: `δ₀ = 3/5`, `γ = 2/π`. If `3/5 ≤ δ < 2/π`: `α ≤ 10/(3π)`, `β = δ/(γ+δ/2) ≤ 2/3`; `1-Λ ≥ 0.1187`, `δ max(A,B) ≤ (2/π)·0.163 < 0.104`. So all gaps are `≥ 2/π`. *Step 2*: `δ₀ = γ = 2/π`. If `2/π ≤ δ < 2/3`: `α ≤ π/3`, `β ≤ 0.6874`, `B ≤ 0.1389`; `1-Λ ≥ 0.1027`, `δ max(A,B) ≤ (2/3)·0.1523 < 0.1016`.
