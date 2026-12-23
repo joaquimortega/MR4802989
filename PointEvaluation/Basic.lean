@@ -375,7 +375,7 @@ theorem IsExtremal.im_ofReal_eq_zero (hp : 0 < p) (hφ : IsExtremal p φ) (x : �
   exact Complex.abs_re_eq_norm.1 h.symm
 
 /-- The function `z ↦ φ(-z)` is a solution of (1.6) if `φ` is. -/
-theorem IsExtremal.comp_neg (hp : 0 < p) (hφ : IsExtremal p φ) : IsExtremal p fun z ↦ φ (-z) := by
+theorem IsExtremal.comp_neg (hφ : IsExtremal p φ) : IsExtremal p fun z ↦ φ (-z) := by
   have hm : (fun z ↦ φ (-z)) ∈ PW p := by
     have h := AnalysisToolkit.comp_ofReal_mul_mem_paleyWienerLp hφ.1 (a := -1) (by norm_num)
     rw [abs_neg, abs_one, one_mul] at h
@@ -384,8 +384,7 @@ theorem IsExtremal.comp_neg (hp : 0 < p) (hφ : IsExtremal p φ) : IsExtremal p 
   have e : normPow p (fun z ↦ φ (-z)) = normPow p φ := by
     simp only [normPow, ← Complex.ofReal_neg]
     exact integral_neg_eq_self (fun y : ℝ ↦ ‖φ y‖ ^ p) volume
-  refine isExtremal_of_normPow_le hp hm (by simpa using hφ.2.1) ?_
-  rw [e, hφ.pointConst_eq hp, inv_inv]
+  exact ⟨hm, by simpa using hφ.2.1, fun f hf h ↦ e.trans_le (hφ.2.2 f hf h)⟩
 
 /-- (1.2): the reproducing formula at the origin in `PW^2`. -/
 theorem integral_mul_sinc (hf : f ∈ PW 2) :

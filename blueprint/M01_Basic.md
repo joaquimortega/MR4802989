@@ -30,5 +30,4 @@ All 19 theorems of `Basic.lean` are proved. Differences from the plan:
 * 4: `normPow_pos` follows from the inequality of 2, not from continuity.
 * 13: the reproducing property of Tau Ceti (`paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel`).
 * 16: `∫ min(sinc 2πx, 0)² ≥ 1/48` is proved first for the intervals `[-N, N]` and then by the limit in `N`.
-* Statement remark: in `IsExtremal.comp_neg` the hypothesis `0 < p` is not needed mathematically (change of
-  variable only). The statement is frozen; the proof goes through `isExtremal_of_normPow_le`, which uses it.
+* `IsExtremal.comp_neg` does not need `0 < p` (change of variable only): the hypothesis was removed.

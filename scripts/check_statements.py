@@ -56,7 +56,9 @@ def files_at_ref():
 
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
-APPROVED: dict[str, str] = {}
+APPROVED: dict[str, str] = {
+    "IsExtremal.comp_neg": "unused hypothesis 0 < p removed",
+}
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
 # instance when a long file is split): it counts as unchanged if its statement is identical there.
