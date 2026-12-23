@@ -16,3 +16,21 @@ Depends on: M02, M04 (Lemma 3.3), M05, M07, M08, M15. `p > 1` except in Lemma 8.
 Take `n ≥ 1` (one term does not matter; for `n = 0` the point 0 can be in `|x-a| ≤ σ/2`). (i) `‖e_a‖² = ∫Ψ_n|x-b|/|x-a|dx`. Where `|x-a| ≥ σ/4` the quotient is `≤ 1+4L/σ`. For `|x-a| ≤ σ/4`: `Θ = Ψ_n|x-a|^{1-p}`; by (B) of M08 `|(log Θ)''| ≤ C` on `|x-a| ≤ σ/2`, so `sup_{|x-a|≤σ/4}Θ ≤ C∫_{|x-a|≤σ/2}Ψ_n` (near the maximum point, go in the direction of nonnegative derivative: `Θ ≥ M e^{-Cu²/2}`, for a length `σ/8` away from `a`). So `∫_{|x-a|≤σ/4}Θ|x-a|^{p-2}|x-b| ≤ C∫Ψ_n`, `p > 1`.
 (ii) `∫_ℝΨ_n = 2∫_{I_n}Ψ_n` (Lemma 3.3(b)) `≤ 2LCL²Ψ_n(μ_n)` (Lemma 4.4 with `K = L/σ`, `n ≥ 1`), and `Ψ_n(μ_n) ≤ (4/σ²)μ_n²|φ(μ_n)|^p`.
 So `1/|φ(μ_n)|^p ≤ Cμ_n²/‖e_a‖²`, `μ_n, t_n ≤ 2L(n+1)`, and `Σ1/(|φ(μ_n)|^p(n+1)⁴) ≤ C'Σ1/(‖e_{t_n}‖²t_n²) < ∞`.
+
+## Implementation notes
+All the statements of the module are proved as frozen. The proofs use results of M01–M05, M07, M08 and M15 through their statements.
+* **Files.** `Quotient.lean` ((P), (Q)); `DeBrangesBasis.lean` (the definitions `dBMeasure`, `dBSpace`, `dBBasis`, moved there with
+  unchanged statements; the measure; the functions `e_s`; (8.10)); `DeBrangesExpansion.lean` (expansion, (E2), limits);
+  `DeBrangesMidpoint.lean` (Theorem 8.6); `DeBranges.lean` (the theorems).
+* **(P)** comes from the product `∏(1-z²/t_n²)` (`IsExtremal.exists_zeros`), not from `Zeros.lean`, and is stated as
+  `c ≤ |φ(x+iy)|(1+|x|)^4` for `|y| ≥ 1` (natural exponent, since `4/p ≤ 4`).
+* **(Q) and Lemma 8.4** are one theorem, `IsExtremal.exists_polynomial_of_norm_mul_le`: `ω` entire with
+  `|ω||φ|^k ≤ C(1+|z|)^N e^{kπ|y|}` is a polynomial. In Lemma 8.4 the type 0 of `ω` is used only to give `ωφ^k` type `≤ kπ`;
+  `PhragmenLindelof.horizontal_strip` is not needed. The strip uses points at distance `≥ σ/4` from `Z`, with no condition `|x| ≥ 1`.
+* **(8.10)** is Bessel's inequality for `xφ·1_{(0,t_1)}`.
+* **Expansion.** The bounds are uniform: `∑|a_s|/|s| ≤ K‖f‖` with `K` independent of `f` (`exists_coeff_bound`), so (E2) is
+  obtained with the expansion.
+* **Theorem 8.6 (i).** Neither (B) of M08 nor the maximum of `Θ` is used. With `ψ = φ/(x-a)`, Lemma 4.1
+  (`symmetrization_lower_bound`, at most one zero of `ψ` in an interval of length `3σ/4`) and
+  `u^p + v^p ≥ 2(uv)^{p/2}` give, for `|x₀-a| ≤ σ/8`, `|ψ(x₀)|^p ≤ C∫_{σ/4}^{3σ/8}(|ψ(x₀-y)|^p+|ψ(x₀+y)|^p)dy ≤ C'a^{-2}∫Ψ_n`
+  (`rpow_dslope_le`). The near region is `|x-a| ≤ σ/8`.

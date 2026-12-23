@@ -21,4 +21,8 @@ public import PointEvaluation.SmallPNumerics
 public import PointEvaluation.Harnack
 public import PointEvaluation.DualityAux
 public import PointEvaluation.Duality
+public import PointEvaluation.Quotient
+public import PointEvaluation.DeBrangesBasis
+public import PointEvaluation.DeBrangesExpansion
+public import PointEvaluation.DeBrangesMidpoint
 public import PointEvaluation.DeBranges
