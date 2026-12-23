@@ -10,6 +10,9 @@ sources of the project and of its libraries. The lines `run_cmd` separate the pa
 different files: they only set how Lean names the auxiliary proofs, and add nothing.
 -/
 
+namespace PointEval.Duality
+end PointEval.Duality
+
 run_cmd do
   let source := `AnalysisToolkit.PaleyWiener.ExpType
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
@@ -219,7 +222,7 @@ end
 end
 
 run_cmd do
-  let source := `PointEvaluation.DeBranges
+  let source := `PointEvaluation.DeBrangesBasis
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -654,11 +657,13 @@ section
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology Metric
 
-open scoped ENNReal
+open scoped ENNReal ComplexConjugate
 
 namespace PointEval
+
+open Duality
 
 variable {p : ℝ} {φ : ℂ → ℂ} {t : ℕ → ℝ}
 
