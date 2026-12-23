@@ -105,6 +105,7 @@ private lemma zeroCount_eq_sum {S : Set ℝ} (h : {t : ℝ | t ∈ S ∧ f t = 0
     zeroCount f S = ∑ t ∈ h.toFinset, analyticOrderNatAt f t :=
   finsum_mem_eq_finite_toFinset_sum _ h
 
+/-- There are finitely many real zeros in a bounded interval. -/
 private lemma finite_zeros_Ioc (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) (a b : ℝ) :
     {t : ℝ | t ∈ Ioc a b ∧ f t = 0}.Finite :=
   (finite_realZeros_inter_Icc hf h0 a b).subset fun _ ht ↦ ⟨ht.2, Ioc_subset_Icc_self ht.1⟩
@@ -218,6 +219,7 @@ theorem zeroCount_le_of_even (hf : Differentiable ℂ f)
 
 /-! ### The zeros between `0` and `x` -/
 
+/-- For `x < 0` the zeros between `0` and `x` are counted by those of `f (-·)` in `(0, -x]`. -/
 private lemma zerosBetween_le_of_neg (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) {x : ℝ} (hx : x < 0) :
     zerosBetween f x ≤ zeroCount (fun z ↦ f (-z)) (Ioc 0 (-x)) := by
   set g : ℂ → ℂ := fun z ↦ f (-z) with hg
@@ -266,6 +268,7 @@ private lemma zerosBetween_le_mul (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) {
 private noncomputable def kern (Q δ x : ℝ) : ℝ :=
   if x ≤ δ then Real.sin (Real.pi * Q * x) / (Real.pi * x) else 1 / (Real.pi * x)
 
+/-- `sin b ≤ sin a` for `b ∈ [-π - a, a]` and `a ≤ π / 2`. -/
 private lemma sin_le_sin_of_mem {a b : ℝ} (ha : a ≤ Real.pi / 2) (h1 : -Real.pi - a ≤ b)
     (h2 : b ≤ a) : Real.sin b ≤ Real.sin a := by
   rcases le_or_gt (-(Real.pi / 2)) b with hb | hb
@@ -275,16 +278,21 @@ private lemma sin_le_sin_of_mem {a b : ℝ} (ha : a ≤ Real.pi / 2) (h1 : -Real
     rw [e]
     exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) ha (by linarith)
 
+/-- For `0 ≤ δ ≤ 1 / (2 Q)` and `x ≤ δ` one has `Q x ≤ 1 / 2`. -/
+private lemma mul_le_half {Q δ x : ℝ} (hQ : 0 < Q) (hδ : δ ≤ 1 / (2 * Q)) (hx : x ≤ δ) :
+    Q * x ≤ 1 / 2 := by
+  have h := hx.trans hδ
+  rw [le_div_iff₀ (by positivity)] at h
+  linarith
+
+/-- The pointwise bound (7.17), (7.23) of the kernel of Theorem 2.4 by its majorant. -/
 private lemma sin_div_le_kern {Q δ x n : ℝ} (hQ : 0 < Q) (hδ : δ ≤ 1 / (2 * Q)) (hx : 0 < x)
     (hn0 : 0 ≤ n) (hn : x ≤ δ → n ≤ 1 / Q + 2 * x) :
     Real.sin (Real.pi * Q * (x - n)) / (Real.pi * x) ≤ kern Q δ x := by
   have hpi := Real.pi_pos
   rw [kern]
   split_ifs with h
-  · have hQx : Q * x ≤ 1 / 2 := by
-      have := (h.trans hδ)
-      rw [le_div_iff₀ (by positivity)] at this
-      linarith
+  · have hQx := mul_le_half hQ hδ h
     have hQn : Q * n ≤ 1 + 2 * (Q * x) := by
       have := mul_le_mul_of_nonneg_left (hn h) hQ.le
       rw [mul_add, mul_one_div_cancel hQ.ne'] at this
@@ -298,21 +306,27 @@ private lemma sin_div_le_kern {Q δ x n : ℝ} (hQ : 0 < Q) (hδ : δ ≤ 1 / (2
   · gcongr
     exact Real.sin_le_one _
 
+/-- The majorant is nonnegative on `[0, ∞)`. -/
 private lemma kern_nonneg {Q δ x : ℝ} (hQ : 0 < Q) (hδ : δ ≤ 1 / (2 * Q)) (hx : 0 ≤ x) :
     0 ≤ kern Q δ x := by
   have hpi := Real.pi_pos
   rw [kern]
   split_ifs with h
-  · have hQx : Q * x ≤ 1 / 2 := by
-      have := (h.trans hδ)
-      rw [le_div_iff₀ (by positivity)] at this
-      linarith
+  · have hQx := mul_le_half hQ hδ h
     refine div_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) ?_) (by positivity)
     nlinarith
   · positivity
 
+/-- The majorant is measurable. -/
 private lemma measurable_kern (Q δ : ℝ) : Measurable (kern Q δ) :=
   Measurable.ite measurableSet_Iic (by fun_prop) (by fun_prop)
+
+/-- `sinc (π x)` is nonnegative for `0 ≤ x ≤ 1 / 2`. -/
+private lemma sinc_pi_mul_nonneg {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) :
+    0 ≤ Real.sinc (Real.pi * x) := by
+  refine (Real.sinc_pos ?_).le
+  rw [abs_of_nonneg (by positivity)]
+  nlinarith [Real.pi_pos]
 
 /-- The integral of the `s`-th power of the majorant. -/
 private lemma integral_kern_rpow {Q δ s : ℝ} (hQ : 0 < Q) (hδ0 : 0 < δ) (hδ : δ ≤ 1 / (2 * Q))
@@ -326,18 +340,11 @@ private lemma integral_kern_rpow {Q δ s : ℝ} (hQ : 0 < Q) (hδ0 : 0 < δ) (h�
   have e1 : EqOn (fun x ↦ kern Q δ x ^ s)
       (fun x ↦ Q ^ s * Real.sinc (Real.pi * (Q * x)) ^ s) (Ioc 0 δ) := fun x hx ↦ by
     have hx0 : 0 < x := hx.1
-    have hQx : Q * x ≤ 1 / 2 := by
-      have := (hx.2.trans hδ)
-      rw [le_div_iff₀ (by positivity)] at this
-      linarith
+    have hQx := mul_le_half hQ hδ hx.2
     have h : kern Q δ x = Q * Real.sinc (Real.pi * (Q * x)) := by
       rw [kern, ite_eq_left hx.2, Real.sinc_of_ne_zero (by positivity), mul_assoc]
       field_simp
-    have hs' : 0 ≤ Real.sinc (Real.pi * (Q * x)) := by
-      rw [Real.sinc_of_ne_zero (by positivity)]
-      refine div_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) ?_) (by positivity)
-      nlinarith
-    simp only [h, Real.mul_rpow hQ.le hs']
+    simp only [h, Real.mul_rpow hQ.le (sinc_pi_mul_nonneg (by positivity) hQx)]
   have e2 : EqOn (fun x ↦ kern Q δ x ^ s) (fun x ↦ (Real.pi ^ s)⁻¹ * x ^ (-s)) (Ioi δ) :=
     fun x hx ↦ by
       have hx0 : 0 < x := hδ0.trans hx
@@ -496,6 +503,7 @@ theorem pointConst_le_mul (hp : 0 < p) : pointConst p ≤ 25 / 18 * p := by
 /-- The number `c₀` of Theorem 1.3, as the supremum (7.18). -/
 noncomputable def smallPConst : ℝ := ⨆ k : ℕ, 2 * ((k : ℝ) + 1) * pointConst (1 / ((k : ℝ) + 1))
 
+/-- Lemma 7.3 bounds the terms of the supremum (7.18). -/
 private lemma two_mul_pointConst_le (k : ℕ) :
     2 * ((k : ℝ) + 1) * pointConst (1 / ((k : ℝ) + 1)) ≤ 25 / 9 := by
   have h := pointConst_le_mul (p := 1 / ((k : ℝ) + 1)) (by positivity)
@@ -503,11 +511,13 @@ private lemma two_mul_pointConst_le (k : ℕ) :
   field_simp
   ring
 
+/-- Each term of the supremum (7.18) is at most `c₀`. -/
 private lemma le_smallPConst (k : ℕ) :
     2 * ((k : ℝ) + 1) * pointConst (1 / ((k : ℝ) + 1)) ≤ smallPConst :=
   le_ciSup (f := fun k : ℕ ↦ 2 * ((k : ℝ) + 1) * pointConst (1 / ((k : ℝ) + 1)))
     ⟨25 / 9, forall_mem_range.2 two_mul_pointConst_le⟩ k
 
+/-- The number `c₀` is positive. -/
 theorem smallPConst_pos : 0 < smallPConst := by
   refine lt_of_lt_of_le ?_ (le_smallPConst 0)
   have h := pointConst_pos (p := 1 / (((0 : ℕ) : ℝ) + 1)) (by positivity)
@@ -663,6 +673,7 @@ private lemma exists_even (hp : 0 < p) :
     rw [integral_div, integral_add hgi hgi', hgint, hgint', hφ.pointConst_eq h2p, inv_inv]
     ring
 
+/-- `2 p → 0+` as `p → 0+`. -/
 private lemma tendsto_two_mul_nhdsGT : Tendsto (fun p : ℝ ↦ 2 * p) (𝓝[>] 0) (𝓝[>] 0) := by
   refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun p hp ↦
     mul_pos two_pos hp⟩
@@ -707,7 +718,6 @@ theorem smallPConst_le {q' : ℝ} (hq : q.HolderConjugate q') :
   replace hp : 0 < p := hp
   have hq0 : 0 < q := hq.pos
   have hq'1 : 0 < q' - 1 := sub_pos.2 hq.symm.lt
-  have hpi := Real.pi_pos
   obtain ⟨f, hf, h0, he, hb, hz, hN⟩ := exists_even hp
   have hf0 : f 0 ≠ 0 := by simp [h0]
   have h72 : ∀ r, 0 < r → (zeroCount f (Ioc 0 r) : ℝ) ≤ Real.exp 1 * r := fun r hr ↦
@@ -731,15 +741,9 @@ theorem smallPConst_le {q' : ℝ} (hq : q.HolderConjugate q') :
   set I := ∫ x in (0 : ℝ)..(1 / 2), Real.sinc (Real.pi * x) ^ q' with hI
   set X := I + 2 ^ (q' - 1) / (Real.pi ^ q' * (q' - 1)) with hX
   have hI0 : 0 ≤ I := by
-    refine intervalIntegral.integral_nonneg (by norm_num) fun x hx ↦ Real.rpow_nonneg ?_ _
-    rcases hx.1.eq_or_lt with rfl | hx0
-    · simp
-    rw [Real.sinc_of_ne_zero (by positivity)]
-    refine div_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) ?_) (by positivity)
-    nlinarith [hx.2]
-  have hX0 : 0 ≤ X := by
-    have : 0 ≤ 2 ^ (q' - 1) / (Real.pi ^ q' * (q' - 1)) := by positivity
-    positivity
+    exact intervalIntegral.integral_nonneg (by norm_num) fun x hx ↦
+      Real.rpow_nonneg (sinc_pi_mul_nonneg hx.1 hx.2) _
+  have hX0 : 0 ≤ X := by positivity
   have hk' : ∫ x in Ioi 0, kern Q (1 / (2 * Q)) x ^ q' = Q ^ (q' - 1) * X := by
     have e : Q * (1 / (2 * Q)) = 1 / 2 := by field_simp
     have e' : (1 / (2 * Q)) ^ (1 - q') = Q ^ (q' - 1) * 2 ^ (q' - 1) := by
@@ -844,9 +848,7 @@ private lemma norm_gammaFun_rpow_le_of_one_lt {γ u : ℝ} (hp : 0 < p) (hγ0 : 
     rw [ha₂, hα]
     field_simp
     ring
-  have hpu : 0 ≤ p * u / 2 := by
-    have : 0 < u := by linarith
-    positivity
+  have hpu : 0 ≤ p * u / 2 := by positivity
   have h4 : u - (1 - 1 / α) ≤ 1 + u := by
     have : 1 / α ≤ 2 := by
       rw [div_le_iff₀ hα0]
@@ -859,158 +861,188 @@ private lemma norm_gammaFun_rpow_le_of_one_lt {γ u : ℝ} (hp : 0 < p) (hγ0 : 
   exact mul_le_of_le_one_right
     (mul_nonneg (Real.rpow_nonneg h1.le _) (Real.rpow_nonneg h2.le _)) h5
 
+/-- The integrand of Theorem 7.6 on `(0, 1)`. -/
+private noncomputable def nearIntegrand (γ x : ℝ) : ℝ :=
+  ((1 - x) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹
+
+/-- The integrand of Theorem 7.6 on `(1, ∞)`, with the singularity moved to the point `c`. -/
+private noncomputable def farIntegrand (γ c x : ℝ) : ℝ :=
+  (x - c) ^ (γ * (x - 1)) * (1 + x) ^ (-(γ * (1 + x)))
+
+/-- The integrand of Theorem 7.6 on `(1, ∞)` is `farIntegrand γ 1`. -/
+private lemma inv_eq_farIntegrand {γ x : ℝ} (hx : 1 < x) :
+    ((x - 1) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹ = farIntegrand γ 1 x := by
+  have h1 : 0 < x - 1 := sub_pos.2 hx
+  have h2 : (0 : ℝ) < 1 + x := by linarith
+  rw [farIntegrand, mul_inv, ← Real.rpow_neg h1.le, ← Real.rpow_neg h2.le,
+    show -(γ * (1 - x)) = γ * (x - 1) by ring]
+
+/-- The majorant `(x + 1) ^ (-2 γ)` of the integrand on `(1, ∞)`. -/
+private lemma farIntegrand_mem_Icc {γ c x : ℝ} (hγ0 : 0 ≤ γ) (hc : -1 ≤ c) (hc1 : c ≤ 1)
+    (hx : 1 < x) : farIntegrand γ c x ∈ Icc 0 ((x + 1) ^ (-(2 * γ))) := by
+  have h3 : 0 < x - c := by linarith
+  have h4 : x - c ≤ 1 + x := by linarith
+  have h5 : 0 < 1 + x := by linarith
+  refine ⟨mul_nonneg (Real.rpow_nonneg h3.le _) (Real.rpow_nonneg h5.le _), ?_⟩
+  have h6 : 0 ≤ γ * (x - 1) := mul_nonneg hγ0 (by linarith)
+  refine (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow h3.le h4 h6)
+    (Real.rpow_nonneg h5.le _)).trans_eq ?_
+  rw [← Real.rpow_add h5, add_comm x 1]
+  congr 1
+  ring
+
+/-- The majorant is integrable for `γ > 1/2`. -/
+private lemma integrableOn_farMajorant {γ : ℝ} (hγ : 1 / 2 < γ) :
+    IntegrableOn (fun x : ℝ ↦ (x + 1) ^ (-(2 * γ))) (Ioi 1) :=
+  integrableOn_add_rpow_Ioi_of_lt (by linarith) (by norm_num)
+
+/-- The integrand on `(1, ∞)` is measurable. -/
+private lemma measurable_farIntegrand (γ c : ℝ) : Measurable (farIntegrand γ c) := by
+  unfold farIntegrand
+  fun_prop
+
+/-- The integrand on `(1, ∞)` is integrable for `γ > 1/2`. -/
+private lemma integrableOn_farIntegrand {γ c : ℝ} (hγ : 1 / 2 < γ) (hc : -1 ≤ c) (hc1 : c ≤ 1) :
+    IntegrableOn (farIntegrand γ c) (Ioi 1) := by
+  refine (integrableOn_farMajorant hγ).mono' (measurable_farIntegrand γ c).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_)
+  have h := farIntegrand_mem_Icc (γ := γ) (by linarith) hc hc1 hx
+  rw [Real.norm_of_nonneg h.1]
+  exact h.2
+
+/-- The integrand on `(0, 1)` is integrable: it extends continuously to `[0, 1]`. -/
+private lemma integrableOn_nearIntegrand (γ : ℝ) : IntegrableOn (nearIntegrand γ) (Ioo 0 1) := by
+  have hcont : Continuous fun x : ℝ ↦ Real.exp (-(γ * ((1 - x) * Real.log (1 - x) +
+      (1 + x) * Real.log (1 + x)))) := by
+    have h := Real.continuous_mul_log
+    exact Real.continuous_exp.comp (continuous_const.mul
+      ((h.comp (continuous_const.sub continuous_id)).add
+        (h.comp (continuous_const.add continuous_id)))).neg
+  refine (hcont.integrableOn_Icc.mono_set Ioo_subset_Icc_self).congr_fun (fun x hx ↦ ?_)
+    measurableSet_Ioo
+  have h1 : 0 < 1 - x := sub_pos.2 hx.2
+  have h2 : 0 < 1 + x := by linarith [hx.1]
+  simp only [nearIntegrand]
+  rw [Real.rpow_def_of_pos h1, Real.rpow_def_of_pos h2, ← Real.exp_add, ← Real.exp_neg]
+  congr 1
+  ring
+
+/-- The point `1 - p / (p / 2 + γ)`, to which the singularity of Theorem 7.6 is moved, lies in
+`[-1, 1]` for small `p`. -/
+private lemma one_sub_div_mem_Icc {γ p : ℝ} (hγ0 : 0 < γ) (hp : 0 < p) :
+    1 - p / (p / 2 + γ) ∈ Icc (-1 : ℝ) 1 := by
+  have h0 : 0 ≤ p / (p / 2 + γ) := by positivity
+  have h2 : p / (p / 2 + γ) ≤ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith
+  constructor <;> linarith
+
+/-- The bound of Theorem 7.6 before the limit `p → 0`: `C_p ≥ 1 / ‖g_α‖_p^p` with
+`α = 1/2 + γ / p`, and Lemma 7.1 (a), (b). -/
+private lemma inv_two_div_mul_pointConst_le {γ p : ℝ} (hγ : 1 / 2 < γ) (hp : 0 < p) :
+    (2 / p * pointConst p)⁻¹ ≤ (p / 2 + γ) * ((∫ x in Ioo (0 : ℝ) 1, nearIntegrand γ x) +
+      ∫ x in Ioi 1, farIntegrand γ (1 - p / (p / 2 + γ)) x) := by
+  have hγ0 : 0 < γ := by linarith
+  obtain ⟨hc, hc1⟩ := one_sub_div_mem_Icc hγ0 hp
+  set α : ℝ := 1 / 2 + γ / p with hα
+  have hα0 : 0 < α := by positivity
+  have hpα : p * α = p / 2 + γ := by
+    rw [hα]
+    field_simp
+  have hcp : 1 - p / (p / 2 + γ) = 1 - 1 / α := by
+    rw [← hpα]
+    field_simp
+  have hgPW : gammaFun α ∈ PW p := by
+    refine gammaFun_mem_PW hp ?_
+    have : (2 * α - 1) * p = 2 * γ := by
+      rw [hα]
+      field_simp
+      ring
+    linarith
+  set F : ℝ → ℝ := fun x ↦ ‖gammaFun α x‖ ^ p with hF
+  have hFi : Integrable F := integrable_norm_rpow_of_mem_PW hp hgPW
+  have hN : normPow p (gammaFun α) = 2 * (α * ∫ u in Ioi 0, F (α * u)) := by
+    have e : (fun x ↦ F |x|) = F := by
+      funext x
+      rcases abs_choice x with h | h
+      · rw [h]
+      · simp only [hF, h, Complex.ofReal_neg, gammaFun_neg]
+    have h := integral_comp_abs (f := F)
+    rw [e] at h
+    have h' := integral_comp_mul_left_Ioi F 0 hα0
+    rw [mul_zero, smul_eq_mul] at h'
+    rw [h', mul_inv_cancel_left₀ hα0.ne']
+    exact h
+  have hFα : Integrable fun u ↦ F (α * u) := hFi.comp_mul_left' hα0.ne'
+  have hsplit : ∫ u in Ioi 0, F (α * u) =
+      (∫ u in Ioo 0 1, F (α * u)) + ∫ u in Ioi 1, F (α * u) := by
+    rw [← Ioc_union_Ioi_eq_Ioi (zero_le_one' ℝ), setIntegral_union (Ioc_disjoint_Ioi le_rfl)
+      measurableSet_Ioi hFα.integrableOn hFα.integrableOn, integral_Ioc_eq_integral_Ioo]
+  have hA : ∫ u in Ioo 0 1, F (α * u) ≤ ∫ u in Ioo 0 1, nearIntegrand γ u :=
+    setIntegral_mono_on hFα.integrableOn (integrableOn_nearIntegrand γ) measurableSet_Ioo
+      fun u hu ↦ norm_gammaFun_rpow_le_of_lt_one hp hγ0 hu
+  have hB : ∫ u in Ioi 1, F (α * u) ≤
+      ∫ u in Ioi 1, farIntegrand γ (1 - p / (p / 2 + γ)) u := by
+    refine setIntegral_mono_on hFα.integrableOn (integrableOn_farIntegrand hγ hc hc1)
+      measurableSet_Ioi fun u hu ↦ ?_
+    simp only [hF, farIntegrand, hcp]
+    exact norm_gammaFun_rpow_le_of_one_lt hp hγ0 hu
+  have h1 := norm_rpow_le_pointConst_mul hp hgPW
+  rw [gammaFun_zero hα0, norm_one, Real.one_rpow] at h1
+  have hC := pointConst_pos hp
+  rw [mul_inv, inv_div]
+  have h2 : p / 2 * (pointConst p)⁻¹ ≤ p / 2 * normPow p (gammaFun α) := by
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    rwa [inv_le_iff_one_le_mul₀' hC]
+  refine h2.trans ?_
+  rw [hN, hsplit, show p / 2 * (2 * (α * ((∫ u in Ioo 0 1, F (α * u)) +
+    ∫ u in Ioi 1, F (α * u)))) = p * α * ((∫ u in Ioo 0 1, F (α * u)) +
+    ∫ u in Ioi 1, F (α * u)) by ring, hpα]
+  exact mul_le_mul_of_nonneg_left (add_le_add hA hB) (by positivity)
+
+/-- Dominated convergence: the integral on `(1, ∞)` as the singularity tends to `1`. -/
+private lemma tendsto_integral_farIntegrand {γ : ℝ} (hγ : 1 / 2 < γ) :
+    Tendsto (fun p ↦ ∫ x in Ioi 1, farIntegrand γ (1 - p / (p / 2 + γ)) x) (𝓝[>] 0)
+      (𝓝 (∫ x in Ioi 1, farIntegrand γ 1 x)) := by
+  have hγ0 : 0 < γ := by linarith
+  have hclim : Tendsto (fun p : ℝ ↦ 1 - p / (p / 2 + γ)) (𝓝[>] 0) (𝓝 1) := by
+    have h : ContinuousAt (fun p : ℝ ↦ 1 - p / (p / 2 + γ)) 0 := by
+      refine continuousAt_const.sub (continuousAt_id.div
+        ((continuousAt_id.div_const 2).add continuousAt_const) ?_)
+      simpa using hγ0.ne'
+    have h' := h.tendsto
+    rw [zero_div, sub_zero] at h'
+    exact h'.mono_left nhdsWithin_le_nhds
+  refine tendsto_integral_filter_of_dominated_convergence _
+    (.of_forall fun p ↦ (measurable_farIntegrand _ _).aestronglyMeasurable) ?_
+    (integrableOn_farMajorant hγ) ?_
+  · filter_upwards [self_mem_nhdsWithin] with p hp
+    refine ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_
+    obtain ⟨hc, hc1⟩ := one_sub_div_mem_Icc hγ0 hp
+    have h := farIntegrand_mem_Icc hγ0.le hc hc1 hx
+    rw [Real.norm_of_nonneg h.1]
+    exact h.2
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_
+    have h1 : x - 1 ≠ 0 := (sub_pos.2 (mem_Ioi.1 hx)).ne'
+    exact ((hclim.const_sub x).rpow_const (Or.inl h1)).mul_const _
+
 /-- **Theorem 7.6.** -/
 theorem inv_smallPConst_le {γ : ℝ} (hγ : 1 / 2 < γ) :
     smallPConst⁻¹ ≤ γ *
       ((∫ x in Ioo (0 : ℝ) 1, ((1 - x) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹) +
         ∫ x in Ioi (1 : ℝ), ((x - 1) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹) := by
-  have hγ0 : 0 < γ := by linarith
-  set h₁ : ℝ → ℝ := fun x ↦ ((1 - x) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹ with hh₁
-  set H : ℝ → ℝ → ℝ := fun c x ↦ (x - c) ^ (γ * (x - 1)) * (1 + x) ^ (-(γ * (1 + x))) with hH
-  set c : ℝ → ℝ := fun p ↦ 1 - p / (p / 2 + γ) with hc
-  have e₂ : ∫ x in Ioi (1 : ℝ), ((x - 1) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹ =
-      ∫ x in Ioi (1 : ℝ), H 1 x := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-    have h1 : 0 < x - 1 := sub_pos.2 hx
-    have h2 : (0 : ℝ) < 1 + x := by linarith [mem_Ioi.1 hx]
-    simp only [hH]
-    rw [mul_inv, ← Real.rpow_neg h1.le, ← Real.rpow_neg h2.le,
-      show -(γ * (1 - x)) = γ * (x - 1) by ring]
-  rw [e₂]
-  have hbound : ∀ p : ℝ, 0 < p → ∀ x ∈ Ioi (1 : ℝ),
-      0 ≤ H (c p) x ∧ H (c p) x ≤ (x + 1) ^ (-(2 * γ)) := fun p hp x hx ↦ by
-    replace hx : 1 < x := hx
-    have h0 : 0 ≤ p / (p / 2 + γ) := by positivity
-    have h2 : p / (p / 2 + γ) < 2 := by
-      rw [div_lt_iff₀ (by positivity)]
-      linarith
-    have h3 : 0 < x - c p := by
-      simp only [hc]
-      linarith
-    have h4 : x - c p ≤ 1 + x := by
-      simp only [hc]
-      linarith
-    have h5 : 0 < 1 + x := by linarith
-    refine ⟨mul_nonneg (Real.rpow_nonneg h3.le _) (Real.rpow_nonneg h5.le _), ?_⟩
-    have h6 : 0 ≤ γ * (x - 1) := mul_nonneg hγ0.le (by linarith)
-    refine (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow h3.le h4 h6)
-      (Real.rpow_nonneg h5.le _)).trans_eq ?_
-    rw [← Real.rpow_add h5, add_comm x 1]
-    congr 1
-    ring
-  have hdom : IntegrableOn (fun x : ℝ ↦ (x + 1) ^ (-(2 * γ))) (Ioi 1) :=
-    integrableOn_add_rpow_Ioi_of_lt (by linarith) (by norm_num)
-  have hHm : ∀ a : ℝ, Measurable (H a) := fun a ↦ by
-    simp only [hH]
-    fun_prop
-  have hHi : ∀ p : ℝ, 0 < p → IntegrableOn (H (c p)) (Ioi 1) := fun p hp ↦ by
-    refine hdom.mono' (hHm _).aestronglyMeasurable
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_)
-    rw [Real.norm_of_nonneg (hbound p hp x hx).1]
-    exact (hbound p hp x hx).2
-  have h₁i : IntegrableOn h₁ (Ioo 0 1) := by
-    have hcont : Continuous fun x : ℝ ↦ Real.exp (-(γ * ((1 - x) * Real.log (1 - x) +
-        (1 + x) * Real.log (1 + x)))) := by
-      have h := Real.continuous_mul_log
-      exact Real.continuous_exp.comp (continuous_const.mul
-        ((h.comp (continuous_const.sub continuous_id)).add
-          (h.comp (continuous_const.add continuous_id)))).neg
-    refine (hcont.integrableOn_Icc.mono_set Ioo_subset_Icc_self).congr_fun (fun x hx ↦ ?_)
-      measurableSet_Ioo
-    have h1 : 0 < 1 - x := sub_pos.2 hx.2
-    have h2 : 0 < 1 + x := by linarith [hx.1]
-    simp only [hh₁]
-    rw [Real.rpow_def_of_pos h1, Real.rpow_def_of_pos h2, ← Real.exp_add, ← Real.exp_neg]
-    congr 1
-    ring
-  have key : ∀ p : ℝ, 0 < p → (2 / p * pointConst p)⁻¹ ≤
-      (p / 2 + γ) * ((∫ x in Ioo (0 : ℝ) 1, h₁ x) + ∫ x in Ioi 1, H (c p) x) := fun p hp ↦ by
-    set α : ℝ := 1 / 2 + γ / p with hα
-    have hα0 : 0 < α := by positivity
-    have hpα : p * α = p / 2 + γ := by
-      rw [hα]
-      field_simp
-    have hcp : c p = 1 - 1 / α := by
-      simp only [hc]
-      rw [← hpα]
-      field_simp
-    set g := gammaFun α with hg
-    have hgPW : g ∈ PW p := by
-      refine gammaFun_mem_PW hp ?_
-      have : (2 * α - 1) * p = 2 * γ := by
-        rw [hα]
-        field_simp
-        ring
-      linarith
-    have hg0 : g 0 = 1 := by
-      have h : Complex.Gamma α ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by simpa using hα0)
-      simp only [hg, gammaFun, sub_zero, add_zero]
-      rw [sq, div_self (mul_ne_zero h h)]
-    have hgeven : ∀ z, g (-z) = g z := fun z ↦ by
-      simp only [hg, gammaFun, sub_neg_eq_add, ← sub_eq_add_neg, mul_comm]
-    set F : ℝ → ℝ := fun x ↦ ‖g x‖ ^ p with hF
-    have hFi : Integrable F := integrable_norm_rpow_of_mem_PW hp hgPW
-    have hN : normPow p g = 2 * (α * ∫ u in Ioi 0, F (α * u)) := by
-      have e : (fun x ↦ F |x|) = F := by
-        funext x
-        rcases abs_choice x with h | h
-        · rw [h]
-        · simp only [hF, h, Complex.ofReal_neg, hgeven]
-      have h := integral_comp_abs (f := F)
-      rw [e] at h
-      have h' := integral_comp_mul_left_Ioi F 0 hα0
-      rw [mul_zero, smul_eq_mul] at h'
-      rw [h', mul_inv_cancel_left₀ hα0.ne']
-      exact h
-    have hFα : Integrable fun u ↦ F (α * u) := hFi.comp_mul_left' hα0.ne'
-    have hsplit : ∫ u in Ioi 0, F (α * u) =
-        (∫ u in Ioo 0 1, F (α * u)) + ∫ u in Ioi 1, F (α * u) := by
-      rw [← Ioc_union_Ioi_eq_Ioi (zero_le_one' ℝ), setIntegral_union (Ioc_disjoint_Ioi le_rfl)
-        measurableSet_Ioi hFα.integrableOn hFα.integrableOn, integral_Ioc_eq_integral_Ioo]
-    have hA : ∫ u in Ioo 0 1, F (α * u) ≤ ∫ u in Ioo 0 1, h₁ u := by
-      exact setIntegral_mono_on hFα.integrableOn h₁i measurableSet_Ioo fun u hu ↦
-        norm_gammaFun_rpow_le_of_lt_one hp hγ0 hu
-    have hB : ∫ u in Ioi 1, F (α * u) ≤ ∫ u in Ioi 1, H (c p) u := by
-      refine setIntegral_mono_on hFα.integrableOn (hHi p hp) measurableSet_Ioi fun u hu ↦ ?_
-      simp only [hF, hg, hH, hcp]
-      exact norm_gammaFun_rpow_le_of_one_lt hp hγ0 hu
-    have h1 := norm_rpow_le_pointConst_mul hp hgPW
-    rw [hg0, norm_one, Real.one_rpow] at h1
-    have hC := pointConst_pos hp
-    rw [mul_inv, inv_div, ← hpα]
-    have h2 : p / 2 * (pointConst p)⁻¹ ≤ p / 2 * normPow p g := by
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      rwa [inv_le_iff_one_le_mul₀' hC]
-    refine h2.trans ?_
-    rw [hN, hsplit, show p / 2 * (2 * (α * ((∫ u in Ioo 0 1, F (α * u)) +
-      ∫ u in Ioi 1, F (α * u)))) = p * α * ((∫ u in Ioo 0 1, F (α * u)) +
-      ∫ u in Ioi 1, F (α * u)) by ring]
-    exact mul_le_mul_of_nonneg_left (add_le_add hA hB) (by positivity)
-  have hclim : Tendsto c (𝓝[>] 0) (𝓝 1) := by
-    have h : ContinuousAt c 0 := by
-      refine continuousAt_const.sub (continuousAt_id.div
-        ((continuousAt_id.div_const 2).add continuousAt_const) ?_)
-      simpa using hγ0.ne'
-    have h' := h.tendsto
-    rw [show c 0 = 1 by simp [hc]] at h'
-    exact h'.mono_left nhdsWithin_le_nhds
-  have hint : Tendsto (fun p ↦ ∫ x in Ioi 1, H (c p) x) (𝓝[>] 0) (𝓝 (∫ x in Ioi 1, H 1 x)) := by
-    refine tendsto_integral_filter_of_dominated_convergence _
-      (.of_forall fun p ↦ (hHm _).aestronglyMeasurable) ?_ hdom ?_
-    · filter_upwards [self_mem_nhdsWithin] with p hp
-      refine ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_
-      rw [Real.norm_of_nonneg (hbound p hp x hx).1]
-      exact (hbound p hp x hx).2
-    · refine ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_
-      have h1 : x - 1 ≠ 0 := (sub_pos.2 (mem_Ioi.1 hx)).ne'
-      exact ((hclim.const_sub x).rpow_const (Or.inl h1)).mul_const _
+  have e : ∫ x in Ioi (1 : ℝ), ((x - 1) ^ (γ * (1 - x)) * (1 + x) ^ (γ * (1 + x)))⁻¹ =
+      ∫ x in Ioi (1 : ℝ), farIntegrand γ 1 x :=
+    setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ inv_eq_farIntegrand hx
+  rw [e]
   have hfac : Tendsto (fun p : ℝ ↦ p / 2 + γ) (𝓝[>] 0) (𝓝 γ) := by
     have h : Tendsto (fun p : ℝ ↦ p / 2 + γ) (𝓝 0) (𝓝 (0 / 2 + γ)) :=
       (tendsto_id.div_const 2).add_const γ
     rw [zero_div, zero_add] at h
     exact h.mono_left nhdsWithin_le_nhds
   exact le_of_tendsto_of_tendsto (tendsto_two_div_mul_pointConst.inv₀ smallPConst_pos.ne')
-    (hfac.mul (hint.const_add _)) (eventually_mem_nhdsWithin.mono key)
+    (hfac.mul ((tendsto_integral_farIntegrand hγ).const_add _))
+    (eventually_mem_nhdsWithin.mono fun _ hp ↦ inv_two_div_mul_pointConst_le hγ hp)
 
 /-- **Theorem 1.3 (b)**, with fewer digits. The paper gives the interval `[1.1393830, 1.1481785]`,
 computed in floating point arithmetic. -/

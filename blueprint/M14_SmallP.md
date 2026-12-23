@@ -23,7 +23,10 @@ Results used from other modules: `finite_realZeros_inter_Icc` (M04), `integrable
   point `δ ≤ 1/(2Q)`. The split must be free: 7.3 splits at `1/(2p)` (not at `1/(2Q) = 1/p`, where `n ≤ 2ex` is too weak),
   7.5 at `1/(2Q)`. In 7.3 we bound `∫_0^{1/4} sinc² ≤ 1/4` and use `π > 3`.
 * **Corollary 7.4.** `‖f‖_p^p ≤ 2‖φ‖_{2p}^{2p}` by `ab ≤ (a² + b²)/2`, without Cauchy–Schwarz.
-* **Theorem 7.6.** Lemma 7.1 (a), (b) raised to the power `p` are two private lemmas.
+* **Theorem 7.6.** Lemma 7.1 (a), (b) raised to the power `p` are `norm_gammaFun_rpow_le_of_lt_one` and
+  `..._of_one_lt`. The two integrands are `nearIntegrand γ` and `farIntegrand γ c`, the latter with the singularity at `c`;
+  the inequality for fixed `p` is `inv_two_div_mul_pointConst_le`, and the limit `c = 1 - p/(p/2+γ) → 1` is
+  `tendsto_integral_farIntegrand` (dominated convergence).
 * **Theorem 1.3 (b)** is in `SmallPNumerics.lean` (about 5 s to elaborate). Upper bound as in the plan: the integral of
   `sinc^{9/4}` is `≤ 0.37631`. The bound of `log sinc` is obtained from its derivative and the Taylor bounds of `sin`, `cos`.
   Lower bound: four terms of each series (not five), the tail of the second one bounded by `(2/19) s^{10}` with a

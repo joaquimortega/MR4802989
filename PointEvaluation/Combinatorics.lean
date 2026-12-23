@@ -59,13 +59,16 @@ noncomputable def J (x : ℝ) : ℝ := D.P x (x + D.h)
 noncomputable def V (x : ℝ) : ℝ := ∫ y in Ioi x, D.F x y
 
 /-- The integral of `g` over `(a, X)`. -/
-noncomputable def T (X a : ℝ) : ℝ := ∫ y in Ioc a X, D.g y
+private noncomputable def T (X a : ℝ) : ℝ := ∫ y in Ioc a X, D.g y
 
+/-- The number `h = 2 / p` is positive. -/
 lemma h_pos : 0 < D.h := by linarith [D.half_le]
 
-lemma F_nonneg (ξ y : ℝ) : 0 ≤ D.F ξ y := by unfold F; positivity
+/-- The integrand `S(y - ξ) w(y)` is nonnegative. -/
+private lemma F_nonneg (ξ y : ℝ) : 0 ≤ D.F ξ y := by unfold F; positivity
 
-lemma F_add_int_mul (ξ y : ℝ) (k : ℤ) : D.F (ξ + D.h * k) y = D.F ξ y := by
+/-- `S(y - ξ) w(y)` is periodic in `ξ` with period `h`. -/
+private lemma F_add_int_mul (ξ y : ℝ) (k : ℤ) : D.F (ξ + D.h * k) y = D.F ξ y := by
   have h0 := D.h_pos.ne'
   have e : Real.pi * (y - (ξ + D.h * k)) / D.h
       = Real.pi * (y - ξ) / D.h - k * Real.pi := by field_simp; ring
@@ -74,10 +77,12 @@ lemma F_add_int_mul (ξ y : ℝ) (k : ℤ) : D.F (ξ + D.h * k) y = D.F ξ y := 
     mul_comm k, zpow_mul]
   norm_num
 
-lemma F_add_h (ξ y : ℝ) : D.F (ξ + D.h) y = D.F ξ y := by
+/-- The translation of `ξ` by one period `h`. -/
+private lemma F_add_h (ξ y : ℝ) : D.F (ξ + D.h) y = D.F ξ y := by
   simpa using D.F_add_int_mul ξ y 1
 
-lemma F_le (hx : 0 ≤ x) (hy : x ≤ y) : D.F x y ≤ 8 / (1 + y ^ 2) := by
+/-- The bound `S(y - x) w(y) ≤ 8 / (1 + y²)` for `0 ≤ x ≤ y`, which gives integrability. -/
+private lemma F_le (hx : 0 ≤ x) (hy : x ≤ y) : D.F x y ≤ 8 / (1 + y ^ 2) := by
   have h0 := D.h_pos
   have hπ := Real.pi_gt_three
   rcases (hx.trans hy).eq_or_lt with h | hy0
@@ -106,9 +111,11 @@ lemma F_le (hx : 0 ≤ x) (hy : x ≤ y) : D.F x y ≤ 8 / (1 + y ^ 2) := by
       rw [mul_pow]; gcongr; nlinarith
     nlinarith [sq_nonneg (Real.sin (Real.pi * (y - x) / D.h))]
 
-lemma measurable_F (ξ : ℝ) : Measurable (D.F ξ) := by unfold F; fun_prop
+/-- The integrand `S(y - ξ) w(y)` is measurable in `y`. -/
+private lemma measurable_F (ξ : ℝ) : Measurable (D.F ξ) := by unfold F; fun_prop
 
-lemma integrableOn_F (hx : 0 ≤ x) : IntegrableOn (D.F x) (Ioi x) := by
+/-- `S(y - x) w(y)` is integrable on `(x, ∞)`. -/
+private lemma integrableOn_F (hx : 0 ≤ x) : IntegrableOn (D.F x) (Ioi x) := by
   have hi : Integrable fun y : ℝ ↦ 8 / (1 + y ^ 2) := by
     simpa [div_eq_mul_inv] using integrable_inv_one_add_sq.const_mul 8
   refine Integrable.mono' hi.integrableOn (D.measurable_F x).aestronglyMeasurable ?_
@@ -116,28 +123,31 @@ lemma integrableOn_F (hx : 0 ≤ x) : IntegrableOn (D.F x) (Ioi x) := by
   rw [Real.norm_of_nonneg (D.F_nonneg _ _)]
   exact D.F_le hx (le_of_lt hy)
 
-lemma intervalIntegrable_F (hx : 0 ≤ x) (ha : x ≤ a) (hb : x ≤ b) :
+/-- `S(y - x) w(y)` is integrable on the intervals to the right of `x`. -/
+private lemma intervalIntegrable_F (hx : 0 ≤ x) (ha : x ≤ a) (hb : x ≤ b) :
     IntervalIntegrable (D.F x) volume a b := by
   rw [intervalIntegrable_iff]
   refine (D.integrableOn_F hx).mono_set fun y hy ↦ ?_
   exact lt_of_le_of_lt (le_min ha hb) hy.1
 
-/-- Monotonicity in the domain. -/
-lemma integral_F_mono (hx : 0 ≤ x) {c d : ℝ} (hc : x ≤ c) (hca : c ≤ a) (hab : a ≤ b)
+/-- Monotonicity in the domain: the integrand is nonnegative. -/
+private lemma integral_F_mono (hx : 0 ≤ x) {c d : ℝ} (hc : x ≤ c) (hca : c ≤ a) (hab : a ≤ b)
     (hbd : b ≤ d) : ∫ y in a..b, D.F x y ≤ ∫ y in c..d, D.F x y :=
   intervalIntegral.integral_mono_interval hca hab hbd
     (ae_of_all _ fun y ↦ D.F_nonneg x y)
     (D.intervalIntegrable_F hx hc (hc.trans (hca.trans (hab.trans hbd))))
 
-lemma integral_F_le_J (hx : 0 ≤ x) (ha : x ≤ a) (hab : a ≤ b) (hb : b ≤ x + D.h) :
+/-- The integral over a subinterval of `(x, x + h)` is at most `J x`. -/
+private lemma integral_F_le_J (hx : 0 ≤ x) (ha : x ≤ a) (hab : a ≤ b) (hb : b ≤ x + D.h) :
     ∫ y in a..b, D.F x y ≤ D.J x :=
   D.integral_F_mono hx le_rfl ha hab hb
 
-lemma P_le_J (hx : 0 ≤ x) (hab : x ≤ b) (hb : b ≤ x + D.h) : D.P x b ≤ D.J x :=
+/-- `P x b ≤ J x` for `b ∈ [x, x + h]`. -/
+private lemma P_le_J (hx : 0 ≤ x) (hab : x ≤ b) (hb : b ≤ x + D.h) : D.P x b ≤ D.J x :=
   D.integral_F_le_J hx le_rfl hab hb
 
 /-- Moving an interval to the left increases the integral. -/
-lemma P_shift_le (hx : 0 ≤ x) (hx' : x ≤ x') (hℓ : 0 ≤ ℓ) :
+private lemma P_shift_le (hx : 0 ≤ x) (hx' : x ≤ x') (hℓ : 0 ≤ ℓ) :
     D.P x' (x' + ℓ) ≤ D.P x (x + ℓ) := by
   have hx'0 : 0 ≤ x' := hx.trans hx'
   have e : ∀ c : ℝ, D.P c (c + ℓ) = ∫ u in (0 : ℝ)..ℓ, D.F c (u + c) := by
@@ -154,10 +164,8 @@ lemma P_shift_le (hx : 0 ≤ x) (hx' : x ≤ x') (hℓ : 0 ≤ ℓ) :
   simp only [F, add_sub_cancel_right]
   gcongr
 
-lemma J_anti (hx : 0 ≤ x) (hxy : x ≤ y) : D.J y ≤ D.J x :=
-  D.P_shift_le hx hxy D.h_pos.le
-
-lemma V_anti (hx : 0 ≤ x) (hxy : x ≤ y) : D.V y ≤ D.V x := by
+/-- `V` is decreasing on `[0, ∞)`. -/
+private lemma V_anti (hx : 0 ≤ x) (hxy : x ≤ y) : D.V y ≤ D.V x := by
   have e : ∀ c : ℝ, 0 ≤ c → Tendsto (fun ℓ ↦ D.P c (c + ℓ)) atTop (𝓝 (D.V c)) := fun c hc ↦
     intervalIntegral_tendsto_integral_Ioi c (D.integrableOn_F hc)
       (tendsto_atTop_add_const_left _ c tendsto_id)
@@ -165,23 +173,24 @@ lemma V_anti (hx : 0 ≤ x) (hxy : x ≤ y) : D.V y ≤ D.V x := by
   filter_upwards [eventually_ge_atTop 0] with ℓ hℓ
   exact D.P_shift_le hx hxy hℓ
 
-lemma V_eq (hx : 0 ≤ x) : D.V x = D.J x + D.V (x + D.h) := by
+/-- Splitting off the first interval: `V x = J x + V (x + h)`. -/
+private lemma V_eq (hx : 0 ≤ x) : D.V x = D.J x + D.V (x + D.h) := by
   have h0 := D.h_pos
   have hF : D.F (x + D.h) = D.F x := funext fun y ↦ D.F_add_h x y
   unfold V J P
   rw [hF, intervalIntegral.integral_interval_add_Ioi' (D.intervalIntegrable_F hx le_rfl
     (by linarith)) ((D.integrableOn_F hx).mono_set (Ioi_subset_Ioi (by linarith)))]
 
-lemma V_nonneg (x : ℝ) : 0 ≤ D.V x := integral_nonneg fun y ↦ D.F_nonneg x y
+/-- `V` is nonnegative. -/
+private lemma V_nonneg (x : ℝ) : 0 ≤ D.V x := integral_nonneg fun y ↦ D.F_nonneg x y
 
 /-- The gluing inequality (Lemma 6.6 of the paper): a piece at the beginning of an interval and a
 piece at the end of another one, of total length at most `h`. -/
-lemma glue (hx : 0 ≤ x) (hx' : x ≤ x') (hℓ : 0 ≤ ℓ) (ha : a ≤ η) (hη : x + D.h ≤ η)
+private lemma glue (hx : 0 ≤ x) (hx' : x ≤ x') (hℓ : 0 ≤ ℓ) (ha : a ≤ η) (hη : x + D.h ≤ η)
     (hlen : ℓ + (η - a) ≤ D.h) :
     D.P x' (x' + ℓ) + ∫ y in a..η, D.F (η - D.h) y ≤ D.J x := by
   have h0 := D.h_pos
   set d := η - (x + D.h)
-  have : 0 ≤ d := by linarith
   have had : x + ℓ ≤ a - d := by linarith
   have had' : a - d ≤ x + D.h := by linarith
   have hsecond : ∫ y in a..η, D.F (η - D.h) y ≤ ∫ y in (a - d)..(x + D.h), D.F x y := by
@@ -220,11 +229,14 @@ lemma glue (hx : 0 ≤ x) (hx' : x ≤ x') (hℓ : 0 ≤ ℓ) (ha : a ≤ η) (h
 
 /-! ### The function `g` on the levels -/
 
-lemma g_intervalIntegrable (ha : 0 ≤ a) (hab : a ≤ b) : IntervalIntegrable D.g volume a b := by
+/-- The function `g` is integrable on the intervals of `[0, ∞)`. -/
+private lemma g_intervalIntegrable (ha : 0 ≤ a) (hab : a ≤ b) :
+    IntervalIntegrable D.g volume a b := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab]
   exact D.g_integrable.mono_set fun y hy ↦ lt_of_le_of_lt ha hy.1
 
-lemma sin_level (n : ℕ) (k : ℤ) (hξ : ξ = n + 2 * D.h * k) (y : ℝ) :
+/-- On the level `n` the phase can be taken at any point of `n + 2 h ℤ`. -/
+private lemma sin_level (n : ℕ) (k : ℤ) (hξ : ξ = n + 2 * D.h * k) (y : ℝ) :
     Real.sin (Real.pi * (y - n) / D.h) = Real.sin (Real.pi * (y - ξ) / D.h) := by
   have h0 := D.h_pos.ne'
   have e : Real.pi * (y - n) / D.h = Real.pi * (y - ξ) / D.h + k * (2 * Real.pi) := by
@@ -232,7 +244,8 @@ lemma sin_level (n : ℕ) (k : ℤ) (hξ : ξ = n + 2 * D.h * k) (y : ℝ) :
   rw [e, Real.sin_add_int_mul_two_pi]
 
 /-- The integral of `g` over a part of an interval of level `n`. -/
-lemma integral_g_on {n : ℕ} {k : ℤ} (hξ : ξ = n + 2 * D.h * k) (hξ0 : 0 ≤ ξ) (ha : D.τ n ≤ a)
+private lemma integral_g_on {n : ℕ} {k : ℤ} (hξ : ξ = n + 2 * D.h * k) (hξ0 : 0 ≤ ξ)
+    (ha : D.τ n ≤ a)
     (hab : a ≤ b) (hb : b ≤ D.τ (n + 1)) (hξa : ξ ≤ a) (hbξ : b ≤ ξ + D.h) :
     ∫ y in a..b, D.g y = ∫ y in a..b, D.F ξ y := by
   have h0 := D.h_pos
@@ -250,7 +263,8 @@ lemma integral_g_on {n : ℕ} {k : ℤ} (hξ : ξ = n + 2 * D.h * k) (hξ0 : 0 �
   rfl
 
 /-- `g` vanishes in the gaps of level `n`. -/
-lemma integral_g_off {n : ℕ} {k : ℤ} (hξ : ξ = n + 2 * D.h * k) (ha0 : 0 ≤ a) (ha : D.τ n ≤ a)
+private lemma integral_g_off {n : ℕ} {k : ℤ} (hξ : ξ = n + 2 * D.h * k) (ha0 : 0 ≤ a)
+    (ha : D.τ n ≤ a)
     (hab : a ≤ b) (hb : b ≤ D.τ (n + 1)) (hξa : ξ + D.h ≤ a) (hbξ : b ≤ ξ + 2 * D.h) :
     ∫ y in a..b, D.g y = 0 := by
   have h0 := D.h_pos
@@ -271,11 +285,11 @@ lemma integral_g_off {n : ℕ} {k : ℤ} (hξ : ξ = n + 2 * D.h * k) (ha0 : 0 �
   rw [max_eq_right (div_nonpos_of_nonpos_of_nonneg hs (mul_nonneg Real.pi_pos.le hy0.le))]
   norm_num
 
-lemma T_nonneg (X a : ℝ) : 0 ≤ D.T X a := integral_nonneg fun y ↦ D.g_nonneg y
+/-- `T X a` vanishes for `a ≥ X`. -/
+private lemma T_of_le (ha : X ≤ a) : D.T X a = 0 := by simp [T, Ioc_eq_empty_of_le ha]
 
-lemma T_of_le (ha : X ≤ a) : D.T X a = 0 := by simp [T, Ioc_eq_empty_of_le ha]
-
-lemma T_split (ha : 0 ≤ a) (hab : a ≤ b) : D.T X a ≤ (∫ y in a..b, D.g y) + D.T X b := by
+/-- Subadditivity of `T`: `T X a` is at most the integral of `g` over `(a, b)` plus `T X b`. -/
+private lemma T_split (ha : 0 ≤ a) (hab : a ≤ b) : D.T X a ≤ (∫ y in a..b, D.g y) + D.T X b := by
   have hb : 0 ≤ b := ha.trans hab
   have i1 : IntegrableOn D.g (Ioc a b) :=
     D.g_integrable.mono_set fun y hy ↦ lt_of_le_of_lt ha hy.1
@@ -292,14 +306,14 @@ lemma T_split (ha : 0 ≤ a) (hab : a ≤ b) : D.T X a ≤ (∫ y in a..b, D.g y
 /-! ### The two claims -/
 
 /-- The claim (R'), at the point `z`. -/
-def R (X z : ℝ) : Prop :=
+private def R (X z : ℝ) : Prop :=
   ∀ (m : ℕ) (k : ℤ), z = m + 2 * D.h * k → D.τ m ≤ z + D.h → z + D.h ≤ D.τ (m + 1) →
     D.T X (z + D.h) ≤ D.V (z + 1) ∨
       (D.h < 2 / 3 ∧ D.τ (m + 1) < z + 1 ∧ z + 1 ≤ D.τ (m + 2) ∧ D.τ (m + 2) < z + 2 - D.h ∧
         D.T X (z + D.h) ≤ D.V (z + 2 - 2 * D.h))
 
 /-- The claim (Z'), at the point `x`. -/
-def Z (X x : ℝ) : Prop :=
+private def Z (X x : ℝ) : Prop :=
   ∀ (n : ℕ) (k : ℤ), x = n + 2 * D.h * k → x ≤ D.τ (n + 1) → D.τ (n + 1) < x + D.h →
     D.P x (D.τ (n + 1)) + D.T X (max (D.τ (n + 1)) (x + 1 - D.h)) ≤ D.J x + D.V (x + 1) ∨
       ((D.τ (n + 2) < x + 1 ∨
@@ -307,16 +321,19 @@ def Z (X x : ℝ) : Prop :=
         D.P x (D.τ (n + 1)) + D.T X (max (D.τ (n + 1)) (x + 1 - D.h)) ≤ D.V x)
 
 /-- The induction step is at least `c`. -/
-noncomputable def c : ℝ := min (1 / 2) (2 - 2 * D.h)
+private noncomputable def c : ℝ := min (1 / 2) (2 - 2 * D.h)
 
-lemma c_pos : 0 < D.c := lt_min (by norm_num) (by linarith [D.lt_one])
+/-- The induction step `c` is positive. -/
+private lemma c_pos : 0 < D.c := lt_min (by norm_num) (by linarith [D.lt_one])
 
-lemma c_le_half : D.c ≤ 1 / 2 := min_le_left _ _
+/-- `c ≤ 1 / 2`. -/
+private lemma c_le_half : D.c ≤ 1 / 2 := min_le_left _ _
 
-lemma c_le : D.c ≤ 2 - 2 * D.h := min_le_right _ _
+/-- `c ≤ 2 - 2 h`. -/
+private lemma c_le : D.c ≤ 2 - 2 * D.h := min_le_right _ _
 
-/-- (R). -/
-lemma R.weak (H : D.R X z) (hz0 : 0 ≤ z) {m : ℕ} {k : ℤ} (hz : z = m + 2 * D.h * k)
+/-- The claim (R) `T (z + h) ≤ V (z + h)`, weaker than (R'). -/
+private lemma R.weak (H : D.R X z) (hz0 : 0 ≤ z) {m : ℕ} {k : ℤ} (hz : z = m + 2 * D.h * k)
     (h1 : D.τ m ≤ z + D.h) (h2 : z + D.h ≤ D.τ (m + 1)) : D.T X (z + D.h) ≤ D.V (z + D.h) := by
   have h0 := D.h_pos
   have hl := D.lt_one
@@ -324,11 +341,10 @@ lemma R.weak (H : D.R X z) (hz0 : 0 ≤ z) {m : ℕ} {k : ℤ} (hz : z = m + 2 *
   · exact h.trans (D.V_anti (by linarith) (by linarith))
   · exact h.trans (D.V_anti (by linarith) (by linarith))
 
-/-- (Z). -/
-lemma Z.weak (H : D.Z X x) (hx0 : 0 ≤ x) {n : ℕ} {k : ℤ} (hx : x = n + 2 * D.h * k)
+/-- The claim (Z), weaker than (Z'): the right-hand side is `V x`. -/
+private lemma Z.weak (H : D.Z X x) (hx0 : 0 ≤ x) {n : ℕ} {k : ℤ} (hx : x = n + 2 * D.h * k)
     (h1 : x ≤ D.τ (n + 1)) (h2 : D.τ (n + 1) < x + D.h) :
     D.P x (D.τ (n + 1)) + D.T X (max (D.τ (n + 1)) (x + 1 - D.h)) ≤ D.V x := by
-  have := D.h_pos
   have hl := D.lt_one
   rcases H n k hx h1 h2 with h | ⟨_, h⟩
   · have := D.V_anti (x := x + D.h) (y := x + 1) (by linarith) (by linarith)
@@ -337,7 +353,7 @@ lemma Z.weak (H : D.Z X x) (hx0 : 0 ≤ x) {n : ℕ} {k : ℤ} (hx : x = n + 2 *
   · exact h
 
 /-- `T y ≤ V y` if a whole interval of level `m` starts at `y` (Remark (A)). -/
-lemma T_le_V_of_start (H : D.R X y) (hy0 : 0 ≤ y) {m : ℕ} {k : ℤ} (hy : y = m + 2 * D.h * k)
+private lemma T_le_V_of_start (H : D.R X y) (hy0 : 0 ≤ y) {m : ℕ} {k : ℤ} (hy : y = m + 2 * D.h * k)
     (h1 : D.τ m ≤ y) (h2 : y + D.h ≤ D.τ (m + 1)) : D.T X y ≤ D.V y := by
   have h0 := D.h_pos
   have hs := D.T_split (X := X) (a := y) (b := y + D.h) hy0 (by linarith)
@@ -352,7 +368,7 @@ lemma T_le_V_of_start (H : D.R X y) (hy0 : 0 ≤ y) {m : ℕ} {k : ℤ} (hy : y 
 variable {m n : ℕ} {k : ℤ}
 
 /-- Case 1 of the proof of (R): `t_{m+1} ≥ z + 2 h`. -/
-lemma R_case1 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
+private lemma R_case1 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
     (hz : z = m + 2 * D.h * k) (h1 : D.τ m ≤ z + D.h) (hs : z + 2 * D.h ≤ D.τ (m + 1)) :
     D.T X (z + D.h) ≤ D.V (z + 1) := by
   have h0 := D.h_pos
@@ -391,11 +407,9 @@ lemma R_case1 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z
   linarith
 
 /-- Case 2 of the proof of (R): `z + 1 ≤ t_{m+1} < z + 2 h`. -/
-lemma R_case2 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
+private lemma R_case2 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
     (hz : z = m + 2 * D.h * k) (h1 : D.τ m ≤ z + D.h) (hs1 : z + 1 ≤ D.τ (m + 1))
     (hs2 : D.τ (m + 1) < z + 2 * D.h) : D.T X (z + D.h) ≤ D.V (z + 1) := by
-  have := D.h_pos
-  have := D.half_le
   have hl := D.lt_one
   have hc := D.c_le_half
   set s := D.τ (m + 1)
@@ -426,7 +440,7 @@ lemma R_case2 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z
   linarith
 
 /-- Case 3 of the proof of (R): `z + h ≤ t_{m+1} < z + 1`. -/
-lemma R_case3 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
+private lemma R_case3 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
     (hz : z = m + 2 * D.h * k) (h1 : D.τ m ≤ z + D.h) (hs1 : z + D.h ≤ D.τ (m + 1))
     (hs2 : D.τ (m + 1) < z + 1) :
     D.T X (z + D.h) ≤ D.V (z + 1) ∨
@@ -436,7 +450,6 @@ lemma R_case3 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z
   have hh := D.half_le
   have hl := D.lt_one
   have hc := D.c_le_half
-  have := D.c_le
   set s := D.τ (m + 1)
   have hgap : 2 / 3 ≤ D.τ (m + 2) - s := D.gap (m + 1) (by omega)
   have hoff : ∫ u in (z + D.h)..s, D.g u = 0 :=
@@ -484,7 +497,8 @@ lemma R_case3 (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z
   rw [show z + 2 - 2 * D.h + D.h = z + 2 - D.h by ring] at hR hV
   linarith
 
-lemma R_step (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z) : D.R X z := by
+/-- The claim (R') at `z`, given both claims at all points `≥ z + c`. -/
+private lemma R_step (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z) : D.R X z := by
   intro m k hz h1 h2
   rcases le_or_gt (z + 2 * D.h) (D.τ (m + 1)) with h3 | h3
   · exact Or.inl (D.R_case1 IH hz0 hz h1 h3)
@@ -495,7 +509,7 @@ lemma R_step (IH : ∀ y, z + D.c ≤ y → D.R X y ∧ D.Z X y) (hz0 : 0 ≤ z)
 /-! ### Step of (Z') -/
 
 /-- Cases a and b of the proof of (Z): `t_{n+2} ≥ x + 1`. -/
-lemma Z_caseAB (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
+private lemma Z_caseAB (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
     (hx : x = n + 2 * D.h * k) (h1 : x ≤ D.τ (n + 1)) (h2 : D.τ (n + 1) < x + D.h)
     (h3 : x + 1 ≤ D.τ (n + 2)) :
     D.P x (D.τ (n + 1)) + D.T X (max (D.τ (n + 1)) (x + 1 - D.h)) ≤ D.J x + D.V (x + 1) ∨
@@ -505,7 +519,6 @@ lemma Z_caseAB (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ 
   have hh := D.half_le
   have hl := D.lt_one
   have hc := D.c_le_half
-  have := D.c_le
   set b := D.τ (n + 1)
   have hgap : 2 / 3 ≤ D.τ (n + 2) - b := D.gap (n + 1) (by omega)
   set a0 := max b (x + 1 - D.h)
@@ -562,7 +575,7 @@ lemma Z_caseAB (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ 
   linarith
 
 /-- Case c of the proof of (Z), first half: `x + 2 - 2 h ≤ t_{n+2} < x + 1`. -/
-lemma Z_caseC1 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
+private lemma Z_caseC1 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
     (hx : x = n + 2 * D.h * k) (h1 : x ≤ D.τ (n + 1)) (h2 : D.τ (n + 1) < x + D.h)
     (h3 : D.τ (n + 2) < x + 1) (h4 : x + 2 - 2 * D.h ≤ D.τ (n + 2)) :
     D.P x (D.τ (n + 1)) + D.T X (max (D.τ (n + 1)) (x + 1 - D.h)) ≤ D.V x := by
@@ -613,20 +626,18 @@ lemma Z_caseC1 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ 
   linarith
 
 /-- Case c of the proof of (Z), second half: `t_{n+2} < x + 2 - 2 h` (and `t_{n+2} < x + 1`). -/
-lemma Z_caseC2 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
+private lemma Z_caseC2 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
     (hx : x = n + 2 * D.h * k) (h1 : x ≤ D.τ (n + 1)) (h2 : D.τ (n + 1) < x + D.h)
     (h3 : D.τ (n + 2) < x + 1) (h4 : D.τ (n + 2) < x + 2 - 2 * D.h) :
     D.P x (D.τ (n + 1)) + D.T X (max (D.τ (n + 1)) (x + 1 - D.h)) ≤ D.V x := by
   have h0 := D.h_pos
   have hh := D.half_le
   have hl := D.lt_one
-  have := D.c_le
   have := D.c_le_half
   set b := D.τ (n + 1)
   set b' := D.τ (n + 2)
   have hgap : 2 / 3 ≤ b' - b := D.gap (n + 1) (by omega)
   have hgap' : 2 / 3 ≤ D.τ (n + 3) - b' := D.gap (n + 2) (by omega)
-  have : D.h < 2 / 3 := by linarith
   set a0 := max b (x + 1 - D.h)
   have ha0 : b ≤ a0 := le_max_left _ _
   have ha0' : x + 1 - D.h ≤ a0 := le_max_right _ _
@@ -663,7 +674,6 @@ lemma Z_caseC2 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ 
     · rw [max_eq_left h6] at hZ
       linarith
     have hgap'' : 2 / 3 ≤ D.τ (n + 4) - b'' := D.gap (n + 3) (by omega)
-    have h59 : D.h < 5 / 9 := by linarith
     have hw : y + 1 - 2 * D.h = ((n + 3 : ℕ) : ℝ) + 2 * D.h * ((k - 2 : ℤ) : ℝ) := by
       rw [hydef, hx]; push_cast; ring
     have harr : ∫ u in b''..(y + 1 - D.h), D.g u
@@ -685,7 +695,8 @@ lemma Z_caseC2 (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ 
     linarith
   linarith
 
-lemma Z_step (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x) : D.Z X x := by
+/-- The claim (Z') at `x`, given both claims at all points `≥ x + c`. -/
+private lemma Z_step (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x) : D.Z X x := by
   intro n k hx h1 h2
   rcases le_or_gt (x + 1) (D.τ (n + 2)) with h3 | h3
   · rcases D.Z_caseAB IH hx0 hx h1 h2 h3 with h | ⟨h, h'⟩
@@ -698,7 +709,8 @@ lemma Z_step (IH : ∀ y, x + D.c ≤ y → D.R X y ∧ D.Z X y) (hx0 : 0 ≤ x)
 
 /-! ### The induction and the end of the proof -/
 
-lemma R_and_Z_of_le (hx : X ≤ x) (hx0 : 0 ≤ x) : D.R X x ∧ D.Z X x := by
+/-- Both claims hold trivially at the points `x ≥ X`. -/
+private lemma R_and_Z_of_le (hx : X ≤ x) (hx0 : 0 ≤ x) : D.R X x ∧ D.Z X x := by
   have h0 := D.h_pos
   have hl := D.lt_one
   refine ⟨fun m k _ _ _ ↦ Or.inl ?_, fun n k _ h1 h2 ↦ Or.inl ?_⟩
@@ -709,7 +721,8 @@ lemma R_and_Z_of_le (hx : X ≤ x) (hx0 : 0 ≤ x) : D.R X x ∧ D.Z X x := by
     have := D.V_nonneg (x + 1)
     linarith
 
-lemma R_and_Z (hx0 : 0 ≤ x) : D.R X x ∧ D.Z X x := by
+/-- The claims (R') and (Z') hold at every `x ≥ 0`, by induction from the right. -/
+private lemma R_and_Z (hx0 : 0 ≤ x) : D.R X x ∧ D.Z X x := by
   have hc := D.c_pos
   have main : ∀ N : ℕ, ∀ x : ℝ, 0 ≤ x → X ≤ x + N * D.c → D.R X x ∧ D.Z X x := by
     intro N
@@ -728,7 +741,8 @@ lemma R_and_Z (hx0 : 0 ≤ x) : D.R X x ∧ D.Z X x := by
   rw [div_le_iff₀ hc] at hN
   exact main N x hx0 (by linarith)
 
-lemma two_le_τ : 13 / 10 ≤ D.τ 2 ∧ 1 / 2 < D.τ 1 := by
+/-- The bounds `τ 2 ≥ 13 / 10` and `τ 1 > 1 / 2`, from `τ 1 ≥ 2 / π` and the gap. -/
+private lemma two_le_τ : 13 / 10 ≤ D.τ 2 ∧ 1 / 2 < D.τ 1 := by
   have h1 := D.le_τ_one
   have h2 : 0.636 < 2 / Real.pi := by
     rw [lt_div_iff₀ Real.pi_pos]
@@ -738,7 +752,7 @@ lemma two_le_τ : 13 / 10 ≤ D.τ 2 ∧ 1 / 2 < D.τ 1 := by
   constructor <;> linarith
 
 /-- The inequality `sin² (π (y - 2) / h) ≤ sin² (π (y - 1) / h)` of the special case. -/
-lemma F_two_le_F_one (h1 : 5 / 4 ≤ y) (h2 : y ≤ 2 - D.h) :
+private lemma F_two_le_F_one (h1 : 5 / 4 ≤ y) (h2 : y ≤ 2 - D.h) :
     D.F (2 - 2 * D.h) y ≤ D.F 1 y := by
   have h0 := D.h_pos
   have hh := D.half_le
@@ -773,11 +787,10 @@ lemma F_two_le_F_one (h1 : 5 / 4 ≤ y) (h2 : y ≤ 2 - D.h) :
   gcongr
 
 /-- The exceptional case at the end of the proof: `h < 2 / 3`, `t_1 < 1 ≤ t_2 < 2 - h`. -/
-lemma T_zero_le_special (h23 : D.h < 2 / 3) (h1 : D.τ 1 < 1) (h2 : 1 ≤ D.τ 2)
+private lemma T_zero_le_special (h23 : D.h < 2 / 3) (h1 : D.τ 1 < 1) (h2 : 1 ≤ D.τ 2)
     (h3 : D.τ 2 < 2 - D.h) : D.T X 0 ≤ D.J 0 + D.V 1 := by
   have h0 := D.h_pos
   have hh := D.half_le
-  have := D.lt_one
   obtain ⟨h13, h12⟩ := D.two_le_τ
   have hg2 : 2 / 3 ≤ D.τ 3 - D.τ 2 := D.gap 2 (by omega)
   have hg3 : 2 / 3 ≤ D.τ 4 - D.τ 3 := D.gap 3 (by omega)
@@ -838,9 +851,9 @@ lemma T_zero_le_special (h23 : D.h < 2 / 3) (h1 : D.τ 1 < 1) (h2 : 1 ≤ D.τ 2
   have hV := D.V_eq (x := 1) zero_le_one
   linarith
 
-lemma T_zero_le : D.T X 0 ≤ D.J 0 + D.V 1 := by
+/-- `T X 0 ≤ J 0 + V 1`: the combinatorial inequality, truncated at `X`. -/
+private lemma T_zero_le : D.T X 0 ≤ D.J 0 + D.V 1 := by
   have h0 := D.h_pos
-  have := D.half_le
   have hl := D.lt_one
   obtain ⟨h13, h12⟩ := D.two_le_τ
   have z0 : (0 : ℝ) = ((0 : ℕ) : ℝ) + 2 * D.h * ((0 : ℤ) : ℝ) := by simp

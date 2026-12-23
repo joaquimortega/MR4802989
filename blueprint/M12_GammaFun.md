@@ -17,5 +17,8 @@ Paper: Section 7.1. Depends on: M01. Not formalized: the first equality in (7.1)
 * `ν ≥ 0` comes directly from `2t/(t+2) ≤ log(1+t)`, and `ν' ≤ 0` from `log y ≤ sinh(log y)`,
   so no limits of `ν`, `ν'` are used.
 * `μ(x+N) → 0` follows from `Real.BohrMollerup.tendsto_log_gamma` and Stirling for `N!`.
+* `gammaFun` is exposed. Besides the statements above, `GammaFun.lean` has the public lemmas `gammaFun_neg` (evenness),
+  `gammaFun_zero` (`g_α 0 = 1`), `differentiable_gammaFun` and `norm_gammaFun_le_rpow_mul_abs_sin`, that is,
+  `|g_α(x)| ≤ α^(2α-1) (α+x)^(1-2α) |sin π(α-x)|` for `x ≥ α ≥ 1/2`; Theorem 1.2 and the membership in `PW^p` use the latter.
 * In (c) and in the bound `cosh π|z|` the infinite products are compared through their partial
   products (`ℝ` is not an ordered monoid for multiplication).

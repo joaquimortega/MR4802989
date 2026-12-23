@@ -28,6 +28,7 @@ namespace PointEval
 
 /-! ### Taylor bounds -/
 
+/-- A function with `f 0 = 0` and nonnegative derivative on `[0, ∞)` is nonnegative there. -/
 private lemma nonneg_of_hasDerivAt_nonneg {f f' : ℝ → ℝ} (hf : ∀ x, HasDerivAt f (f' x) x)
     (h0 : f 0 = 0) (h : ∀ x, 0 ≤ x → 0 ≤ f' x) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ f x := by
   have hm : MonotoneOn f (Ici 0) :=
@@ -40,6 +41,7 @@ private lemma nonneg_of_hasDerivAt_nonneg {f f' : ℝ → ℝ} (hf : ∀ x, HasD
 private noncomputable def expNegT (n : ℕ) (y : ℝ) : ℝ :=
   ∑ k ∈ Finset.range n, (-1) ^ k * (y ^ k / k !)
 
+/-- The derivative of `y ^ (k + 1) / (k + 1)!`. -/
 private lemma hasDerivAt_pow_div_factorial (k : ℕ) (x : ℝ) :
     HasDerivAt (fun y : ℝ ↦ y ^ (k + 1) / (k + 1) !) (x ^ k / k !) x := by
   refine ((hasDerivAt_pow (k + 1) x).div_const _).congr_deriv ?_
@@ -47,6 +49,7 @@ private lemma hasDerivAt_pow_div_factorial (k : ℕ) (x : ℝ) :
   push_cast
   field_simp
 
+/-- The derivative of the Taylor polynomial of `exp (-y)`. -/
 private lemma hasDerivAt_expNegT (n : ℕ) (x : ℝ) :
     HasDerivAt (expNegT (n + 1)) (-expNegT n x) x := by
   have e : expNegT (n + 1) = fun y : ℝ ↦
@@ -58,6 +61,7 @@ private lemma hasDerivAt_expNegT (n : ℕ) (x : ℝ) :
     (hasDerivAt_pow_div_factorial k x).const_mul _).add_const 1).congr_deriv ?_
   simp [expNegT, pow_succ, Finset.sum_neg_distrib]
 
+/-- The Taylor polynomials of `exp (-x)` lie alternately below and above it for `x ≥ 0`. -/
 private lemma expNeg_taylor (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     0 ≤ (-1) ^ n * (Real.exp (-x) - expNegT n x) := by
   induction n generalizing x with
@@ -72,16 +76,19 @@ private lemma expNeg_taylor (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
       ring
     · simp [expNegT, Finset.sum_range_succ']
 
-/-- The Taylor polynomials of the cosine and of the sine. -/
+/-- The Taylor polynomial of the cosine with `n` terms. -/
 private noncomputable def cosT (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range n, (-1) ^ k * (x ^ (2 * k) / (2 * k) !)
 
+/-- The Taylor polynomial of the sine with `n` terms. -/
 private noncomputable def sinT (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range n, (-1) ^ k * (x ^ (2 * k + 1) / (2 * k + 1) !)
 
+/-- The derivative of the Taylor polynomial of the sine. -/
 private lemma hasDerivAt_sinT (n : ℕ) (x : ℝ) : HasDerivAt (sinT n) (cosT n x) x :=
   HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_pow_div_factorial (2 * k) x).const_mul _
 
+/-- The derivative of the Taylor polynomial of the cosine. -/
 private lemma hasDerivAt_cosT (n : ℕ) (x : ℝ) : HasDerivAt (cosT (n + 1)) (-sinT n x) x := by
   have e : cosT (n + 1) = fun y : ℝ ↦
       (∑ k ∈ Finset.range n, (-1) ^ (k + 1) * (y ^ (2 * k + 1 + 1) / (2 * k + 1 + 1) !)) + 1 := by
@@ -92,6 +99,7 @@ private lemma hasDerivAt_cosT (n : ℕ) (x : ℝ) : HasDerivAt (cosT (n + 1)) (-
     (hasDerivAt_pow_div_factorial (2 * k + 1) x).const_mul _).add_const 1).congr_deriv ?_
   simp [sinT, pow_succ, Finset.sum_neg_distrib]
 
+/-- The Taylor polynomials of `cos` and `sin` bound them alternately on `[0, ∞)`. -/
 private lemma cos_sin_taylor (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     0 ≤ (-1) ^ (n + 1) * (Real.cos x - cosT (n + 1) x) ∧
       0 ≤ (-1) ^ (n + 1) * (Real.sin x - sinT (n + 1) x) := by
@@ -121,7 +129,8 @@ private lemma cos_sin_taylor (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
 
 /-! ### The upper bound for `sinc` -/
 
-private lemma log_sinc_deriv_aux {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1.5708) :
+/-- The sign of the derivative of `log (sinc t) + t² / 6 + t ^ 4 / 180 + t ^ 6 / 2835`. -/
+private lemma mul_cos_sub_sin_mul_nonpos {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1.5708) :
     t * Real.cos t - Real.sin t * (1 - t ^ 2 / 3 - t ^ 4 / 45 - 2 * t ^ 6 / 945) ≤ 0 := by
   have hA : 0 ≤ 1 - t ^ 2 / 3 - t ^ 4 / 45 - 2 * t ^ 6 / 945 := by
     have h2 : t ^ 2 ≤ 1.5708 ^ 2 := by gcongr
@@ -150,15 +159,13 @@ private lemma log_sinc_deriv_aux {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1.5708) :
   have := mul_nonneg (pow_nonneg h0 9) hpos
   nlinarith [mul_le_mul_of_nonneg_left hc h0, mul_le_mul_of_nonneg_right hs hA]
 
+/-- `sinc t ≤ exp (-(t² / 6 + t ^ 4 / 180 + t ^ 6 / 2835))` on `[0, π / 2]`. -/
 private lemma sinc_le_exp {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ Real.pi / 2) :
     0 < Real.sinc t ∧
       Real.sinc t ≤ Real.exp (-(t ^ 2 / 6 + t ^ 4 / 180 + t ^ 6 / 2835)) := by
   have hpi := Real.pi_lt_d6
-  have hpos : ∀ u ∈ Icc (0 : ℝ) (Real.pi / 2), 0 < Real.sinc u := fun u hu ↦ by
-    rcases hu.1.eq_or_lt with rfl | hu0
-    · simp
-    rw [Real.sinc_of_ne_zero hu0.ne']
-    exact div_pos (Real.sin_pos_of_pos_of_lt_pi hu0 (by linarith [hu.2, Real.pi_pos])) hu0
+  have hpos : ∀ u ∈ Icc (0 : ℝ) (Real.pi / 2), 0 < Real.sinc u := fun u hu ↦
+    Real.sinc_pos (by rw [abs_of_nonneg hu.1]; linarith [hu.2, Real.pi_pos])
   refine ⟨hpos t ⟨h0, h1⟩, ?_⟩
   set F : ℝ → ℝ := fun u ↦ Real.log (Real.sinc u) + (u ^ 2 / 6 + u ^ 4 / 180 + u ^ 6 / 2835)
     with hF
@@ -187,7 +194,7 @@ private lemma sinc_le_exp {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ Real.pi / 2) :
       refine ((h.fun_add hP).congr_deriv ?_).hasDerivWithinAt
       push_cast
       ring
-    · have h := log_sinc_deriv_aux hu0.le (by
+    · have h := mul_cos_sub_sin_mul_nonpos hu0.le (by
         have := hu.2
         norm_num
         linarith)
@@ -218,11 +225,13 @@ private noncomputable def hornerInt (b : ℝ) : ℕ → List ℝ → ℝ
   | _, [] => 0
   | k, a :: l => a * b ^ (2 * k + 1) / (2 * k + 1) + hornerInt b (k + 1) l
 
+/-- Polynomials are continuous. -/
 private lemma continuous_hornerEval (l : List ℝ) : Continuous (hornerEval l) := by
   induction l with
   | nil => exact continuous_const
   | cons a l ih => exact continuous_const.add (continuous_id.mul ih)
 
+/-- The integral of an even monomial times an even polynomial. -/
 private lemma integral_pow_mul_hornerEval (b : ℝ) (l : List ℝ) (k : ℕ) :
     ∫ x in (0 : ℝ)..b, x ^ (2 * k) * hornerEval l (x ^ 2) = hornerInt b k l := by
   induction l generalizing k with
@@ -240,6 +249,7 @@ private lemma integral_pow_mul_hornerEval (b : ℝ) (l : List ℝ) (k : ℕ) :
     push_cast
     ring
 
+/-- The integral of an even polynomial over `[0, b]`. -/
 private lemma integral_hornerEval (b : ℝ) (l : List ℝ) :
     ∫ x in (0 : ℝ)..b, hornerEval l (x ^ 2) = hornerInt b 0 l := by
   rw [← integral_pow_mul_hornerEval]
@@ -247,6 +257,7 @@ private lemma integral_hornerEval (b : ℝ) (l : List ℝ) :
 
 /-! ### The upper bound -/
 
+/-- The polynomial in `x²` that bounds `sinc^(9/4) (π x)` on `[0, 1/2]`. -/
 private noncomputable def sincPoly : List ℝ :=
   [1,
     -14804397 / 4000000,
@@ -268,6 +279,7 @@ private noncomputable def sincPoly : List ℝ :=
     429199081177293825814233 / 163840000000000000000000000,
     89621196230020645089 / 327680000000000000000000]
 
+/-- The expansion that gives the coefficients of `sincPoly`. -/
 private lemma expNegT_eq_sincPoly (x : ℝ) :
     expNegT 7 (9 / 4 * (1644933 / 1000000 * x ^ 2 + 541161 / 1000000 * x ^ 4 +
       339 / 1000 * x ^ 6)) = hornerEval sincPoly (x ^ 2) := by
@@ -276,6 +288,7 @@ private lemma expNegT_eq_sincPoly (x : ℝ) :
   push_cast
   ring
 
+/-- The bound of the integral of Theorem 7.5 for `q = 9/5`. -/
 private lemma integral_sinc_rpow_le :
     ∫ x in (0 : ℝ)..(1 / 2), Real.sinc (Real.pi * x) ^ (9 / 4 : ℝ) ≤ 37631 / 100000 := by
   have hb : ∀ x ∈ Icc (0 : ℝ) (1 / 2),
@@ -350,7 +363,6 @@ theorem smallP_upper_numeric :
   rw [show (9 / 4 : ℝ) - 1 = 5 / 4 by norm_num, show (9 / 5 : ℝ) - 1 = 4 / 5 by norm_num,
     ← div_div]
   set β := (2 : ℝ) ^ (5 / 4 : ℝ) / Real.pi ^ (9 / 4 : ℝ)
-  have : 0 ≤ β := by positivity
   set X := I + β / (5 / 4) with hX
   have hX0 : 0 ≤ X := by positivity
   have hX1 : X ≤ 521118 / 1000000 := by
@@ -370,7 +382,8 @@ theorem smallP_upper_numeric :
 
 /-! ### The series of `(1 - x) log (1 - x) + (1 + x) log (1 + x)` -/
 
-private lemma hasSum_even {x : ℝ} (h : |x| < 1) :
+/-- The series of `(1 - x) log (1 - x) + (1 + x) log (1 + x)`. -/
+private lemma hasSum_mul_log_add {x : ℝ} (h : |x| < 1) :
     HasSum (fun n : ℕ ↦ x ^ (2 * n + 2) / ((n + 1) * (2 * n + 1)))
       ((1 - x) * Real.log (1 - x) + (1 + x) * Real.log (1 + x)) := by
   have hx := abs_lt.1 h
@@ -385,12 +398,12 @@ private lemma hasSum_even {x : ℝ} (h : |x| < 1) :
   rw [e]
   refine (((Real.hasSum_log_sub_log_of_abs_lt_one h).mul_left x).sub
     (Real.hasSum_pow_div_log_of_abs_lt_one h2)).congr_fun fun n ↦ ?_
-  have : (2 * n + 1 : ℝ) ≠ 0 := by positivity
   have : (n + 1 : ℝ) ≠ 0 := by positivity
   field_simp
   ring
 
-private lemma hasSum_odd {x : ℝ} (h : |x| < 1) (h0 : x ≠ 0) :
+/-- The series of `((1 - x) log (1 - x) - (1 + x) log (1 + x)) / x + 2`. -/
+private lemma hasSum_mul_log_sub {x : ℝ} (h : |x| < 1) (h0 : x ≠ 0) :
     HasSum (fun n : ℕ ↦ x ^ (2 * n + 2) / ((n + 1) * (2 * n + 3)))
       (((1 - x) * Real.log (1 - x) - (1 + x) * Real.log (1 + x)) / x + 2) := by
   have hx := abs_lt.1 h
@@ -410,8 +423,6 @@ private lemma hasSum_odd {x : ℝ} (h : |x| < 1) (h0 : x ≠ 0) :
     ring
   rw [e]
   refine (hB.sub hA').congr_fun fun n ↦ ?_
-  have : (2 * n + 3 : ℝ) ≠ 0 := by positivity
-  have : (2 * (n + 1) + 1 : ℝ) ≠ 0 := by positivity
   have : (n + 1 : ℝ) ≠ 0 := by positivity
   push_cast
   field_simp
@@ -419,6 +430,7 @@ private lemma hasSum_odd {x : ℝ} (h : |x| < 1) (h0 : x ≠ 0) :
 
 /-! ### The first integral -/
 
+/-- The polynomial in `x²` that bounds the integrand on `(0, 1)`. -/
 private noncomputable def aPoly : List ℝ :=
   [1,
     -1,
@@ -446,6 +458,7 @@ private noncomputable def aPoly : List ℝ :=
     1 / 30978662400,
     1 / 346961018880]
 
+/-- The expansion that gives the coefficients of `aPoly`. -/
 private lemma expNegT_eq_aPoly (x : ℝ) :
     expNegT 7 (x ^ 2 + x ^ 4 / 6 + x ^ 6 / 15 + x ^ 8 / 28) = hornerEval aPoly (x ^ 2) := by
   simp only [expNegT, aPoly, hornerEval, Finset.sum_range_succ, Finset.sum_range_zero,
@@ -453,6 +466,7 @@ private lemma expNegT_eq_aPoly (x : ℝ) :
   push_cast
   ring
 
+/-- The bound of the integral of Theorem 7.6 over `(0, 1)`. -/
 private lemma integral_first_le :
     ∫ x in Ioo (0 : ℝ) 1, ((1 - x) ^ (1 * (1 - x)) * (1 + x) ^ (1 * (1 + x)))⁻¹ ≤
       hornerInt 1 0 aPoly := by
@@ -468,7 +482,7 @@ private lemma integral_first_le :
   · exact inv_nonneg.2 (mul_nonneg (Real.rpow_nonneg h1.le _) (Real.rpow_nonneg h2.le _))
   have hs := sum_le_hasSum (Finset.range 4) (fun n _ ↦ by
     have : (0 : ℝ) ≤ x ^ (2 * n + 2) := by rw [pow_add, pow_mul]; positivity
-    positivity) (hasSum_even (x := x) (abs_lt.2 ⟨by linarith [hx.1], hx.2⟩))
+    positivity) (hasSum_mul_log_add (x := x) (abs_lt.2 ⟨by linarith [hx.1], hx.2⟩))
   have e : ∑ n ∈ Finset.range 4, x ^ (2 * n + 2) / ((n + 1) * (2 * n + 1) : ℝ) =
       x ^ 2 + x ^ 4 / 6 + x ^ 6 / 15 + x ^ 8 / 28 := by
     simp only [Finset.sum_range_succ, Finset.sum_range_zero]
@@ -490,6 +504,7 @@ private lemma integral_first_le :
 
 /-! ### The second integral -/
 
+/-- The polynomial in `s²` that bounds the integrand on `(1, ∞)` after `x = 1 / s`. -/
 private noncomputable def bPoly : List ℝ :=
   [1,
     1 / 3,
@@ -517,6 +532,7 @@ private noncomputable def bPoly : List ℝ :=
 private noncomputable def bExp (x : ℝ) : ℝ :=
   x ^ 2 / 3 + x ^ 4 / 10 + x ^ 6 / 21 + x ^ 8 / 36 + 2 / 19 * x ^ 10
 
+/-- The expansion that gives the coefficients of `bPoly`. -/
 private lemma expT_eq_bPoly (x : ℝ) :
     (∑ m ∈ Finset.range 4, bExp x ^ m / m !) + bExp x ^ 4 * ((4 : ℕ) + 1) / ((4 : ℕ) ! * (4 : ℕ)) =
       hornerEval bPoly (x ^ 2) := by
@@ -525,6 +541,7 @@ private lemma expT_eq_bPoly (x : ℝ) :
   push_cast
   ring
 
+/-- A telescoping bound for the tail of the second series. -/
 private lemma sum_tail_le (N : ℕ) :
     ∑ n ∈ Finset.range N, (1 : ℝ) / ((n + 5) * (2 * n + 11)) ≤
       2 / 19 - 2 / (4 * N + 19) := by
@@ -544,9 +561,10 @@ private lemma sum_tail_le (N : ℕ) :
       nlinarith [Nat.cast_nonneg (α := ℝ) N]
     linarith
 
+/-- The second series is at most the polynomial `bExp`. -/
 private lemma odd_sum_le {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     ((1 - x) * Real.log (1 - x) - (1 + x) * Real.log (1 + x)) / x + 2 ≤ bExp x := by
-  have h := hasSum_odd (x := x) (abs_lt.2 ⟨by linarith [hx.1], hx.2⟩) hx.1.ne'
+  have h := hasSum_mul_log_sub (x := x) (abs_lt.2 ⟨by linarith [hx.1], hx.2⟩) hx.1.ne'
   have h' := (hasSum_nat_add_iff' 4).2 h
   have e : ∑ n ∈ Finset.range 4, x ^ (2 * n + 2) / ((n + 1) * (2 * n + 3) : ℝ) =
       x ^ 2 / 3 + x ^ 4 / 10 + x ^ 6 / 21 + x ^ 8 / 36 := by
@@ -573,6 +591,7 @@ private lemma odd_sum_le {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
   unfold bExp
   linarith
 
+/-- The bound of the integral of Theorem 7.6 over `(1, ∞)`, by `x = 1 / s`. -/
 private lemma integral_second_le :
     ∫ x in Ioi (1 : ℝ), ((x - 1) ^ (1 * (1 - x)) * (1 + x) ^ (1 * (1 + x)))⁻¹ ≤
       (2.7182818283 ^ 2)⁻¹ * hornerInt 1 0 bPoly := by

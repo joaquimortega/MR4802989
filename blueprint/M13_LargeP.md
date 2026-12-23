@@ -12,10 +12,17 @@ On `(α+j-1,α+j)`, `1+x/α ≥ 2+(j-1)/α ≥ j+1` (`α ≤ 1`). Total `≤ 2Σ
 
 ## Implementation notes
 
-`LargeP.lean` has no `sorry`. Parts: `eventually_le_normPow` (with `le_integral_case_one`,
-`le_integral_case_two`) gives the upper bound for `C_p`, `eventually_normPow_gammaFun_le` the lower
-one; the theorem holds with `A = 3√(π/2)` and `B = √(π/2)/(128π)`.
+`LargeP.lean` has no `sorry`. The theorem holds with `A = 3√(π/2)` and `B = √(π/2)/(128π)`.
 
+* Upper bound for `C_p`: `eventually_le_normPow` takes the real part of the extremal function on `ℝ`;
+  `le_integral_of_bernstein` is the split into the two cases for a real function. Case 1 is `le_integral_case_one`
+  (`one_sub_mul_sq_le_abs`, `pos_of_integrable_abs_rpow`, `inv_mul_sqrt_le_integral_abs_rpow`,
+  `sqrt_two_div_pi_mul_le_inv_sqrt`, `one_add_le_one_sub_mul_one_add`); Case 2 is `le_integral_case_two`
+  (`exists_far_point`, `one_sub_le_abs_of_near`, `rpow_le_setIntegral_of_near`, `sqrt_le_setIntegral_of_cos_le`,
+  `sqrt_two_div_mul_add_le_rpow`).
+* Lower bound: `eventually_normPow_gammaFun_le`, with the integrals of `|g_α|^p` in
+  `integral_norm_gammaFun_rpow_le_near` (`[0, α]`), `..._le_piece` (`[α+j, α+j+1]`) and
+  `integral_Ioi_norm_gammaFun_rpow_le` (`(α, ∞)`).
 * Integrals: `∫_{-1}^1 (1-u²)^q = √π Γ(q+1)/Γ(q+3/2)` by `u = 2t-1`, the Beta integral and the
   duplication formula; `∫_{-1/2}^{1/2} cos^p(πx)` reduces to it by `u = sin πx`.
 * The split between the cases is at `‖f''‖_∞ < π² - π L/16`, `L = log p/p`, with `‖f''‖_∞` itself
@@ -27,5 +34,3 @@ one; the theorem holds with `A = 3√(π/2)` and `B = √(π/2)/(128π)`.
   because `2π - 1 > 16/π` (the margin is small: `5.28 > 5.09`).
 * `Σ_{n∈ℤ} 4/(π(2n+1)²) = π` is obtained from `hasSum_riesz` applied to `sin πz`.
 * The constant in the tail of the lower bound is `Σ_{j≥2} j^{-s} ≤ 4·2^{-s}` (telescoping), not `3`.
-* `gammaFun` is not exposed outside its module: `g_α(0) = 1` and evenness are derived from
-  `hasProd_gammaFun`.

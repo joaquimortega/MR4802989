@@ -46,6 +46,7 @@ private noncomputable def stirlingRem (x : ℝ) : ℝ :=
 /-- The difference `μ(x) - μ(x + 1)`. -/
 private noncomputable def stirlingStep (x : ℝ) : ℝ := (x + 1 / 2) * Real.log (1 + 1 / x) - 1
 
+/-- The recurrence `μ x - μ (x + 1) = ν x`. -/
 private lemma stirlingRem_sub_add_one (hx : 0 < x) :
     stirlingRem x - stirlingRem (x + 1) = stirlingStep x := by
   have h1 : Real.log (1 + 1 / x) = Real.log (x + 1) - Real.log x := by
@@ -57,6 +58,7 @@ private lemma stirlingRem_sub_add_one (hx : 0 < x) :
   simp only [stirlingRem, stirlingStep, h1, h2]
   ring
 
+/-- `ν` is nonnegative on `(0, ∞)`. -/
 private lemma stirlingStep_nonneg (hx : 0 < x) : 0 ≤ stirlingStep x := by
   have h := Real.le_log_one_add_of_nonneg (x := 1 / x) (by positivity)
   have e : 2 * (1 / x) / (1 / x + 2) = 1 / (x + 1 / 2) := by
@@ -66,6 +68,7 @@ private lemma stirlingStep_nonneg (hx : 0 < x) : 0 ≤ stirlingStep x := by
   unfold stirlingStep
   linarith
 
+/-- The first derivative of `ν`. -/
 private lemma hasDerivAt_stirlingStep (hx : 0 < x) :
     HasDerivAt stirlingStep (Real.log (1 + 1 / x) - (x + 1 / 2) / (x * (x + 1))) x := by
   have h1 : HasDerivAt (fun y : ℝ ↦ 1 + 1 / y) (-(x ^ 2)⁻¹) x := by
@@ -78,6 +81,7 @@ private lemma hasDerivAt_stirlingStep (hx : 0 < x) :
   field_simp
   ring
 
+/-- The second derivative of `ν`. -/
 private lemma hasDerivAt_deriv_stirlingStep (hx : 0 < x) :
     HasDerivAt (fun y ↦ Real.log (1 + 1 / y) - (y + 1 / 2) / (y * (y + 1)))
       (1 / (2 * (x * (x + 1)) ^ 2)) x := by
@@ -92,6 +96,7 @@ private lemma hasDerivAt_deriv_stirlingStep (hx : 0 < x) :
   field_simp
   ring
 
+/-- `ν` is decreasing on `(0, ∞)`. -/
 private lemma antitoneOn_stirlingStep : AntitoneOn stirlingStep (Ioi 0) := by
   refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioi 0)
     (fun y hy ↦ (hasDerivAt_stirlingStep hy).continuousAt.continuousWithinAt)
@@ -107,6 +112,7 @@ private lemma antitoneOn_stirlingStep : AntitoneOn stirlingStep (Ioi 0) := by
   rw [e] at h
   linarith
 
+/-- `ν` is convex on `(0, ∞)`. -/
 private lemma convexOn_stirlingStep : ConvexOn ℝ (Ioi 0) stirlingStep := by
   refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioi 0)
     (f' := fun y ↦ Real.log (1 + 1 / y) - (y + 1 / 2) / (y * (y + 1)))
@@ -116,6 +122,7 @@ private lemma convexOn_stirlingStep : ConvexOn ℝ (Ioi 0) stirlingStep := by
     (fun y hy ↦ (hasDerivAt_deriv_stirlingStep (interior_subset hy)).hasDerivWithinAt)
     fun y _ ↦ by positivity
 
+/-- `log Γ (x + n)` from the functional equation of `Γ`. -/
 private lemma log_Gamma_add_natCast (hx : 0 < x) (n : ℕ) :
     Real.log (Real.Gamma (x + n)) =
       Real.log (Real.Gamma x) + ∑ m ∈ Finset.range n, Real.log (x + m) := by
@@ -127,6 +134,7 @@ private lemma log_Gamma_add_natCast (hx : 0 < x) (n : ℕ) :
       Real.log_mul hxn.ne' (Real.Gamma_pos_of_pos hxn).ne', ih]
     ring
 
+/-- `μ (x + n) → 0`, from Stirling's formula and the Bohr–Mollerup limit. -/
 private lemma tendsto_stirlingRem_add_natCast (hx : 0 < x) :
     Tendsto (fun n : ℕ ↦ stirlingRem (x + n)) atTop (𝓝 0) := by
   have h1 : Tendsto (fun n : ℕ ↦ Real.log (Real.Gamma x) - Real.BohrMollerup.logGammaSeq x n)
@@ -165,6 +173,7 @@ private lemma tendsto_stirlingRem_add_natCast (hx : 0 < x) :
     Real.log_mul two_ne_zero Real.pi_ne_zero]
   ring
 
+/-- `μ` is the sum of the translates of `ν`. -/
 private lemma hasSum_stirlingStep (hx : 0 < x) :
     HasSum (fun n : ℕ ↦ stirlingStep (x + n)) (stirlingRem x) := by
   rw [hasSum_iff_tendsto_nat_of_nonneg fun n ↦ stirlingStep_nonneg (by positivity)]
@@ -178,6 +187,7 @@ private lemma hasSum_stirlingStep (hx : 0 < x) :
   simp_rw [h]
   simpa using (tendsto_stirlingRem_add_natCast hx).const_sub (stirlingRem x)
 
+/-- `μ` is convex on `(0, ∞)`. -/
 private lemma convexOn_stirlingRem : ConvexOn ℝ (Ioi 0) stirlingRem := by
   refine ⟨convex_Ioi 0, fun u hu v hv a b ha hb hab ↦ ?_⟩
   have huv := convex_Ioi (0 : ℝ) hu hv ha hb hab
@@ -218,6 +228,7 @@ private lemma stirlingRem_increment_mono {a b d : ℝ} (ha : 0 < a) (hab : a ≤
   simp only [smul_eq_mul] at h1 h2
   linear_combination h1 + h2 + (stirlingRem a + stirlingRem (b + d)) * hs
 
+/-- The value of `μ` at `1 / 2`. -/
 private lemma stirlingRem_one_half : stirlingRem (1 / 2) = 1 / 2 - Real.log 2 / 2 := by
   rw [stirlingRem, Real.Gamma_one_half_eq, Real.log_sqrt Real.pi_pos.le,
     Real.log_mul two_ne_zero Real.pi_ne_zero]
@@ -244,26 +255,36 @@ private lemma stirlingRem_combination_le (hα : 1 / 2 ≤ α) (hx : α ≤ x) :
 
 /-! ### The product formula and the bounds -/
 
+/-- Stirling's formula for `log Γ` with remainder `μ`. -/
 private lemma log_Gamma_eq_stirlingRem (y : ℝ) :
     Real.log (Real.Gamma y) =
       stirlingRem y + (y - 1 / 2) * Real.log y - y + Real.log (2 * Real.pi) / 2 := by
   unfold stirlingRem
   ring
 
+/-- `g_α` is real on the real line. -/
 private lemma gammaFun_ofReal (α x : ℝ) :
     gammaFun α x = ((Real.Gamma α ^ 2 / (Real.Gamma (α - x) * Real.Gamma (α + x)) : ℝ) : ℂ) := by
   simp only [gammaFun, ← Complex.ofReal_sub, ← Complex.ofReal_add, Complex.Gamma_ofReal]
   push_cast
   rfl
 
+/-- A real infinite product converges as a complex one if and only if it converges in `ℝ`. -/
 private lemma hasProd_ofReal {f : ℕ → ℝ} {a : ℝ} :
     HasProd (fun n ↦ (f n : ℂ)) (a : ℂ) ↔ HasProd f a :=
   Topology.IsInducing.hasProd_iff (g := Complex.ofRealHom)
     Complex.isometry_ofReal.isEmbedding.isInducing f a
 
-private lemma gammaFun_neg (α : ℝ) (z : ℂ) : gammaFun α (-z) = gammaFun α z := by
+/-- `g_α` is even. -/
+lemma gammaFun_neg (α : ℝ) (z : ℂ) : gammaFun α (-z) = gammaFun α z := by
   rw [gammaFun, gammaFun, sub_neg_eq_add, ← sub_eq_add_neg, mul_comm]
 
+/-- `g_α 0 = 1` for `α > 0`. -/
+lemma gammaFun_zero (hα : 0 < α) : gammaFun α 0 = 1 := by
+  have h : Complex.Gamma α ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by simpa using hα)
+  rw [gammaFun, sub_zero, add_zero, sq, div_self (mul_ne_zero h h)]
+
+/-- The series `∑ |z² / (n + α)²|` converges, so the product (7.1) does. -/
 private lemma summable_norm_sq_div (hα : 0 < α) (z : ℂ) :
     Summable fun n : ℕ ↦ ‖-(z ^ 2 / ((n : ℂ) + α) ^ 2)‖ := by
   have h := ((Real.summable_one_div_nat_add_rpow α 2).2 one_lt_two).mul_left (‖z‖ ^ 2)
@@ -273,6 +294,7 @@ private lemma summable_norm_sq_div (hα : 0 < α) (z : ℂ) :
     rw [← Complex.ofReal_natCast, ← Complex.ofReal_add, Complex.norm_of_nonneg hn.le]
   rw [norm_neg, norm_div, norm_pow, norm_pow, e, abs_of_pos hn, Real.rpow_two, mul_one_div]
 
+/-- The quotient of Euler's approximations of `Γ` is a partial product of (7.1). -/
 private lemma GammaSeq_quotient_eq (hα : 0 < α) (z : ℂ) {n : ℕ} (hn : n ≠ 0) :
     Complex.GammaSeq α n ^ 2 / (Complex.GammaSeq (α - z) n * Complex.GammaSeq (α + z) n) =
       ∏ j ∈ Finset.range (n + 1), (1 - z ^ 2 / ((j : ℂ) + α) ^ 2) := by
@@ -353,7 +375,6 @@ theorem norm_gammaFun_le_left (hα : 0 < α) (h0 : 0 ≤ x) (hx : x ≤ α) :
     simp
   have h1 : 0 < α - x := by linarith
   have h2 : 0 < α + x := by linarith
-  have : 0 < Real.Gamma α := Real.Gamma_pos_of_pos hα
   have hG1 := Real.Gamma_pos_of_pos h1
   have hG2 := Real.Gamma_pos_of_pos h2
   have e1 : 1 - x / α = (α - x) / α := by field_simp
@@ -381,7 +402,6 @@ theorem norm_gammaFun_le_of_le (hα : 1 / 2 ≤ α) (hx : α ≤ x) :
   have hα0 : 0 < α := by linarith
   have h1 : 0 < 1 - α + x := by linarith
   have h2 : 0 < α + x := by linarith
-  have : 0 < Real.Gamma α := Real.Gamma_pos_of_pos hα0
   have hG1 := Real.Gamma_pos_of_pos h1
   have hG2 := Real.Gamma_pos_of_pos h2
   have hrefl := Real.Gamma_mul_Gamma_one_sub (α - x)
@@ -409,6 +429,20 @@ theorem norm_gammaFun_le_of_le (hα : 1 / 2 ≤ α) (hx : α ≤ x) :
   have hc := stirlingRem_combination_le hα hx
   push_cast
   linear_combination hc
+
+/-- Lemma 7.1 (b) with the quotient of powers bounded by `(α + x) ^ (1 - 2 α)`, which is the decay
+of `g_α` on the real line. -/
+lemma norm_gammaFun_le_rpow_mul_abs_sin (hα : 1 / 2 ≤ α) (hx : α ≤ x) :
+    ‖gammaFun α x‖ ≤ α ^ (2 * α - 1) * (α + x) ^ (-(2 * α - 1)) *
+      |Real.sin (Real.pi * (α - x))| := by
+  have h1 : 0 < 1 - α + x := by linarith
+  have h2 : 0 < α + x := by linarith
+  refine (norm_gammaFun_le_of_le hα hx).trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg (by linarith) _)) (abs_nonneg _))
+  rw [show -(2 * α - 1) = (1 / 2 - α + x) - (α - 1 / 2 + x) by ring, Real.rpow_sub h2]
+  gcongr
+  · linarith
+  · linarith
 
 /-- **Lemma 7.1 (c).** -/
 theorem norm_gammaFun_le_cos (hα : 1 / 2 ≤ α) (h0 : 0 ≤ x) (hx : x ≤ α) :
@@ -476,7 +510,8 @@ private lemma norm_gammaFun_le_cosh (hα : 1 / 2 ≤ α) (z : ℂ) :
   rw [norm_one, norm_div, norm_pow, norm_pow, e]
   gcongr
 
-private lemma differentiable_gammaFun (α : ℝ) : Differentiable ℂ (gammaFun α) := by
+/-- `g_α` is entire. -/
+lemma differentiable_gammaFun (α : ℝ) : Differentiable ℂ (gammaFun α) := by
   have h : gammaFun α = fun z : ℂ ↦
       Complex.Gamma α ^ 2 * ((Complex.Gamma (α - z))⁻¹ * (Complex.Gamma (α + z))⁻¹) := by
     funext z
@@ -516,26 +551,16 @@ private lemma exists_norm_gammaFun_le_rpow (hα : 1 / 2 < α) :
     rw [one_le_div (Real.rpow_pos_of_pos (by linarith) _)]
     exact Real.rpow_le_rpow (by linarith) (by linarith) hd.le
   · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) hpos.le)
-    have h1 : 0 < 1 - α + y := by linarith
-    have h2 : 0 < α + y := by linarith
-    refine (norm_gammaFun_le_of_le hα.le (by linarith : α ≤ y)).trans ?_
-    have hq : (1 - α + y) ^ (1 / 2 - α + y) / (α + y) ^ (α - 1 / 2 + y) ≤
-        (α + y) ^ (-(2 * α - 1)) := by
-      rw [show -(2 * α - 1) = (1 / 2 - α + y) - (α - 1 / 2 + y) by ring, Real.rpow_sub h2]
-      gcongr
-      · linarith
-      · linarith
     have hhalf : (α + y) ^ (-(2 * α - 1)) ≤ 2 ^ (2 * α - 1) * (1 + y) ^ (-(2 * α - 1)) := by
       have h3 : (1 + y) / 2 ≤ α + y := by linarith
       refine (Real.rpow_le_rpow_of_nonpos (by linarith) h3 (by linarith)).trans_eq ?_
       rw [Real.div_rpow (by linarith) zero_le_two, Real.rpow_neg zero_le_two, div_inv_eq_mul,
         mul_comm]
-    have hq0 : 0 ≤ (1 - α + y) ^ (1 / 2 - α + y) / (α + y) ^ (α - 1 / 2 + y) :=
-      div_nonneg (Real.rpow_nonneg h1.le _) (Real.rpow_nonneg h2.le _)
-    refine (mul_le_of_le_one_right (mul_nonneg (Real.rpow_nonneg hα0.le _) hq0)
-      (Real.abs_sin_le_one _)).trans ?_
+    refine (norm_gammaFun_le_rpow_mul_abs_sin hα.le (by linarith : α ≤ y)).trans ?_
+    refine (mul_le_of_le_one_right (mul_nonneg (Real.rpow_nonneg hα0.le _)
+      (Real.rpow_nonneg (by linarith) _)) (Real.abs_sin_le_one _)).trans ?_
     rw [mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hq.trans hhalf) (Real.rpow_nonneg hα0.le _)
+    exact mul_le_mul_of_nonneg_left hhalf (Real.rpow_nonneg hα0.le _)
 
 /-- `g_α` is in `PW^p` for `(2α - 1) p > 1`. -/
 theorem gammaFun_mem_PW (hp : 0 < p) (hα : 1 < (2 * α - 1) * p) : gammaFun α ∈ PW p := by

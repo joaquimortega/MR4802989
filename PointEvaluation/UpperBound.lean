@@ -31,16 +31,17 @@ noncomputable def kernelK (p : ℝ) (t : ℕ → ℝ) (x : ℝ) : ℝ :=
 
 /-! ### The level and the kernel -/
 
+/-- A sequence which tends to infinity has finitely many terms below any bound. -/
 private lemma finite_setOf_le (ht : Tendsto t atTop atTop) (x : ℝ) : {n | t n ≤ x}.Finite := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (ht.eventually_gt_atTop x)
-  refine (finite_Iio N).subset fun n hn ↦ ?_
-  by_contra h
-  exact absurd (hN n (not_lt.1 h)) (not_lt.2 hn)
+  rw [← Nat.cofinite_eq_atTop] at ht
+  simpa using ht.eventually_gt_atTop x
 
+/-- The level is a measurable function. -/
 private lemma measurable_level (ht : Tendsto t atTop atTop) : Measurable (level t) :=
   Monotone.measurable fun _ b hab ↦
     ncard_le_ncard (fun _ hn ↦ le_trans hn hab) (finite_setOf_le ht b)
 
+/-- The level on the interval between two consecutive points of the sequence. -/
 private lemma level_eq (ht : StrictMono t) {x : ℝ} {n : ℕ} (h1 : ∀ m < n, t m ≤ x)
     (h2 : x < t n) : level t x = n := by
   have e : {m | t m ≤ x} = Iio n := by
@@ -49,12 +50,14 @@ private lemma level_eq (ht : StrictMono t) {x : ℝ} {n : ℕ} (h1 : ∀ m < n, 
     exact ht.lt_iff_lt.1 (lt_of_le_of_lt hm h2)
   rw [level, e, ncard_Iio_nat]
 
+/-- The kernel `K` is measurable. -/
 private lemma measurable_kernelK (ht : Tendsto t atTop atTop) : Measurable (kernelK p t) := by
   have : Measurable fun x ↦ (level t x : ℝ) :=
     measurable_from_nat.comp (measurable_level ht)
   unfold kernelK
   fun_prop
 
+/-- `K` is square integrable on `(0, ∞)`. -/
 private lemma integrableOn_sq_kernelK (ht : StrictMono t) (ht0 : 0 < t 0)
     (htop : Tendsto t atTop atTop) : IntegrableOn (fun x ↦ kernelK p t x ^ 2) (Ioi 0) := by
   set C := max ((p / 2) ^ 2 * (1 + t 0 ^ 2)) (1 + 1 / t 0 ^ 2)
@@ -85,6 +88,7 @@ private lemma integrableOn_sq_kernelK (ht : StrictMono t) (ht0 : 0 < t 0)
     have e : 1 / x ^ 2 * (1 + x ^ 2) = 1 / x ^ 2 + 1 := by field_simp
     linarith
 
+/-- `K_+` is square integrable on `(0, ∞)`. -/
 private lemma integrableOn_sq_max_kernelK (ht : StrictMono t) (ht0 : 0 < t 0)
     (htop : Tendsto t atTop atTop) :
     IntegrableOn (fun x ↦ max (kernelK p t x) 0 ^ 2) (Ioi 0) := by
@@ -98,6 +102,7 @@ private lemma integrableOn_sq_max_kernelK (ht : StrictMono t) (ht0 : 0 < t 0)
 
 /-! ### Corollary 6.1 -/
 
+/-- The zeros of the extremal function between `0` and `x` are counted by the level of `|x|`. -/
 private lemma zerosBetween_eq_level (hp : 1 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
     {x : ℝ} (hx : φ x ≠ 0) : zerosBetween φ x = level t |x| := by
   obtain ⟨hmono, ht0, htop, hz⟩ := ht
@@ -314,6 +319,7 @@ theorem integral_kernelK_le (hp : p ∈ Ioc (2 : ℝ) 4)
 
 /-! ### Theorem 1.1 -/
 
+/-- `∫_0^∞ sinc² (π u) du = 1 / 2`, from the extremal function for `p = 2`. -/
 private lemma integrable_sq_sinc_and_integral :
     IntegrableOn (fun u ↦ Real.sinc (Real.pi * u) ^ 2) (Ioi 0) ∧
       ∫ u in Ioi (0 : ℝ), Real.sinc (Real.pi * u) ^ 2 = 1 / 2 := by
@@ -335,6 +341,7 @@ private lemma integrable_sq_sinc_and_integral :
   rw [h3] at h2
   exact ⟨hi.integrableOn, by linarith⟩
 
+/-- `sinc² (π u)` times a bounded measurable function is integrable on `(1, ∞)`. -/
 private lemma integrableOn_sq_sinc_mul {f : ℝ → ℝ} (hf : Measurable f)
     (hb : ∀ u, 1 < u → |f u| ≤ 1) :
     IntegrableOn (fun u ↦ Real.sinc (Real.pi * u) ^ 2 * f u) (Ioi 1) := by
@@ -346,13 +353,21 @@ private lemma integrableOn_sq_sinc_mul {f : ℝ → ℝ} (hf : Measurable f)
   rw [norm_mul, Real.norm_of_nonneg (sq_nonneg _), Real.norm_eq_abs]
   exact mul_le_of_le_one_right (sq_nonneg _) (hb u hu)
 
+/-- The integrability of the integrand of Theorem 1.1. -/
+private lemma integrableOn_sq_sinc_mul_weight (hp : 2 ≤ p) :
+    IntegrableOn (fun u ↦ Real.sinc (Real.pi * u) ^ 2 * ((4 * u + p - 2) / (2 * u + p - 2) ^ 2))
+      (Ioi 1) := by
+  refine integrableOn_sq_sinc_mul (by fun_prop) fun u hu ↦ ?_
+  have hD : 0 < 2 * u + p - 2 := by linarith
+  rw [abs_of_nonneg (div_nonneg (by linarith) (sq_nonneg _)), div_le_one (by positivity)]
+  nlinarith
+
 /-- The two integrals of `integral_kernelK_le`, rewritten as in Theorem 1.1. -/
 private lemma two_mul_integrals_eq (hp : 2 < p) :
     2 * ((∫ x in Ioc (0 : ℝ) (2 / p), Real.sin (p / 2 * Real.pi * x) ^ 2 / (Real.pi * x) ^ 2) +
         ∫ x in Ioi (1 : ℝ), Real.sin (p / 2 * Real.pi * (x - 1)) ^ 2 / (Real.pi * x) ^ 2) =
       p / 2 * (1 - 2 * (p - 2) * ∫ x in Ioi (1 : ℝ),
         Real.sinc (Real.pi * x) ^ 2 * ((4 * x + p - 2) / (2 * x + p - 2) ^ 2)) := by
-  have : 0 < p := by linarith
   set h := 2 / p with hh
   have h0 : 0 < h := by positivity
   set I1 := ∫ u in Ioi (1 : ℝ), Real.sinc (Real.pi * u) ^ 2 with hI1
@@ -399,7 +414,6 @@ private lemma two_mul_integrals_eq (hp : 2 < p) :
         = p ^ 2 * (Real.sinc (Real.pi * u) ^ 2 * (u ^ 2 / (2 * u + p - 2) ^ 2)) := by
       intro u (hu : 1 < u)
       have hu0 : u ≠ 0 := by linarith
-      have : 2 * u + p - 2 ≠ 0 := by linarith
       have e : p / 2 * Real.pi * (h * u + (1 - h) - 1) = Real.pi * u - Real.pi := by
         rw [hh]; field_simp; ring
       have e' : h * u + (1 - h) = (2 * u + p - 2) / p := by rw [hh]; field_simp; ring
@@ -409,17 +423,12 @@ private lemma two_mul_integrals_eq (hp : 2 < p) :
     rw [hshift, ← hscale, setIntegral_congr_fun measurableSet_Ioi hfu, integral_const_mul,
       ← hI3, hh]
     field_simp
-  have hb2 : IntegrableOn
-      (fun u ↦ Real.sinc (Real.pi * u) ^ 2 * ((4 * u + p - 2) / (2 * u + p - 2) ^ 2)) (Ioi 1) := by
-    refine integrableOn_sq_sinc_mul (by fun_prop) fun u hu ↦ ?_
-    have hD : 0 < 2 * u + p - 2 := by linarith
-    rw [abs_of_nonneg (div_nonneg (by linarith) (sq_nonneg _)), div_le_one (by positivity)]
-    nlinarith
   have hrel : p ^ 2 * 0 + 4 * p * I3 = p * I1 - p * (p - 2) * ∫ x in Ioi (1 : ℝ),
       Real.sinc (Real.pi * x) ^ 2 * ((4 * x + p - 2) / (2 * x + p - 2) ^ 2) := by
     rw [mul_zero, zero_add, hI3, hI1, ← integral_const_mul, ← integral_const_mul,
       ← integral_const_mul, ← integral_sub
-        ((hsi.mono_set (Ioi_subset_Ioi zero_le_one)).const_mul p) (hb2.const_mul _)]
+        ((hsi.mono_set (Ioi_subset_Ioi zero_le_one)).const_mul p)
+          ((integrableOn_sq_sinc_mul_weight hp.le).const_mul _)]
     refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 1 < u) ↦ ?_
     have hD : 2 * u + p - 2 ≠ 0 := by linarith
     have key : 4 * p * (u ^ 2 / (2 * u + p - 2) ^ 2)
@@ -453,12 +462,7 @@ theorem pointConst_lt_half (hp : 2 < p) : pointConst p < p / 2 := by
     set f := fun x ↦ Real.sinc (Real.pi * x) ^ 2 * ((4 * x + q - 2) / (2 * x + q - 2) ^ 2)
     have hfpos : ∀ x : ℝ, 1 < x → 0 ≤ f x := fun x hx ↦
       mul_nonneg (sq_nonneg _) (div_nonneg (by linarith [hq.1]) (sq_nonneg _))
-    have hfi : IntegrableOn f (Ioi 1) := by
-      refine integrableOn_sq_sinc_mul (by fun_prop) fun u hu ↦ ?_
-      have hD : 0 < 2 * u + q - 2 := by linarith [hq.1]
-      rw [abs_of_nonneg (div_nonneg (by linarith [hq.1]) (sq_nonneg _)),
-        div_le_one (by positivity)]
-      nlinarith [hq.1]
+    have hfi : IntegrableOn f (Ioi 1) := integrableOn_sq_sinc_mul_weight hq.1.le
     have hpos : 0 < ∫ x in Ioi (1 : ℝ), f x := by
       rw [setIntegral_pos_iff_support_of_nonneg_ae
         ((ae_restrict_mem measurableSet_Ioi).mono hfpos) hfi]

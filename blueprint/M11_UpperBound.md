@@ -48,6 +48,10 @@ Tested numerically, each inequality of each case and the final one: no counterex
   `h`, `τ` (`τ 0 = 0`, `τ (n+1) = t n`) and a function `g` given on each level, to be instantiated with `g = K_+²`. It does not use `level`.
 * Integrals with `S(u - x)` are written `D.F x`; the reflected pieces "arr" `∫ S(η - y) w` are `∫ F (η - h)`, by periodicity. The gluing (4)
   is one lemma (`glue`) covering both forms.
+* `UpperBound.lean` uses only `Comb.Data`, `h_pos`, `F`, `P`, `J`, `V` and `integral_le`; the other declarations of
+  `Combinatorics.lean` are private.
+* The integrability of the integrand of Theorem 1.1, used in the theorem and in `pointConst_lt_half`, is
+  `integrableOn_sq_sinc_mul_weight`.
 * (R') and (Z') are the predicates `R`, `Z`; cases: `R_case1`–`R_case3`, `Z_caseAB` (a, b), `Z_caseC1`, `Z_caseC2` (c). The induction is on a
   natural number `N` with `X ≤ x + N c`, `c = min(1/2, 2 - 2h)`. The step of size `3 - 4h` (case c) is `≥ c` since it exceeds `1/2`.
 * End of the proof: both `t_1 < h` and `t_1 ≥ h` lead to the same lemma `T_zero_le_special`; it uses `∫_0^{t_1} g ≤ J(0)` in both situations.
