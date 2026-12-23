@@ -59,25 +59,41 @@ DROP = re.compile(r"^(@\[[^\]]*\]\s*)?(noncomputable )?(attribute \[|local |scop
 dropped = []
 
 
+SCOPED = re.compile(r"^(variable|omit|include|open|universe|set_option)\b")
+
+
+def scoped_end(lines, n):
+    """The last line of the command `… in` that starts at the line `n`, or `None` if it is not one."""
+    k = n
+    while k < len(lines) and not lines[k - 1].endswith(" in") and lines[k].startswith("  "):
+        k += 1
+    return k if lines[k - 1].endswith(" in") else None
+
+
 def skeleton(mod, keep, decls, sorry=()):
     """The file `mod` with only the declarations at the line ranges `keep`, and `sorry` as proofs."""
     lines = source(mod).split("\n")
     spans = {}
     for a, b in decls:
         spans[a] = max(b, spans.get(a, 0))
-    out, n, comment = [], 1, False
+    out, n, comment, prefix = [], 1, False, []
     while n <= len(lines):
         if n in spans:
             block = lines[n - 1:spans[n]]
             if (n, "s") in sorry:
                 block = statement(block)
             if n in keep or (n, "s") in sorry:
-                out += block + [""]
+                out += prefix + block + [""]
+            prefix = []
             n = spans[n] + 1
             continue
         line = lines[n - 1]
         if comment or line.startswith("/-"):
             comment = "-/" not in line
+        elif SCOPED.match(line) and (k := scoped_end(lines, n)):
+            # `variable … in`, `omit … in`: part of the declaration that follows
+            prefix += lines[n - 1:k]
+            n = k
         elif KEEP.match(line) and " in" != line[-3:]:
             cmd = [line]
             while n < len(lines) and lines[n].startswith("  ") and n + 1 not in spans:
@@ -100,6 +116,11 @@ def skeleton(mod, keep, decls, sorry=()):
     empty = re.compile(r"^section( \S+)?\n(?:\n|(?:open|variable|universe)\b[^\n]*\n(?:  [^\n]*\n)*)*end\1\n", re.M)
     while empty.search(text):
         text = empty.sub("", text)
+    # Drop the commands after the last declaration: nothing uses them, and they can mention names of the
+    # libraries that are not copied.
+    tail = re.compile(r"(?:open|variable|universe)\b[^\n]*\n(?:  [^\n]*\n)*(?=\n*(?:end\b[^\n]*\n*)*\Z)", re.M)
+    while (m := re.search(r"^" + tail.pattern, text, re.M)):
+        text = text[:m.start()] + text[m.end():]
     text += "".join(f"\nend {x}".rstrip() + "\n" for x in reversed(opened))
     return f"{RESET % mod}\n\nsection\n\n{text}\nend\n"
 
