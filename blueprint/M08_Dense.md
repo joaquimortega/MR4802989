@@ -29,3 +29,26 @@ Lower: `ε` from Lemma 4.3, `ε ≤ σ/2`. On `|x-ξ| ≤ ε/2`: `Ψ_{n+1} = Ψ_
 Lower: on `|x-μ| ≤ σ/4`: `f ≥ cμ²`; `|φ(μ-y)φ(μ+y)| ≥ c|φ(μ)|²` (Lemma 4.1, `η = σ/2`, `m = 1`). So left `≥ cμ²|φ(μ)|^{p-1}`, and `|φ(μ)|^p = Ψ(μ)μ^{-2}(τ/2)²`.
 Upper: Hölder with `f|φ|^{p-1} = Ψ^{(p-1)/p}·x^{2/p}sinc⁴(·)(|x-a||x-b|)^{(p-1)/p}`: `≤ H₁^{(p-1)/p}H₂^{1/p}`. `H₁ = ∫_{ℝ∖I}Ψ = ∫_IΨ ≤ τΨ(ξ) ≤ Cτ³Ψ(μ)`. For `x ∉ I`, `u = |x-μ| ≥ τ/2 ≥ 1`: `|x-a|,|x-b| ≤ 2u`, `x² ≤ (μ+1)²u²`, `sinc^{4p} ≤ (4/(πu))^{4p}`, so `H₂ ≤ C(μ+1)²∫_{τ/2}^∞u^{2+2p-2-4p}du ≤ C'μ²τ^{1-2p}`.
 `Ψ(μ)` and `μ` cancel: `τ^{2(p-1)/p} ≤ Cτ^{3(p-1)/p+(1-2p)/p}`, that is `τ ≤ C` (`2(p-1)/p - 3(p-1)/p - (1-2p)/p = 1`). Contradiction for `M` large. For `(0, t_0)` and negative zeros: finite, and symmetry (`φ` even).
+
+## Implementation notes
+
+Files: `WeightedProd.lean` (the products of Lemma 4.2; `weightedProd` was moved there, unchanged), `PsiShape.lean`
+(the real analysis of `existsUnique_isMaxOn_psiFun` and Lemmas 4.3, 4.4), `DenseAux.lean` (analysis without `φ`
+for Theorem 1.4 (c)), `Dense.lean`.
+
+* **Unused hypothesis.** `weightedProd_logDeriv_strictAntiOn` does not need `hs : Function.Injective s` (nor
+  `[Countable ι]`): finiteness of `{i | |s i| ≤ R}` already gives finite multiplicities, and the three conclusions
+  hold with repeated points. The statement is frozen, so the linter warning on `hs` remains.
+* **Lemma 4.2.** A point with exponent `0` has factor `1`; the helper lemmas only constrain the points with
+  `α i ≠ 0`, so the functions `Θ` are obtained by setting exponents to `0` (`Function.update`), without changing the
+  index type.
+* **One representation for all `x`.** For `p > 1`, `Ψ = c |x-u|^{p-1} |x-v|^{p-1} Θ` holds for every `x`,
+  including `u`, `v` (both sides vanish), so no junk values occur.
+* **(B)** is a Lipschitz bound for the logarithmic derivative (`abs_wpLogDeriv_sub_le`); the term of the second zero
+  `q/(x-v)` is estimated separately in Lemma 4.3.
+* **Right end / case `ξ > μ`.** Both are the mirror image `x ↦ -x` (`weightedProd_neg`), proved once.
+* **Lemma 4.4** does not use Lemma 4.1, AM–GM or the Beta function. On `(b, b')` there is the pointwise bound
+  `Ψ_{n+1} ≤ C Ψ_n(μ)`. Near `ξ`, `(log Ψ_n)'` vanishes at `ξ` and is `O(1/ε)` on `|x-ξ| ≤ ε/2`, so
+  `Ψ_n ≥ c Ψ_n(ξ)` there.
+* **Theorem 1.4 (c), `p > 1`.** The exponents give `τ^p ≤ (4C)^{p-1} c₂ / c₁^p`.
+* The Hadamard helpers of `exists_hasProd_zeros` repeat private lemmas of `Zeros.lean`.

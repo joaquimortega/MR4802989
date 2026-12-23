@@ -10,6 +10,9 @@ public import PointEvaluation.ConvexAux
 public import PointEvaluation.Convex
 public import PointEvaluation.Prolate
 public import PointEvaluation.Separated
+public import PointEvaluation.WeightedProd
+public import PointEvaluation.PsiShape
+public import PointEvaluation.DenseAux
 public import PointEvaluation.Dense
 public import PointEvaluation.Gaps
 public import PointEvaluation.Combinatorics

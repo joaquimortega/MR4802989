@@ -58,6 +58,8 @@ def files_at_ref():
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED: dict[str, str] = {
     "IsExtremal.comp_neg": "unused hypothesis 0 < p removed",
+    "weightedProd_logDeriv_strictAntiOn": "unused hypotheses removed: s injective, index set countable",
+    "hasSum_logDeriv_weightedProd": "unused hypothesis removed: index set countable",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
