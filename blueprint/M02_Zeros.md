@@ -11,3 +11,11 @@ A function with `IsExpTypeLE t f` has `TauCeti.OrderLE f 1`: `e^{(t+1)|z|} = O(e
    `|g(x + iy)| ≤ M' e^{(τ+α)y}` and, by 2, `|g(x + iy)| = |g(x - iy)| ≤ M' e^{(τ-α)y}`. So `|g(x+iy)| ≤ M' e^{(τ-|α|)|y|} ≤ M' e^{τ|y|}`. (`τ ≥ 0`, because `f ≢ 0`.)
 6. `hasProd_one_sub_sq_div_sq`. `f` even ⇒ `b = 0`. The zeros `±s_n` are simple, so in (H) all `m = 1`, and `E(z/s)E(-z/s) = 1 - z²/s²`. Regroup the (unconditionally convergent) product over `{±s_n} ≃ ℕ × {±}` (`HasProd.prod_fiberwise` or `HasProd.sigma`).
 7. `hasProd_symmetrization`. Translate: `F(z) = f(x + z)` has type `≤ t`, `F(0) ≠ 0`. By (H) for `F`, `F(y)F(-y)/F(0)² = ∏ (E(y/ρ)E(-y/ρ))^{m_ρ} = ∏ (1 - y²/ρ²)^{m_ρ}`, `ρ = s - x`, `s` a zero of `f`; the zeros are real, so the index set is `realZeros f`.
+
+## Implementation notes
+All seven statements are proved in `Zeros.lean`, following the plan.
+* (H) is used with the factors written as `((1 - ρ⁻¹z) e^{ρ⁻¹z}) ^ analyticOrderNatAt f ρ`, `ρ ∈ ℂ` (private `hadamard_hasProd`);
+  it needs no `f(0) ≠ 0`.
+* Order at most one: `TauCeti.orderLE_of_forall_exists_norm_le_mul_exp_rpow` (private `orderLE_one_of_isExpTypeLE`).
+* Item 5 defines `g(z) = f(z) e^{-iαz} / f(0)` directly and obtains the product form of `g` from (H) afterwards.
+* Item 6 reindexes by `ℕ × Bool` (`Function.Injective.hasProd_iff`, then `HasProd.prod_fiberwise`).

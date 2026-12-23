@@ -18,3 +18,17 @@ So `Im F_b(x)/x = |g(x)|^q sin(πq(|x| - n(x)))/|x|` for all `x ≠ 0` with `g(x
 Cauchy's theorem on the rectangle `[-R,R] × [ε,R]`, `R → ∞` (`Complex.integral_boundary_rect_eq_zero_of_differentiableOn`; three sides are `O(1/R)`): `∫ G(x + iε)dx = 0`. `ε → 0`, dominated convergence, Step 3: `∫ (F_b h - k)/x dx = 0`. Imaginary part: `Im k(x)/x = 1/(1+x²)`, so `∫ Im(F_b(x)h(x))/x dx = π`. (★★)
 
 **Step 5, `η → 0`.** `h_η(x) → 1`. Domination of `Im(F_b h_η)/x`, uniform in `η ≤ 1`: for `|x| ≥ δ`, `|g|^q/|x|`, integrable by Step 1; for `|x| < δ`, `F h_η` is holomorphic near 0 with derivative bounded uniformly in `η`, and it is real (`= 1`) at 0, so `|Im(F_b h_η)(x)| ≤ C|x|`. So `∫ Im F_b(x)/x dx = π`, and (★) gives the theorem.
+
+## Implementation notes
+Both statements are proved in `PowerFormula.lean`. No result of `Basic.lean` is used (the integrability of `|f|^p` is read
+off the membership in `PW^p`).
+* The reduced hypotheses are collected in the private structure `Normalized p M g`.
+* Step 1: Young's inequality replaces Hölder for `q < p`: `a^q/|x| ≤ (q/p) a^p + (1 - q/p) |x|^{-p/(p-q)}`.
+  Measurability of `n`: it is the sum of the monotone `n(max x 0)` and the antitone `n(min x 0)`.
+* Step 2: `Ω(h) = {z | ∀ s ∈ [0,1], h(sz) ≠ 0}` (`segDom`), for any entire `h` with `h(0) = 1`; used for `g` and for `g₁`.
+* Step 3: both signs of `x` are treated at once with `σ = ±1`. The zeros removed are those of `uIoc 0 x`. That `g₁` does
+  not vanish at them follows from the additivity of the order. `g₁` is real on `ℝ` by continuity from the complement of the zeros.
+* Step 4: `G = dslope (F h - k) 0`, so the value at 0 needs no computation. Integrability of the boundary function is
+  obtained from the uniform bound on the lines `Im z = ε`.
+* Step 5: near 0, `F h_η` has derivative bounded uniformly in `η ≤ 1` on a closed disc (mean value theorem), so
+  `|Im(F_b h_η)(x)/x| ≤ C`. The final identity holds for all `x`, including the zeros of `g` and `x = 0`.
