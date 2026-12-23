@@ -10,6 +10,7 @@ public import PointEvaluation.Prolate
 public import PointEvaluation.Separated
 public import PointEvaluation.Dense
 public import PointEvaluation.Gaps
+public import PointEvaluation.Combinatorics
 public import PointEvaluation.UpperBound
 public import PointEvaluation.GammaFun
 public import PointEvaluation.LargeP

@@ -41,3 +41,17 @@ Tested numerically, each inequality of each case and the final one: no counterex
 
 **Theorem 1.1**: `p = 2`: `C_2 = 1`. `2 < p ≤ 4`: `C_p ≤ 2(J(0)+V(1))`; the last display of Lemma 6.4: with `x = u/…`: `2∫_0^{2/p}sin²(pπx/2)/(πx)²dx = p∫_0^1sinc²(πu)du = (p/2)(1-2∫_1^∞sinc²πu du)` and `V(1)`: `x = 1+2(u-1)/p`, `sin²(pπ(x-1)/2) = sin²πu`, `x = (2u+p-2)/p`, `2V(1) = 2·(2/p)∫_1^∞sin²(πu)p²/(π²(2u+p-2)²)du = 4p∫_1^∞sinc²(πu)u²/(2u+p-2)²du`. And `p - 4pu²/(2u+p-2)² = p(p-2)(4u+p-2)/(2u+p-2)²`. ✓.
 **`pointConst_lt_half`**: `2 < p ≤ 4`: the integral is positive. `p > 4`: `k = ⌈p/4⌉`, `2 < p/k ≤ 4`, Lemma 2.1.
+
+## Implementation notes
+* The written proof is correct as it stands (after the corrections of `reviews/rv1_C.md`); no step failed.
+* `integral_kernelK_le` is proved in the new file `PointEvaluation/Combinatorics.lean`, in abstract form (`Comb.Data.integral_le`): data
+  `h`, `τ` (`τ 0 = 0`, `τ (n+1) = t n`) and a function `g` given on each level, to be instantiated with `g = K_+²`. It does not use `level`.
+* Integrals with `S(u - x)` are written `D.F x`; the reflected pieces "arr" `∫ S(η - y) w` are `∫ F (η - h)`, by periodicity. The gluing (4)
+  is one lemma (`glue`) covering both forms.
+* (R') and (Z') are the predicates `R`, `Z`; cases: `R_case1`–`R_case3`, `Z_caseAB` (a, b), `Z_caseC1`, `Z_caseC2` (c). The induction is on a
+  natural number `N` with `X ≤ x + N c`, `c = min(1/2, 2 - 2h)`. The step of size `3 - 4h` (case c) is `≥ c` since it exceeds `1/2`.
+* End of the proof: both `t_1 < h` and `t_1 ≥ h` lead to the same lemma `T_zero_le_special`; it uses `∫_0^{t_1} g ≤ J(0)` in both situations.
+  Of (R') at `z = 2 - 2h` only the first alternative survives, as in the plan.
+* `UpperBound.lean` uses `import all PointEvaluation.PowerFormula` to unfold `zerosBetween` (its body is not exposed by that module).
+* Theorem 1.1: `∫_0^∞ sinc²(πu) du = 1/2` is obtained from `isExtremal_two_iff` and `pointConst_two` (Corollary 3.8), not from the Dirichlet
+  integral.
