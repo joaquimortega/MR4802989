@@ -41,3 +41,8 @@ Mistakes, clarifications and simplifications found while formalizing O. F. Brevi
 10. *Theorem 1.3 (a).* The chain of divisors is not needed: one `K` with `2K C_{1/K}≥c_0-ε` is enough.
 11. *Theorem 8.1.* Dominated convergence, with `||a+b|^p-|a|^p|≤C|b||a|^{p-1}` for `p≤1`, instead of the expansion with an error `O(ε^{p+1})`. Lemma 8.2 is not needed for it.
 12. *Lemma 8.4.* The theorem of Duffin and Schaeffer is not needed: `ωφ_p^k` is in `L²` for `2k≥p`, so `ω` has polynomial growth off the real axis, and it is a polynomial by the theorem of Phragmén and Lindelöf.
+13. *Lemma 4.2.* The points need not be distinct: it is enough that every bounded interval contains finitely many, with repetitions.
+14. *Lemma 4.4.* Lemma 4.1, the inequality of the arithmetic and geometric means, and the Beta function are not needed: there is a pointwise bound of `Ψ_{n+1}` by `Ψ_n(μ_n)`, and `Ψ_n≥cΨ_n(ξ_n)` near `ξ_n`, because the logarithmic derivative of `Ψ_n` vanishes at `ξ_n` and is bounded there. The cases `ξ_n>μ_n` and `ξ_n<μ_n` are the reflection of each other.
+15. *Theorem 1.2, upper bound.* When `‖f''‖_∞` is close to `π²`, counting the points where `|f|` is close to `1` is replaced by one inequality. If `|f'(x_0)|>π-η`, the formula of M. Riesz (7.7) at `x_0` gives a point `x_0+n+½` outside `(-1,1)` where `|f|≥1-2η`.
+16. *Corollary 7.4.* `2ab≤a²+b²` is enough in place of the Cauchy–Schwarz inequality.
+17. *Theorem 8.6, corrected.* Near a zero `a` of `φ_p`, Lemma 4.1 for `φ_p(x)/(x-a)` compares its value with its mean over a neighbourhood. The maximum of `Ψ_n` is not needed.
