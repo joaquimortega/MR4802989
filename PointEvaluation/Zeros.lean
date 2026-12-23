@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PointEvaluation.Basic
+public import TauCeti.Analysis.Complex.DivisorFactorization
 public import TauCeti.Analysis.Complex.Hadamard.OrderOne
 public import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
 
@@ -53,24 +54,23 @@ private theorem orderLE_one_of_isExpTypeLE (ht : AnalysisToolkit.IsExpTypeLE t f
     calc a * ‖z‖ ≤ a * a ^ (b - 1)⁻¹ := mul_le_mul_of_nonneg_left h2 ha0
       _ ≤ a * a ^ (b - 1)⁻¹ + ‖z‖ ^ b := le_add_of_nonneg_right (Real.rpow_nonneg hr0 _)
 
-private theorem toNat_divisor_eq (hf : Differentiable ℂ f) (ρ : ℂ) :
-    (MeromorphicOn.divisor f Set.univ ρ).toNat = analyticOrderNatAt f ρ := by
-  have hfa : AnalyticOnNhd ℂ f Set.univ := fun w _ ↦ hf.analyticAt w
-  rw [MeromorphicOn.AnalyticOnNhd.divisor_apply hfa (Set.mem_univ ρ), analyticOrderNatAt]
-  cases analyticOrderAt f ρ <;> simp
-
+/-- Hadamard's factorization `f(z) = f(0) e^{bz} P(z)`, where `b = f'(0)/f(0)` and `P` is the
+canonical product of genus one over the zeros of `f`. -/
 private theorem hadamard_eq (hf : Differentiable ℂ f) (ht : AnalysisToolkit.IsExpTypeLE t f)
     (h0 : f 0 ≠ 0) (z : ℂ) :
     f z = f 0 * Complex.exp (logDeriv f 0 * z) * TauCeti.divisorProductOne f z :=
   (orderLE_one_of_isExpTypeLE ht).eq_mul_cexp_logDeriv_mul_divisorProductOne hf h0 z
 
+/-- The canonical product of genus one converges unconditionally, each zero `ρ` repeated according
+to its multiplicity. -/
 private theorem hadamard_hasProd (hf : Differentiable ℂ f)
     (ht : AnalysisToolkit.IsExpTypeLE t f) (z : ℂ) :
     HasProd (fun ρ : ℂ ↦ ((1 - ρ⁻¹ * z) * Complex.exp (ρ⁻¹ * z)) ^ analyticOrderNatAt f ρ)
       (TauCeti.divisorProductOne f z) := by
   have h := TauCeti.hasProd_divisorProductOne
     ((orderLE_one_of_isExpTypeLE ht).summable_divisor_toNat_mul_norm_inv_sq hf (by norm_num)) z
-  simpa only [toNat_divisor_eq hf, Complex.weierstrassFactor_one_left] using h
+  simpa only [hf.divisor_univ_eq_analyticOrderNatAt, Int.toNat_natCast,
+    Complex.weierstrassFactor_one_left] using h
 
 /-- A nonzero entire function has finitely many zeros in a bounded set of real numbers. -/
 theorem finite_realZeros_inter_Icc (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) (a b : ℝ) :
@@ -103,6 +103,7 @@ theorem conj_apply_conj_of_real (hf : Differentiable ℂ f) (hr : ∀ x : ℝ, (
     (fun w _ ↦ hg.analyticAt w) (fun w _ ↦ hf.analyticAt w) h3
   exact congrFun h4 z
 
+/-- If `f` is real on `ℝ`, then `f'(0)/f(0)` is real. -/
 private theorem im_logDeriv_zero (hf : Differentiable ℂ f) (hr : ∀ x : ℝ, (f x).im = 0) :
     (logDeriv f 0).im = 0 := by
   have h1 : HasDerivAt (fun x : ℝ ↦ (f x).im) (deriv f 0).im 0 := by

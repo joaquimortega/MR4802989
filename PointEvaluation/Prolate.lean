@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PointEvaluation.Basic
+public import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+public import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
 # Concentration of the functions of `PW²` on an interval (Section 3.3)
@@ -83,7 +85,7 @@ private lemma setIntegral_norm_inner_sq_le {E : Type*} [NormedAddCommGroup E]
   have h3 : (∫ z, F z ∂(ν.prod ν)) ^ 2 ≤ G ^ 2 * H ^ 2 := by
     have hmem : ∀ φ : ℝ × ℝ → ℝ, Continuous φ → MemLp φ 2 (ν.prod ν) := fun φ hφ ↦
       (memLp_two_iff_integrable_sq hφ.aestronglyMeasurable).2 (hcont _ (hφ.pow 2))
-    refine (integral_mul_sq_le (fun z ↦ by positivity) (fun z ↦ abs_nonneg _)
+    refine (TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
       (hmem _ hu) (hmem _ hv)).trans ?_
     have e1 : ∫ z, (‖g z.1‖ * ‖g z.2‖) ^ 2 ∂(ν.prod ν) = G ^ 2 := by
       simp only [mul_pow]
@@ -118,29 +120,24 @@ private lemma memLp_of_mem_PW (hf : f ∈ PW 2) : MemLp (fun x : ℝ ↦ f x) 2 
   have h := hf.2.2
   rwa [ENNReal.ofReal_ofNat] at h
 
-private lemma comp_add_mem (hf : f ∈ PW 2) (a : ℝ) : (fun z ↦ f (z + a)) ∈ PW 2 :=
-  AnalysisToolkit.comp_add_ofReal_mem_paleyWienerLp hf a
-
-private lemma comp_neg_mem (hf : f ∈ PW 2) : (fun z ↦ f (-z)) ∈ PW 2 := by
-  have h := AnalysisToolkit.comp_ofReal_mul_mem_paleyWienerLp hf (a := -1) (by norm_num)
-  rw [abs_neg, abs_one, one_mul] at h
-  simp only [Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul] at h
-  exact h
-
+/-- The reproducing formula of `PW 2` at a real point. -/
 private lemma integral_mul_sinc_sub (hf : f ∈ PW 2) (x : ℝ) :
     ∫ y : ℝ, f y * (Real.sinc (Real.pi * (x - y)) : ℂ) = f x := by
-  have h := integral_mul_sinc (comp_add_mem hf x)
+  have h := integral_mul_sinc
+    (AnalysisToolkit.comp_add_ofReal_mem_paleyWienerLp hf x : (fun z ↦ f (z + x)) ∈ PW 2)
   simp only [zero_add, ← Complex.ofReal_add] at h
   rw [← h, ← integral_add_right_eq_self (fun y : ℝ ↦ f y * (Real.sinc (Real.pi * (x - y)) : ℂ)) x]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [sub_add_cancel_right, mul_neg, Real.sinc_neg]
 
+/-- `y ↦ sinc π(x - y)` is in `L²(ℝ)`. -/
 private lemma memLp_sinc_sub (x : ℝ) :
     MemLp (fun y : ℝ ↦ (Real.sinc (Real.pi * (x - y)) : ℂ)) 2 := by
   have h : MemLp (fun y : ℝ ↦ (Real.sinc (Real.pi * y) : ℂ)) 2 := by
     simpa only [kernel_ofReal] using memLp_of_mem_PW kernel_mem_PW
   exact h.comp_measurePreserving (Measure.measurePreserving_sub_left volume x)
 
+/-- `y ↦ k_s(x, y)` is in `L²(ℝ)`. -/
 private lemma memLp_parityKernel (s x : ℝ) :
     MemLp (fun y : ℝ ↦ (parityKernel s x y : ℂ)) 2 := by
   have h2 := (memLp_sinc_sub (-x)).const_mul (s : ℂ)
@@ -154,14 +151,17 @@ private lemma memLp_parityKernel (s x : ℝ) :
 /-- The part of parity `s` of `g`. -/
 private noncomputable def parityPart (s : ℝ) (g : ℂ → ℂ) (z : ℂ) : ℂ := (g z + s * g (-z)) / 2
 
+/-- The even and odd parts of a function of `PW 2` are in `PW 2`. -/
 private lemma parityPart_mem (s : ℝ) (hf : f ∈ PW 2) : parityPart s f ∈ PW 2 := by
   have h : parityPart s f = (2⁻¹ : ℂ) • (f + (s : ℂ) • fun z ↦ f (-z)) := by
     funext z
     simp only [parityPart, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
     ring
   rw [h]
-  exact Submodule.smul_mem _ _ (Submodule.add_mem _ hf (Submodule.smul_mem _ _ (comp_neg_mem hf)))
+  exact Submodule.smul_mem _ _
+    (Submodule.add_mem _ hf (Submodule.smul_mem _ _ (comp_neg_mem_PW hf)))
 
+/-- `k_s` reproduces the functions of parity `s` of `PW 2`. -/
 private lemma integral_parityPart_mul_parityKernel (hf : f ∈ PW 2) {s : ℝ} (hs : s ^ 2 = 1)
     (x : ℝ) : ∫ y : ℝ, parityPart s f y * (parityKernel s x y : ℂ) = parityPart s f x := by
   have hg := parityPart_mem s hf
@@ -195,9 +195,11 @@ private lemma integral_parityPart_mul_parityKernel (hf : f ∈ PW 2) {s : ℝ} (
   have hs' : (s : ℂ) ^ 2 = 1 := by exact_mod_cast hs
   linear_combination (g x / 2) * hs'
 
+/-- `∫ k_s(x', y) k_s(x, y) dy = k_s(x', x)`. -/
 private lemma integral_parityKernel_mul {s : ℝ} (hs : s ^ 2 = 1) (x x' : ℝ) :
     ∫ y : ℝ, parityKernel s x' y * parityKernel s x y = parityKernel s x' x := by
-  have hm := comp_add_mem kernel_mem_PW (-x')
+  have hm : (fun z ↦ TauCeti.paleyWienerKernel Real.pi 0 (z + (-x' : ℝ))) ∈ PW 2 :=
+    AnalysisToolkit.comp_add_ofReal_mem_paleyWienerLp kernel_mem_PW (-x')
   have e : ∀ y : ℝ,
       parityPart s (fun z ↦ TauCeti.paleyWienerKernel Real.pi 0 (z + (-x' : ℝ))) y
         = (parityKernel s x' y : ℂ) := fun y ↦ by
@@ -212,6 +214,7 @@ private lemma integral_parityKernel_mul {s : ℝ} (hs : s ^ 2 = 1) (x x' : ℝ) 
   rw [integral_complex_ofReal] at h
   exact_mod_cast h
 
+/-- The Hilbert–Schmidt bound for the part of parity `s`, on a centred interval. -/
 private lemma setIntegral_parityPart_le (hf : f ∈ PW 2) {s : ℝ} (hs : s ^ 2 = 1) {δ H : ℝ}
     (hH : 0 ≤ H)
     (h : ∫ x in Icc (-δ) δ, ∫ y in Icc (-δ) δ, parityKernel s x y ^ 2 ≤ H ^ 2) :
@@ -260,9 +263,11 @@ private lemma setIntegral_parityPart_le (hf : f ∈ PW 2) {s : ℝ} (hs : s ^ 2 
   simp only [e1, e2] at hmain
   exact hmain
 
+/-- `|f|²` is integrable on `ℝ` for `f ∈ PW 2`. -/
 private lemma integrable_normSq (hf : f ∈ PW 2) : Integrable fun x : ℝ ↦ ‖f x‖ ^ 2 :=
   (memLp_of_mem_PW hf).integrable_norm_pow two_ne_zero
 
+/-- The parallelogram law for the even and odd parts. -/
 private lemma normSq_add_normSq_neg (g : ℂ → ℂ) (x : ℝ) :
     ‖g x‖ ^ 2 + ‖g (-x : ℝ)‖ ^ 2
       = 2 * (‖parityPart 1 g x‖ ^ 2 + ‖parityPart (-1) g x‖ ^ 2) := by
@@ -277,7 +282,7 @@ theorem setIntegral_normSq_le_of_hilbertSchmidt (hf : f ∈ PW 2) {δ H : ℝ} (
       ∫ x in Icc (-δ) δ, ∫ y in Icc (-δ) δ, parityKernel s x y ^ 2 ≤ H ^ 2) (μ : ℝ) :
     ∫ x in Icc (μ - δ) (μ + δ), ‖f x‖ ^ 2 ≤ H * ∫ x : ℝ, ‖f x‖ ^ 2 := by
   set g : ℂ → ℂ := fun z ↦ f (z + μ) with hgdef
-  have hg : g ∈ PW 2 := comp_add_mem hf μ
+  have hg : g ∈ PW 2 := AnalysisToolkit.comp_add_ofReal_mem_paleyWienerLp hf μ
   have hδ' : -δ ≤ δ := by linarith
   have eJ : ∫ x in Icc (μ - δ) (μ + δ), ‖f x‖ ^ 2 = ∫ x in (-δ)..δ, ‖g x‖ ^ 2 := by
     rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith),
@@ -297,7 +302,7 @@ theorem setIntegral_normSq_le_of_hilbertSchmidt (hf : f ∈ PW 2) {δ H : ℝ} (
     have h2 := intervalIntegral.integral_congr (μ := volume) (a := -δ) (b := δ)
       (fun x _ ↦ normSq_add_normSq_neg g x)
     rw [intervalIntegral.integral_add (hci g hg) (by
-          simpa only [Complex.ofReal_neg] using hci _ (comp_neg_mem hg)), hn,
+          simpa only [Complex.ofReal_neg] using hci _ (comp_neg_mem_PW hg)), hn,
       intervalIntegral.integral_const_mul, intervalIntegral.integral_add
         (hci _ (parityPart_mem 1 hg)) (hci _ (parityPart_mem (-1) hg))] at h2
     linarith
@@ -307,7 +312,7 @@ theorem setIntegral_normSq_le_of_hilbertSchmidt (hf : f ∈ PW 2) {δ H : ℝ} (
       integral_neg_eq_self (fun x : ℝ ↦ ‖g x‖ ^ 2) volume
     have h2 := integral_congr_ae (μ := volume) (.of_forall fun x ↦ normSq_add_normSq_neg g x)
     rw [integral_add (integrable_normSq hg) (by
-          simpa only [Complex.ofReal_neg] using integrable_normSq (comp_neg_mem hg)), hn,
+          simpa only [Complex.ofReal_neg] using integrable_normSq (comp_neg_mem_PW hg)), hn,
       integral_const_mul, integral_add (integrable_normSq (parityPart_mem 1 hg))
         (integrable_normSq (parityPart_mem (-1) hg))] at h2
     linarith
@@ -321,53 +326,34 @@ theorem setIntegral_normSq_le_of_hilbertSchmidt (hf : f ∈ PW 2) {δ H : ℝ} (
 
 /-! ### Moments of the square `[-1, 1]²` -/
 
+/-- Euler's beta integral on `[-1, 1]`. -/
 private lemma integral_one_sub_pow_mul_one_add_pow (n a : ℕ) :
     ∫ v in (-1 : ℝ)..1, (1 - v) ^ a * (1 + v) ^ n
       = 2 ^ (a + n + 1) * a.factorial * n.factorial / (a + n + 1).factorial := by
-  induction n generalizing a with
-  | zero =>
-    simp only [pow_zero, mul_one, add_zero, Nat.factorial_zero, Nat.cast_one]
-    rw [intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ x ^ a), integral_pow,
-      Nat.factorial_succ]
-    have : (a.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 a.factorial_ne_zero
-    rw [show (1 : ℝ) - 1 = 0 by ring, show (1 : ℝ) - -1 = 2 by ring, zero_pow (by omega), sub_zero]
+  have hβ : ∫ t in (0 : ℝ)..1, t ^ n * (1 - t) ^ a
+      = n.factorial * a.factorial / (n + a + 1).factorial := by
+    apply Complex.ofReal_injective
+    rw [← intervalIntegral.integral_ofReal]
     push_cast
-    field_simp
-  | succ n ih =>
-    have hu : ∀ x : ℝ, HasDerivAt (fun v ↦ (1 + v) ^ (n + 1)) ((n + 1 : ℕ) * (1 + x) ^ n) x :=
-      fun x ↦ by simpa using ((hasDerivAt_id x).const_add 1).fun_pow (n + 1)
-    have hv : ∀ x : ℝ,
-        HasDerivAt (fun v : ℝ ↦ -(1 - v) ^ (a + 1) / (a + 1 : ℕ)) ((1 - x) ^ a) x := by
-      intro x
-      have h := (((hasDerivAt_id x).const_sub 1).fun_pow (a + 1)).fun_neg.div_const
-        ((a + 1 : ℕ) : ℝ)
-      refine h.congr_deriv ?_
-      have : ((a + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero a)
-      simp only [id, Nat.add_sub_cancel]
-      field_simp
-    have h := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := -1) (b := 1)
-      (fun x _ ↦ hu x) (fun x _ ↦ hv x) (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-    have e1 : ∫ v in (-1 : ℝ)..1, (1 - v) ^ a * (1 + v) ^ (n + 1)
-        = ∫ v in (-1 : ℝ)..1, (1 + v) ^ (n + 1) * (1 - v) ^ a := by simp only [mul_comm]
-    have e2 : ∫ v in (-1 : ℝ)..1, ((n + 1 : ℕ) : ℝ) * (1 + v) ^ n
-          * (-(1 - v) ^ (a + 1) / (a + 1 : ℕ))
-        = -(((n + 1 : ℕ) : ℝ) / (a + 1 : ℕ))
-          * ∫ v in (-1 : ℝ)..1, (1 - v) ^ (a + 1) * (1 + v) ^ n := by
-      rw [← intervalIntegral.integral_const_mul]
-      exact intervalIntegral.integral_congr fun v _ ↦ by ring
-    rw [e1, h, e2, ih (a + 1), show (1 : ℝ) - 1 = 0 by ring, show (1 : ℝ) + -1 = 0 by ring,
-      zero_pow (Nat.succ_ne_zero a), zero_pow (Nat.succ_ne_zero n),
-      show a + 1 + n + 1 = a + (n + 1) + 1 by ring, Nat.factorial_succ a, Nat.factorial_succ n]
-    have : ((a + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero a)
-    push_cast at this ⊢
-    field_simp
+    exact Complex.integral_pow_mul_one_sub_pow n a
+  have h := intervalIntegral.smul_integral_comp_mul_add (a := 0) (b := 1)
+    (fun v : ℝ ↦ (1 - v) ^ a * (1 + v) ^ n) 2 (-1)
+  rw [show (2 : ℝ) * 0 + -1 = -1 by ring, show (2 : ℝ) * 1 + -1 = 1 by ring, smul_eq_mul] at h
+  have e : ∀ t : ℝ, (1 - (2 * t + -1)) ^ a * (1 + (2 * t + -1)) ^ n
+      = 2 ^ (a + n) * (t ^ n * (1 - t) ^ a) := fun t ↦ by
+    rw [show 1 - (2 * t + -1) = 2 * (1 - t) by ring, show 1 + (2 * t + -1) = 2 * t by ring,
+      mul_pow, mul_pow, pow_add]
     ring
+  rw [← h]
+  simp only [e]
+  rw [intervalIntegral.integral_const_mul, hβ, add_comm n a, pow_succ]
+  ring
 
 /-- The moment `∫∫_{[-1,1]²} (u - v)^m (u + v)^n`. -/
 private noncomputable def moment (m n : ℕ) : ℝ :=
   ∫ v in (-1 : ℝ)..1, ∫ u in (-1 : ℝ)..1, (u - v) ^ m * (u + v) ^ n
 
+/-- The moments with `m` odd vanish, by the symmetry `u ↔ v`. -/
 private lemma moment_of_odd {m : ℕ} (hm : Odd m) (n : ℕ) : moment m n = 0 := by
   have h : moment m n = -moment m n := by
     have hc : Continuous fun z : ℝ × ℝ ↦ (z.1 - z.2) ^ m * (z.1 + z.2) ^ n := by fun_prop
@@ -386,6 +372,7 @@ private lemma moment_of_odd {m : ℕ} (hm : Odd m) (n : ℕ) : moment m n = 0 :=
     ring
   linarith
 
+/-- The closed form of the moments with `m` and `n` even. -/
 private lemma moment_of_even {m n : ℕ} (hm : Even m) (hn : Even n) :
     moment m n = 2 ^ (m + n + 3) * m.factorial * n.factorial / (m + n + 2).factorial := by
   have hm1 : Odd (m + 1) := hm.add_one
@@ -450,77 +437,44 @@ private lemma moment_of_even {m n : ℕ} (hm : Even m) (hn : Even n) :
 
 /-! ### Taylor's polynomials of `sinc` -/
 
+/-- The first `N` nonzero terms of the Taylor series of `sin`. -/
 private noncomputable def sinSum (N : ℕ) (x : ℝ) : ℝ :=
   ∑ j ∈ Finset.range N, (-1) ^ j * x ^ (2 * j + 1) / (2 * j + 1).factorial
 
-private noncomputable def cosSum (N : ℕ) (x : ℝ) : ℝ :=
-  ∑ j ∈ Finset.range N, (-1) ^ j * x ^ (2 * j) / (2 * j).factorial
-
-private lemma pow_div_factorial_deriv (k : ℕ) (x : ℝ) :
-    HasDerivAt (fun y : ℝ ↦ y ^ (k + 1) / (k + 1).factorial) (x ^ k / k.factorial) x := by
-  refine ((hasDerivAt_pow (k + 1) x).div_const _).congr_deriv ?_
-  have : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-  rw [Nat.factorial_succ, Nat.add_sub_cancel]
-  push_cast
-  field_simp
-
-private lemma hasDerivAt_sinSum (N : ℕ) (x : ℝ) : HasDerivAt (sinSum N) (cosSum N x) x := by
-  unfold sinSum cosSum
-  refine HasDerivAt.fun_sum fun j _ ↦ ?_
-  simp only [mul_div_assoc]
-  exact (pow_div_factorial_deriv (2 * j) x).const_mul _
-
-private lemma hasDerivAt_cosSum (N : ℕ) (x : ℝ) :
-    HasDerivAt (cosSum (N + 1)) (-sinSum N x) x := by
-  have e : cosSum (N + 1) = fun y : ℝ ↦
-      (∑ j ∈ Finset.range N, (-1) ^ (j + 1) * (y ^ (2 * j + 1 + 1) / (2 * j + 1 + 1).factorial))
-        + 1 := by
-    funext y
-    rw [cosSum, Finset.sum_range_succ']
-    simp only [mul_add_one, mul_div_assoc, mul_zero, pow_zero, Nat.factorial_zero, Nat.cast_one,
-      div_one, mul_one]
-  rw [e, sinSum, ← Finset.sum_neg_distrib]
-  refine (HasDerivAt.fun_sum fun j _ ↦ ?_).add_const 1
-  refine ((pow_div_factorial_deriv (2 * j + 1) x).const_mul _).congr_deriv ?_
-  ring
-
-private lemma abs_le_of_deriv_le {F F' : ℝ → ℝ} {k : ℕ} (hF : ∀ x, HasDerivAt F (F' x) x)
-    (h0 : F 0 = 0) (h : ∀ x, 0 ≤ x → |F' x| ≤ x ^ k / k.factorial) {x : ℝ} (hx : 0 ≤ x) :
-    |F x| ≤ x ^ (k + 1) / (k + 1).factorial := by
-  have h1 := image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := x) (f := F)
-    (f' := F') (B := fun y ↦ y ^ (k + 1) / (k + 1).factorial)
-    (B' := fun y ↦ y ^ k / k.factorial)
-    (fun y _ ↦ (hF y).continuousAt.continuousWithinAt) (fun y _ ↦ (hF y).hasDerivWithinAt)
-    (by simp [h0]) (fun y ↦ pow_div_factorial_deriv k y) (fun y hy ↦ h y hy.1)
-  exact h1 ⟨hx, le_rfl⟩
-
-private lemma abs_sin_sub_sinSum_le (N : ℕ) :
-    ∀ x : ℝ, 0 ≤ x → |Real.sin x - sinSum N x| ≤ x ^ (2 * N + 1) / (2 * N + 1).factorial := by
+/-- The imaginary part of a partial sum of `e^{ix}` is a partial sum of the sine series. -/
+private lemma im_sum_range_mul_I_pow (N : ℕ) (x : ℝ) :
+    (∑ k ∈ Finset.range (2 * N + 1), (x * Complex.I) ^ k / (k.factorial : ℂ)).im = sinSum N x := by
   induction N with
-  | zero =>
-    intro x hx
-    simpa [sinSum, abs_of_nonneg hx] using Real.abs_sin_le_abs (x := x)
+  | zero => simp [sinSum]
   | succ N ih =>
-    have hc : ∀ x : ℝ, 0 ≤ x →
-        |Real.cos x - cosSum (N + 1) x| ≤ x ^ (2 * N + 2) / (2 * N + 2).factorial := by
-      intro x hx
-      refine abs_le_of_deriv_le (F := fun y ↦ Real.cos y - cosSum (N + 1) y)
-        (fun y ↦ (Real.hasDerivAt_cos y).sub (hasDerivAt_cosSum N y)) ?_ (fun y hy ↦ ?_) hx
-      · simp [cosSum, Finset.sum_range_succ']
-      · rw [neg_sub_neg, abs_sub_comm]
-        exact ih y hy
-    intro x hx
-    refine abs_le_of_deriv_le (F := fun y ↦ Real.sin y - sinSum (N + 1) y)
-      (fun y ↦ (Real.hasDerivAt_sin y).sub (hasDerivAt_sinSum (N + 1) y)) ?_ hc hx
-    simp [sinSum]
+    have hodd : (x * Complex.I) ^ (2 * N + 1)
+        = (((-1) ^ N * x ^ (2 * N + 1) : ℝ) : ℂ) * Complex.I := by
+      rw [mul_pow, pow_succ Complex.I, pow_mul Complex.I, Complex.I_sq]
+      push_cast
+      ring
+    have heven : (x * Complex.I) ^ (2 * N + 1 + 1)
+        = (((-1) ^ (N + 1) * x ^ (2 * N + 2) : ℝ) : ℂ) := by
+      rw [mul_pow, show 2 * N + 1 + 1 = 2 * (N + 1) by ring, pow_mul Complex.I, Complex.I_sq]
+      push_cast
+      ring
+    rw [show 2 * (N + 1) + 1 = 2 * N + 1 + 1 + 1 by ring, Finset.sum_range_succ,
+      Finset.sum_range_succ, Complex.add_im, Complex.add_im, ih, hodd, heven,
+      Complex.div_natCast_im, Complex.div_natCast_im, Complex.im_ofReal_mul, Complex.I_im,
+      Complex.ofReal_im, zero_div, add_zero, mul_one, sinSum, sinSum, Finset.sum_range_succ]
 
+/-- Taylor's bound for `sin`, on the whole real line. -/
+private lemma abs_sin_sub_sinSum_le (N : ℕ) (x : ℝ) :
+    |Real.sin x - sinSum N x| ≤ |x| ^ (2 * N + 1) / (2 * N + 1).factorial := by
+  have h := (Complex.abs_im_le_norm _).trans
+    (Complex.norm_exp_sub_sum_range_le_of_re_nonpos (x * Complex.I) (2 * N + 1) (by simp))
+  rw [Complex.sub_im, Complex.exp_ofReal_mul_I_im, im_sum_range_mul_I_pow] at h
+  simpa using h
+
+/-- Taylor's bound for `sinc`, on the whole real line. -/
 private lemma abs_sinc_sub_le (N : ℕ) (x : ℝ) :
     |Real.sinc x - ∑ j ∈ Finset.range N, (-1) ^ j * x ^ (2 * j) / (2 * j + 1).factorial|
       ≤ x ^ (2 * N) / (2 * N + 1).factorial := by
-  wlog hx : 0 ≤ x generalizing x
-  · have h := this (-x) (by linarith)
-    simpa only [Real.sinc_neg, (even_two_mul _).neg_pow] using h
-  rcases hx.eq_or_lt with rfl | hx
+  rcases eq_or_ne x 0 with rfl | hx
   · rcases N with _ | N
     · simp
     · simp [Finset.sum_range_succ']
@@ -530,20 +484,24 @@ private lemma abs_sinc_sub_le (N : ℕ) (x : ℝ) :
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [pow_succ]
     field_simp
-  rw [e, Real.sinc_of_ne_zero hx.ne', ← sub_div, abs_div, abs_of_pos hx, div_le_iff₀ hx]
-  refine (abs_sin_sub_sinSum_le N x hx.le).trans_eq ?_
-  rw [pow_succ]
+  rw [e, Real.sinc_of_ne_zero hx, ← sub_div, abs_div, div_le_iff₀ (abs_pos.2 hx)]
+  refine (abs_sin_sub_sinSum_le N x).trans_eq ?_
+  rw [pow_succ, (even_two_mul N).pow_abs]
   ring
 
 /-! ### The rational bound -/
 
+/-- The coefficient of `w^(2j)` in the Taylor series of `sinc (c w)`. -/
 private def coeffQ (c : ℚ) (j : ℕ) : ℚ := (-c ^ 2) ^ j / (2 * j + 1).factorial
 
+/-- The rational value of the moment with even exponents `m` and `n`. -/
 private def momentQ (m n : ℕ) : ℚ :=
   2 ^ (m + n + 3) * m.factorial * n.factorial / (m + n + 2).factorial
 
+/-- The bound of the error of Taylor's polynomial of `sinc (c w)` for `|w| ≤ 2`. -/
 private def errQ (N : ℕ) (c : ℚ) : ℚ := (2 * c) ^ (2 * N) / (2 * N + 1).factorial
 
+/-- Half of the integral over `[-1,1]²` of the square of the polynomial kernel of parity `s`. -/
 private def sumQ (N : ℕ) (c s : ℚ) : ℚ :=
   ∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N,
     coeffQ c j * coeffQ c k * (momentQ (2 * j + 2 * k) 0 + s * momentQ (2 * j) (2 * k))
@@ -552,9 +510,11 @@ private def sumQ (N : ℕ) (c s : ℚ) : ℚ :=
 private def boundQ (N : ℕ) (c s : ℚ) : ℚ :=
   c ^ 2 * (2 * sumQ N c s + 32 * errQ N c + 16 * errQ N c ^ 2) / (4 * (3141592 / 1000000) ^ 2)
 
+/-- Taylor's polynomial of `w ↦ sinc (c w)` with `N` terms. -/
 private noncomputable def sincPoly (N : ℕ) (c w : ℝ) : ℝ :=
   ∑ j ∈ Finset.range N, (-c ^ 2) ^ j / (2 * j + 1).factorial * w ^ (2 * j)
 
+/-- The error of `sincPoly` on `[-2, 2]`. -/
 private lemma abs_sinc_sub_sincPoly_le (N : ℕ) {c w : ℝ} (hc : 0 ≤ c) (hw : |w| ≤ 2) :
     |Real.sinc (c * w) - sincPoly N c w| ≤ (2 * c) ^ (2 * N) / (2 * N + 1).factorial := by
   have e : sincPoly N c w
@@ -568,40 +528,45 @@ private lemma abs_sinc_sub_sincPoly_le (N : ℕ) {c w : ℝ} (hc : 0 ≤ c) (hw 
   exact pow_le_pow_left₀ (mul_nonneg hc (abs_nonneg w)) (mul_le_mul_of_nonneg_left hw hc) _
 
 /-- The integral of a continuous function over the square `[-1, 1]²`. -/
-private noncomputable def sq₂ (F : ℝ → ℝ → ℝ) : ℝ :=
+private noncomputable def sqInt (F : ℝ → ℝ → ℝ) : ℝ :=
   ∫ v in (-1 : ℝ)..1, ∫ u in (-1 : ℝ)..1, F u v
 
+/-- The inner integral depends continuously on the outer variable. -/
 private lemma continuous_inner {F : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F)) :
     Continuous fun v ↦ ∫ u in (-1 : ℝ)..1, F u v :=
   intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
     (f := fun v u ↦ F u v) (hF.comp continuous_swap) _ _
 
-private lemma sq₂_add {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F))
+/-- `sqInt` is additive on continuous functions. -/
+private lemma sqInt_add {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F))
     (hG : Continuous (Function.uncurry G)) :
-    sq₂ (fun u v ↦ F u v + G u v) = sq₂ F + sq₂ G := by
-  unfold sq₂
+    sqInt (fun u v ↦ F u v + G u v) = sqInt F + sqInt G := by
+  unfold sqInt
   rw [← intervalIntegral.integral_add ((continuous_inner hF).intervalIntegrable _ _)
     ((continuous_inner hG).intervalIntegrable _ _)]
   refine intervalIntegral.integral_congr fun v _ ↦ intervalIntegral.integral_add ?_ ?_
   · exact (hF.comp (Continuous.prodMk_left v)).intervalIntegrable _ _
   · exact (hG.comp (Continuous.prodMk_left v)).intervalIntegrable _ _
 
-private lemma sq₂_const_mul (a : ℝ) (F : ℝ → ℝ → ℝ) :
-    sq₂ (fun u v ↦ a * F u v) = a * sq₂ F := by
-  simp only [sq₂, intervalIntegral.integral_const_mul]
+/-- Constants factor out of `sqInt`. -/
+private lemma sqInt_const_mul (a : ℝ) (F : ℝ → ℝ → ℝ) :
+    sqInt (fun u v ↦ a * F u v) = a * sqInt F := by
+  simp only [sqInt, intervalIntegral.integral_const_mul]
 
-private lemma sq₂_sum {ι : Type*} (t : Finset ι) {F : ι → ℝ → ℝ → ℝ}
+/-- `sqInt` commutes with finite sums of continuous functions. -/
+private lemma sqInt_sum {ι : Type*} (t : Finset ι) {F : ι → ℝ → ℝ → ℝ}
     (hF : ∀ i, Continuous (Function.uncurry (F i))) :
-    sq₂ (fun u v ↦ ∑ i ∈ t, F i u v) = ∑ i ∈ t, sq₂ (F i) := by
-  unfold sq₂
+    sqInt (fun u v ↦ ∑ i ∈ t, F i u v) = ∑ i ∈ t, sqInt (F i) := by
+  unfold sqInt
   rw [← intervalIntegral.integral_finsetSum fun i _ ↦
     (continuous_inner (hF i)).intervalIntegrable _ _]
   exact intervalIntegral.integral_congr fun v _ ↦ intervalIntegral.integral_finsetSum fun i _ ↦
     ((hF i).comp (Continuous.prodMk_left v)).intervalIntegrable _ _
 
-private lemma sq₂_mono {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F))
+/-- `sqInt` is monotone for inequalities on the square. -/
+private lemma sqInt_mono {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F))
     (hG : Continuous (Function.uncurry G))
-    (h : ∀ u ∈ Icc (-1 : ℝ) 1, ∀ v ∈ Icc (-1 : ℝ) 1, F u v ≤ G u v) : sq₂ F ≤ sq₂ G := by
+    (h : ∀ u ∈ Icc (-1 : ℝ) 1, ∀ v ∈ Icc (-1 : ℝ) 1, F u v ≤ G u v) : sqInt F ≤ sqInt G := by
   refine intervalIntegral.integral_mono_on (by norm_num)
     ((continuous_inner hF).intervalIntegrable _ _)
     ((continuous_inner hG).intervalIntegrable _ _) fun v hv ↦ ?_
@@ -609,22 +574,24 @@ private lemma sq₂_mono {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.
     ((hF.comp (Continuous.prodMk_left v)).intervalIntegrable _ _)
     ((hG.comp (Continuous.prodMk_left v)).intervalIntegrable _ _) fun u hu ↦ h u hu v hv
 
-private lemma sq₂_sincPoly_mul (N : ℕ) (c : ℝ) {a b : ℝ → ℝ → ℝ}
+/-- Expansion of the integral of a product of two Taylor polynomials into moments. -/
+private lemma sqInt_sincPoly_mul (N : ℕ) (c : ℝ) {a b : ℝ → ℝ → ℝ}
     (ha : Continuous (Function.uncurry a)) (hb : Continuous (Function.uncurry b)) :
-    sq₂ (fun u v ↦ sincPoly N c (a u v) * sincPoly N c (b u v))
+    sqInt (fun u v ↦ sincPoly N c (a u v) * sincPoly N c (b u v))
       = ∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N,
         ((-c ^ 2) ^ j / (2 * j + 1).factorial) * ((-c ^ 2) ^ k / (2 * k + 1).factorial)
-          * sq₂ (fun u v ↦ a u v ^ (2 * j) * b u v ^ (2 * k)) := by
+          * sqInt (fun u v ↦ a u v ^ (2 * j) * b u v ^ (2 * k)) := by
   have ha' : Continuous fun z : ℝ × ℝ ↦ a z.1 z.2 := ha
   have hb' : Continuous fun z : ℝ × ℝ ↦ b z.1 z.2 := hb
   simp only [sincPoly, Finset.sum_mul_sum, mul_mul_mul_comm _ (_ ^ (2 * _))]
-  rw [sq₂_sum _ fun j ↦ by unfold Function.uncurry; fun_prop]
+  rw [sqInt_sum _ fun j ↦ by unfold Function.uncurry; fun_prop]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [sq₂_sum _ fun k ↦ by unfold Function.uncurry; fun_prop]
-  exact Finset.sum_congr rfl fun k _ ↦ sq₂_const_mul _ _
+  rw [sqInt_sum _ fun k ↦ by unfold Function.uncurry; fun_prop]
+  exact Finset.sum_congr rfl fun k _ ↦ sqInt_const_mul _ _
 
-private lemma sq₂_sincPoly_sq_le (N : ℕ) (c : ℚ) {s : ℚ} (hs : s ^ 2 = 1) :
-    sq₂ (fun u v ↦ (sincPoly N c (u - v) + s * sincPoly N c (u + v)) ^ 2)
+/-- The square of the polynomial kernel integrates to the rational number `2 * sumQ N c s`. -/
+private lemma sqInt_sincPoly_add_sq (N : ℕ) (c : ℚ) {s : ℚ} (hs : s ^ 2 = 1) :
+    sqInt (fun u v ↦ (sincPoly N c (u - v) + s * sincPoly N c (u + v)) ^ 2)
       = 2 * (sumQ N c s : ℝ) := by
   have hs' : (s : ℝ) ^ 2 = 1 := by exact_mod_cast hs
   have hc : Continuous (sincPoly N c) := by
@@ -636,8 +603,8 @@ private lemma sq₂_sincPoly_sq_le (N : ℕ) (c : ℚ) {s : ℚ} (hs : s ^ 2 = 1
   have hp : Continuous (Function.uncurry fun u v : ℝ ↦ u + v) := by
     unfold Function.uncurry
     fun_prop
-  have hrefl : sq₂ (fun u v ↦ sincPoly N c (u + v) * sincPoly N c (u + v))
-      = sq₂ (fun u v ↦ sincPoly N c (u - v) * sincPoly N c (u - v)) := by
+  have hrefl : sqInt (fun u v ↦ sincPoly N c (u + v) * sincPoly N c (u + v))
+      = sqInt (fun u v ↦ sincPoly N c (u - v) * sincPoly N c (u - v)) := by
     have h := intervalIntegral.integral_comp_neg (a := -1) (b := 1)
       (fun v : ℝ ↦ ∫ u in (-1 : ℝ)..1, sincPoly N c (u - v) * sincPoly N c (u - v))
     rw [neg_neg] at h
@@ -649,21 +616,23 @@ private lemma sq₂_sincPoly_sq_le (N : ℕ) (c : ℚ) {s : ℚ} (hs : s ^ 2 = 1
           + 2 * s * (sincPoly N c (u - v) * sincPoly N c (u + v)) := by
     funext u v
     linear_combination sincPoly N c (u + v) ^ 2 * hs'
-  rw [e, sq₂_add (by unfold Function.uncurry; fun_prop) (by unfold Function.uncurry; fun_prop),
-    sq₂_add (by unfold Function.uncurry; fun_prop) (by unfold Function.uncurry; fun_prop),
-    sq₂_const_mul, hrefl, sq₂_sincPoly_mul N c hm hm, sq₂_sincPoly_mul N c hm hp]
+  rw [e, sqInt_add (by unfold Function.uncurry; fun_prop) (by unfold Function.uncurry; fun_prop),
+    sqInt_add (by unfold Function.uncurry; fun_prop) (by unfold Function.uncurry; fun_prop),
+    sqInt_const_mul, hrefl, sqInt_sincPoly_mul N c hm hm, sqInt_sincPoly_mul N c hm hp]
   simp only [sumQ, Rat.cast_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  have h1 : sq₂ (fun u v ↦ (u - v) ^ (2 * j) * (u - v) ^ (2 * k))
+  have h1 : sqInt (fun u v ↦ (u - v) ^ (2 * j) * (u - v) ^ (2 * k))
       = moment (2 * j + 2 * k) 0 := by
-    simp only [sq₂, moment, pow_add, pow_zero, mul_one]
-  have h2 : sq₂ (fun u v ↦ (u - v) ^ (2 * j) * (u + v) ^ (2 * k)) = moment (2 * j) (2 * k) := rfl
+    simp only [sqInt, moment, pow_add, pow_zero, mul_one]
+  have h2 : sqInt (fun u v ↦ (u - v) ^ (2 * j) * (u + v) ^ (2 * k)) = moment (2 * j) (2 * k) := rfl
   rw [h1, h2, moment_of_even ((even_two_mul j).add (even_two_mul k)) Even.zero,
     moment_of_even (even_two_mul j) (even_two_mul k)]
   simp only [coeffQ, momentQ]
   push_cast
   ring_nf
 
+/-- A rational bound `boundQ N c s ≤ H²` bounds the Hilbert–Schmidt norm of `k_s` on the square
+of half-side `c / π` by `H`. -/
 private lemma integral_parityKernel_sq_le (N : ℕ) {c s : ℚ} (hc : 0 ≤ c) (hs : s ^ 2 = 1) {H : ℝ}
     (hbound : (boundQ N c s : ℝ) ≤ H ^ 2) :
     ∫ x in Icc (-(c / Real.pi)) (c / Real.pi), ∫ y in Icc (-(c / Real.pi)) (c / Real.pi),
@@ -686,8 +655,8 @@ private lemma integral_parityKernel_sq_le (N : ℕ) {c s : ℚ} (hc : 0 ≤ c) (
     simp only [parityKernel, e1, e2, Real.sinc_neg, hR]
     ring
   have heq : ∫ x in Icc (-δ) δ, ∫ y in Icc (-δ) δ, parityKernel s x y ^ 2
-      = δ ^ 2 / 4 * sq₂ (fun u v ↦ R u v ^ 2) := by
-    simp only [hscale, hker, intervalIntegral.integral_const_mul, sq₂]
+      = δ ^ 2 / 4 * sqInt (fun u v ↦ R u v ^ 2) := by
+    simp only [hscale, hker, intervalIntegral.integral_const_mul, sqInt]
     ring
   set e : ℝ := (errQ N c : ℝ) with he
   have he' : e = (2 * c) ^ (2 * N) / (2 * N + 1).factorial := by
@@ -735,16 +704,16 @@ private lemma integral_parityKernel_sq_le (N : ℕ) {c s : ℚ} (hc : 0 ≤ c) (
       (sincPoly N c (u - v) + s * sincPoly N c (u + v)) ^ 2) := by
     unfold Function.uncurry sincPoly
     fun_prop
-  have hconst : sq₂ (fun _ _ ↦ 8 * e + 4 * e ^ 2) = 32 * e + 16 * e ^ 2 := by
-    simp only [sq₂, intervalIntegral.integral_const, smul_eq_mul]
+  have hconst : sqInt (fun _ _ ↦ 8 * e + 4 * e ^ 2) = 32 * e + 16 * e ^ 2 := by
+    simp only [sqInt, intervalIntegral.integral_const, smul_eq_mul]
     ring
-  have hle : sq₂ (fun u v ↦ R u v ^ 2) ≤ 2 * (sumQ N c s : ℝ) + (32 * e + 16 * e ^ 2) := by
-    rw [← sq₂_sincPoly_sq_le N c hs, ← hconst, ← sq₂_add hQc continuous_const]
-    exact sq₂_mono hRc (hQc.add continuous_const) hpt
-  have hpos : 0 ≤ sq₂ (fun u v ↦ R u v ^ 2) := by
-    have h0 : sq₂ (fun _ _ ↦ (0 : ℝ)) = 0 := by simp [sq₂]
+  have hle : sqInt (fun u v ↦ R u v ^ 2) ≤ 2 * (sumQ N c s : ℝ) + (32 * e + 16 * e ^ 2) := by
+    rw [← sqInt_sincPoly_add_sq N c hs, ← hconst, ← sqInt_add hQc continuous_const]
+    exact sqInt_mono hRc (hQc.add continuous_const) hpt
+  have hpos : 0 ≤ sqInt (fun u v ↦ R u v ^ 2) := by
+    have h0 : sqInt (fun _ _ ↦ (0 : ℝ)) = 0 := by simp [sqInt]
     rw [← h0]
-    exact sq₂_mono continuous_const hRc fun u _ v _ ↦ sq_nonneg _
+    exact sqInt_mono continuous_const hRc fun u _ v _ ↦ sq_nonneg _
   have hπ : δ ^ 2 ≤ (c : ℝ) ^ 2 / (3141592 / 1000000) ^ 2 := by
     rw [hδ, div_pow]
     refine div_le_div_of_nonneg_left (sq_nonneg _) (by norm_num) ?_
@@ -758,21 +727,27 @@ private lemma integral_parityKernel_sq_le (N : ℕ) {c s : ℚ} (hc : 0 ≤ c) (
   push_cast
   ring
 
+/-- The even rational inequality for `c = 1.885`. -/
 private lemma boundQ_even_three_fifths : boundQ 10 (1885 / 1000) 1 ≤ (8595 / 10000) ^ 2 := by
   decide +kernel
 
+/-- The odd rational inequality for `c = 1.885`. -/
 private lemma boundQ_odd_three_fifths : boundQ 6 (1885 / 1000) (-1) ≤ (8595 / 10000) ^ 2 := by
   decide +kernel
 
+/-- The even rational inequality for `c = 2`. -/
 private lemma boundQ_even_two : boundQ 10 2 1 ≤ (8813 / 10000) ^ 2 := by
   decide +kernel
 
+/-- The odd rational inequality for `c = 2`. -/
 private lemma boundQ_odd_two : boundQ 6 2 (-1) ≤ (8813 / 10000) ^ 2 := by
   decide +kernel
 
+/-- The even rational inequality for `c = 2.0944`. -/
 private lemma boundQ_even_two_thirds : boundQ 10 (20944 / 10000) 1 ≤ (8973 / 10000) ^ 2 := by
   decide +kernel
 
+/-- The odd rational inequality for `c = 2.0944`. -/
 private lemma boundQ_odd_two_thirds : boundQ 6 (20944 / 10000) (-1) ≤ (8973 / 10000) ^ 2 := by
   decide +kernel
 

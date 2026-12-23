@@ -16,6 +16,8 @@ A function with `IsExpTypeLE t f` has `TauCeti.OrderLE f 1`: `e^{(t+1)|z|} = O(e
 All seven statements are proved in `Zeros.lean`, following the plan.
 * (H) is used with the factors written as `((1 - ρ⁻¹z) e^{ρ⁻¹z}) ^ analyticOrderNatAt f ρ`, `ρ ∈ ℂ` (private `hadamard_hasProd`);
   it needs no `f(0) ≠ 0`.
+* The multiplicities of the divisor are `analyticOrderNatAt` by
+  `Differentiable.divisor_univ_eq_analyticOrderNatAt` (Tau Ceti).
 * Order at most one: `TauCeti.orderLE_of_forall_exists_norm_le_mul_exp_rpow` (private `orderLE_one_of_isExpTypeLE`).
 * Item 5 defines `g(z) = f(z) e^{-iαz} / f(0)` directly and obtains the product form of `g` from (H) afterwards.
 * Item 6 reindexes by `ℕ × Bool` (`Function.Injective.hasProd_iff`, then `HasProd.prod_fiberwise`).

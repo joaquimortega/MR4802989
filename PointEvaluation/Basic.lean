@@ -8,6 +8,7 @@ module
 public import PointEvaluation.Defs
 public import AnalysisToolkit.PaleyWiener.Lattice
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The constant `C_p` and the extremal problem
@@ -26,13 +27,10 @@ namespace PointEval
 
 variable {p q : ℝ} {f φ : ℂ → ℂ}
 
-/-- The functions of `PW^p` are entire. -/
-private lemma differentiable_of_mem_PW (hf : f ∈ PW p) : Differentiable ℂ f := hf.1
-
 /-- `|f|^p` is continuous on `ℝ` for `f ∈ PW^p`. -/
 lemma continuous_norm_rpow (hp : 0 < p) (hf : f ∈ PW p) :
     Continuous fun x : ℝ ↦ ‖f x‖ ^ p :=
-  ((differentiable_of_mem_PW hf).continuous.comp Complex.continuous_ofReal).norm.rpow_const
+  (hf.1.continuous.comp Complex.continuous_ofReal).norm.rpow_const
     fun _ ↦ Or.inr hp.le
 
 /-- `‖f‖_p^p` is nonnegative. -/
@@ -59,7 +57,14 @@ lemma kernel_mem :
   funext z
   exact (TauCeti.paleyWienerKernel_def _ _ _).symm
 
-/-- The power trick: `z ↦ f (z / k) ^ k` has type at most `π`. -/
+/-- `PW^p` is stable under `z ↦ -z`. -/
+lemma comp_neg_mem_PW (hf : f ∈ PW p) : (fun z ↦ f (-z)) ∈ PW p := by
+  have h := AnalysisToolkit.comp_ofReal_mul_mem_paleyWienerLp hf (a := -1) (by norm_num)
+  rw [abs_neg, abs_one, one_mul] at h
+  simp only [Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul] at h
+  exact h
+
+/-- The power trick: if `f ∈ PW^r` then `z ↦ f (z / k) ^ k` is in `PW^{r/k}`. -/
 private lemma comp_div_pow_mem {k : ℕ} (hk : 0 < k) {r : ℝ≥0∞}
     (hf : f ∈ AnalysisToolkit.paleyWienerLp Real.pi r) :
     (fun z ↦ f (((k : ℝ)⁻¹ : ℝ) * z) ^ k) ∈
@@ -82,6 +87,7 @@ theorem integrable_norm_rpow_of_mem_PW (hp : 0 < p) (hf : f ∈ PW p) :
   have h := hf.2.2.integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
   simpa only [ENNReal.toReal_ofReal hp.le] using h
 
+/-- Some constant satisfies (1.1) at the origin (Plancherel–Pólya). -/
 private lemma exists_const (hp : 0 < p) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ PW p, ‖f 0‖ ^ p ≤ C * normPow p f := by
   refine ⟨2 * Real.exp (p * |Real.pi| * 1) / (Real.pi * 1), by positivity, fun f hf ↦ ?_⟩
@@ -97,6 +103,7 @@ private lemma exists_const (hp : 0 < p) :
   exact (ENNReal.ofReal_le_ofReal_iff
     (mul_nonneg (by positivity) (normPow_nonneg p f))).1 h
 
+/-- The infimum defining `C_p` is attained. -/
 private lemma pointConst_mem (hp : 0 < p) :
     pointConst p ∈ {C : ℝ | 0 ≤ C ∧ ∀ f ∈ PW p, ‖f 0‖ ^ p ≤ C * normPow p f} := by
   refine IsClosed.csInf_mem ?_ (exists_const hp) ⟨0, fun C hC ↦ hC.1⟩
@@ -106,12 +113,13 @@ private lemma pointConst_mem (hp : 0 < p) :
   exact isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦
     isClosed_le continuous_const (continuous_id.mul continuous_const)
 
+/-- `C_p` is nonnegative. -/
 private lemma pointConst_nonneg (hp : 0 < p) : 0 ≤ pointConst p := (pointConst_mem hp).1
 
 /-- (1.1) at the origin, with the constant `C_p`. -/
 theorem norm_rpow_le_pointConst_mul (hp : 0 < p) (hf : f ∈ PW p) :
-    ‖f 0‖ ^ p ≤ pointConst p * normPow p f := by
-  exact (pointConst_mem hp).2 f hf
+    ‖f 0‖ ^ p ≤ pointConst p * normPow p f :=
+  (pointConst_mem hp).2 f hf
 
 /-- (1.1) at every real point. -/
 theorem norm_rpow_ofReal_le_pointConst_mul (hp : 0 < p) (hf : f ∈ PW p) (x : ℝ) :
@@ -125,9 +133,10 @@ theorem norm_rpow_ofReal_le_pointConst_mul (hp : 0 < p) (hf : f ∈ PW p) (x : �
 
 /-- `C_p` is the smallest constant in (1.1). -/
 theorem pointConst_le {C : ℝ} (hC : 0 ≤ C) (h : ∀ f ∈ PW p, ‖f 0‖ ^ p ≤ C * normPow p f) :
-    pointConst p ≤ C := by
-  exact csInf_le ⟨0, fun _ h ↦ h.1⟩ ⟨hC, h⟩
+    pointConst p ≤ C :=
+  csInf_le ⟨0, fun _ h ↦ h.1⟩ ⟨hC, h⟩
 
+/-- `C_p` is positive. -/
 theorem pointConst_pos (hp : 0 < p) : 0 < pointConst p := by
   obtain ⟨k, hk⟩ := exists_nat_gt (2 / p)
   have hk' : (0 : ℝ) < k := lt_trans (by positivity) hk
@@ -380,15 +389,10 @@ theorem IsExtremal.im_ofReal_eq_zero (hp : 0 < p) (hφ : IsExtremal p φ) (x : �
 
 /-- The function `z ↦ φ(-z)` is a solution of (1.6) if `φ` is. -/
 theorem IsExtremal.comp_neg (hφ : IsExtremal p φ) : IsExtremal p fun z ↦ φ (-z) := by
-  have hm : (fun z ↦ φ (-z)) ∈ PW p := by
-    have h := AnalysisToolkit.comp_ofReal_mul_mem_paleyWienerLp hφ.1 (a := -1) (by norm_num)
-    rw [abs_neg, abs_one, one_mul] at h
-    simp only [Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul] at h
-    exact h
   have e : normPow p (fun z ↦ φ (-z)) = normPow p φ := by
     simp only [normPow, ← Complex.ofReal_neg]
     exact integral_neg_eq_self (fun y : ℝ ↦ ‖φ y‖ ^ p) volume
-  exact ⟨hm, by simpa using hφ.2.1, fun f hf h ↦ e.trans_le (hφ.2.2 f hf h)⟩
+  exact ⟨comp_neg_mem_PW hφ.1, by simpa using hφ.2.1, fun f hf h ↦ e.trans_le (hφ.2.2 f hf h)⟩
 
 /-- (1.2): the reproducing formula at the origin in `PW^2`. -/
 theorem integral_mul_sinc (hf : f ∈ PW 2) :
@@ -399,26 +403,16 @@ theorem integral_mul_sinc (hf : f ∈ PW 2) :
   rw [TauCeti.paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel Real.pi_pos.le hψ 0]
   simp only [kernel_ofReal, Complex.conj_ofReal]
 
+/-- `∫ sinc² πx dx = 1`. -/
 private lemma integral_sinc_sq : ∫ x : ℝ, Real.sinc (Real.pi * x) ^ 2 = 1 := by
   have h := TauCeti.integral_norm_paleyWienerKernel_ofReal_sq Real.pi_pos.le 0
   rw [Complex.ofReal_zero, div_self Real.pi_ne_zero] at h
   simpa only [kernel_ofReal, Complex.norm_real, Real.norm_eq_abs, sq_abs] using h
 
+/-- `x ↦ sinc πx` is in `L²(ℝ)`. -/
 private lemma memLp_sinc : MemLp (fun x : ℝ ↦ Real.sinc (Real.pi * x)) 2 := by
   have h : MemLp (fun x : ℝ ↦ TauCeti.paleyWienerKernel Real.pi 0 x) 2 := kernel_mem.2.2
   simpa only [kernel_ofReal, Complex.ofReal_re, RCLike.re_to_complex] using h.re
-
-/-- Cauchy–Schwarz for nonnegative real functions. -/
-lemma integral_mul_sq_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {u v : α → ℝ}
-    (hu0 : ∀ x, 0 ≤ u x) (hv0 : ∀ x, 0 ≤ v x) (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
-    (∫ x, u x * v x ∂μ) ^ 2 ≤ (∫ x, u x ^ 2 ∂μ) * ∫ x, v x ^ 2 ∂μ := by
-  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ) Real.HolderConjugate.two_two
-    (.of_forall hu0) (.of_forall hv0) (by simpa using hu) (by simpa using hv)
-  simp only [Real.rpow_two, ← Real.sqrt_eq_rpow] at h
-  have h0 : 0 ≤ ∫ x, u x * v x ∂μ := integral_nonneg fun x ↦ mul_nonneg (hu0 x) (hv0 x)
-  refine (pow_le_pow_left₀ h0 h 2).trans_eq ?_
-  rw [mul_pow, Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _),
-    Real.sq_sqrt (integral_nonneg fun x ↦ sq_nonneg _)]
 
 /-- `C_2 = 1`. -/
 theorem pointConst_two : pointConst 2 = 1 := by
@@ -430,9 +424,8 @@ theorem pointConst_two : pointConst 2 = 1 := by
       rw [← integral_mul_sinc hf]
       refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun x ↦ ?_))
       simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    have h2 := integral_mul_sq_le (fun x : ℝ ↦ norm_nonneg (f x))
-      (fun x ↦ abs_nonneg (Real.sinc (Real.pi * x))) hfm memLp_sinc.abs
-    simp only [sq_abs, integral_sinc_sq, mul_one] at h2
+    have h2 := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hfm memLp_sinc.abs
+    simp only [Pi.abs_apply, sq_abs, integral_sinc_sq, mul_one] at h2
     rw [Real.rpow_two, one_mul]
     refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans (h2.trans_eq ?_)
     simp only [normPow, Real.rpow_two]
@@ -482,6 +475,7 @@ theorem two_mul_integral_normSq_mul_sinc (hf : f ∈ PW 4) :
     simp only [inv_mul_cancel_left₀ (two_ne_zero' ℝ), mul_left_comm Real.pi, mul_assoc]
   rw [h5, h4, mul_inv_cancel_left₀ two_ne_zero]
 
+/-- `∫ sinc² 2πx dx = 1/2`. -/
 private lemma integral_sinc_two_sq : ∫ x : ℝ, Real.sinc (2 * Real.pi * x) ^ 2 = 1 / 2 := by
   have h := Measure.integral_comp_mul_left (fun x : ℝ ↦ Real.sinc (Real.pi * x) ^ 2) 2
   rw [integral_sinc_sq, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), smul_eq_mul, mul_one,
@@ -490,12 +484,14 @@ private lemma integral_sinc_two_sq : ∫ x : ℝ, Real.sinc (2 * Real.pi * x) ^ 
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [mul_left_comm Real.pi, mul_assoc]
 
+/-- `x ↦ sinc 2πx` is in `L²(ℝ)`. -/
 private lemma memLp_sinc_two : MemLp (fun x : ℝ ↦ Real.sinc (2 * Real.pi * x)) 2 := by
   have h := AnalysisToolkit.comp_ofReal_mul_mem_paleyWienerLp kernel_mem (a := 2) two_ne_zero
   have h' := h.2.2.re
   simpa only [← Complex.ofReal_mul, kernel_ofReal, RCLike.re_to_complex, Complex.ofReal_re,
     mul_left_comm Real.pi, ← mul_assoc] using h'
 
+/-- `∫ sin² 2πx dx = 1/4` over the half period `[k + 1/2, k + 1]`. -/
 private lemma integral_sin_two_pi_sq (k : ℕ) :
     ∫ x in (k + 1 / 2 : ℝ)..(k + 1), Real.sin (2 * Real.pi * x) ^ 2 = 1 / 4 := by
   have h2π : 2 * Real.pi ≠ 0 := by positivity
@@ -509,7 +505,8 @@ private lemma integral_sin_two_pi_sq (k : ℕ) :
   field_simp
   ring
 
-/-- The integral of the square of the negative part of `sinc 2πx` on one half period. -/
+/-- The integral of the square of the negative part of `sinc 2πx` over `[k, k + 1]` is at least
+`1 / (16 π² (k + 1)²)`. -/
 private lemma le_integral_min_sinc_sq (k : ℕ) :
     1 / (16 * Real.pi ^ 2) * (1 / ((k : ℝ) + 1) ^ 2) ≤
       ∫ x in (k : ℝ)..(k + 1), min (Real.sinc (2 * Real.pi * x)) 0 ^ 2 := by
@@ -549,6 +546,7 @@ private lemma le_integral_min_sinc_sq (k : ℕ) :
   have h' := mul_le_mul_of_nonneg_left h (by positivity : (0 : ℝ) ≤ 4 * Real.pi ^ 2)
   exact le_of_eq_of_le (by ring) h'
 
+/-- The integral of the square of the negative part of `sinc 2πx` over `ℝ` is at least `1/48`. -/
 private lemma le_integral_min_sinc_sq_line :
     1 / 48 ≤ ∫ x : ℝ, min (Real.sinc (2 * Real.pi * x)) 0 ^ 2 := by
   set n : ℝ → ℝ := fun x ↦ min (Real.sinc (2 * Real.pi * x)) 0 ^ 2 with hn
@@ -602,7 +600,7 @@ theorem pointConst_four_le : pointConst 4 ≤ 2 - 1 / 12 := by
   set sp : ℝ → ℝ := fun x ↦ max (s x) 0 with hsp
   set u : ℝ → ℝ := fun x ↦ ‖f x‖ ^ 2 with hu
   have hfc : Continuous fun x : ℝ ↦ f x :=
-    (differentiable_of_mem_PW hf).continuous.comp Complex.continuous_ofReal
+    hf.1.continuous.comp Complex.continuous_ofReal
   have hum : MemLp u 2 := by
     refine (memLp_two_iff_integrable_sq (hfc.norm.pow 2).aestronglyMeasurable).2 ?_
     refine (integrable_norm_rpow_of_mem_PW (by norm_num : (0 : ℝ) < 4) hf).congr
@@ -613,8 +611,7 @@ theorem pointConst_four_le : pointConst 4 ≤ 2 - 1 / 12 := by
   have h1 : ∫ x, u x * s x ≤ ∫ x, u x * sp x :=
     integral_mono (hum.integrable_mul hsm) (hum.integrable_mul hspm) fun x ↦
       mul_le_mul_of_nonneg_left (le_max_left _ _) (sq_nonneg _)
-  have h2 := integral_mul_sq_le (u := u) (v := sp) (fun _ ↦ sq_nonneg _)
-    (fun _ ↦ le_max_right _ _) hum hspm
+  have h2 := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hum hspm
   have h3 : ∫ x, sp x ^ 2 ≤ 1 / 2 - 1 / 48 := by
     have e : (fun x ↦ sp x ^ 2) = fun x ↦ s x ^ 2 - min (s x) 0 ^ 2 := by
       funext x

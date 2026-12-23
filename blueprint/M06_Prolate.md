@@ -30,9 +30,12 @@ All four statements are proved as frozen, in `PointEvaluation/Prolate.lean`.
   odd exponents and vanishes by the symmetry `u ↔ v`). So `‖P‖²` is a double sum of `N²` rationals.
 * **Error term.** No triangle inequality in `L²`: pointwise `R² ≤ Q² + 8e + 4e²`, with `R` the exact
   kernel, `Q` its Taylor polynomial and `e = (2c)^{2N}/(2N+1)!`.
+* **Library.** Cauchy–Schwarz is Tau Ceti's; the moment `∫(1-v)^a(1+v)^n` is its beta integral
+  `Complex.integral_pow_mul_one_sub_pow` after `v = 2t - 1`; Taylor's bound for `sin` on all of `ℝ`
+  is the imaginary part of `Complex.norm_exp_sub_sum_range_le_of_re_nonpos` at `ix`.
+* The integral over `[-1,1]²` is the private `sqInt`.
 * **Numerics.** `N = 10` for the even part and `N = 6` for the odd part; six `decide +kernel`
   lemmas, between 2.5 s and 3.6 s of kernel time each.
-* `kernel_ofReal`, `kernel_mem` and the Cauchy–Schwarz lemma are private in `Basic.lean` and are
-  repeated here.
+* `kernel_ofReal`, `kernel_mem` and `comp_neg_mem_PW` are those of `Basic.lean`.
 * The hypothesis `0 < δ` of `setIntegral_normSq_le_of_hilbertSchmidt` is used (orientation of the
   interval), although the statement would also hold trivially without it.

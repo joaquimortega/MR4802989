@@ -27,6 +27,9 @@ All 19 theorems of `Basic.lean` are proved. Differences from the plan:
 * 2: nonemptiness of `S_p` uses `enorm_rpow_le_lintegral` with `r = 1` (the value of the constant is irrelevant).
 * 3: no `dslope` is needed. With `K` the reproducing kernel of `PW^2` at 0 (`sinc πz`) and `k > 2/p`,
   `z ↦ K(z/k)^k` is in `PW^{2/k} ⊆ PW^p`. The private lemma `comp_div_pow_mem` (power trick) serves 3 and 9.
+* Public helpers also used by later modules: `continuous_norm_rpow`, `normPow_nonneg`, `kernel_ofReal`,
+  `kernel_mem`, and `comp_neg_mem_PW` (`PW^p` is stable under `z ↦ -z`), which serves 12 and M06.
+* Cauchy–Schwarz is `TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq`.
 * 4: `normPow_pos` follows from the inequality of 2, not from continuity.
 * 13: the reproducing property of Tau Ceti (`paleyWienerFunction_eq_integral_mul_conj_paleyWienerKernel`).
 * 16: `∫ min(sinc 2πx, 0)² ≥ 1/48` is proved first for the intervals `[-N, N]` and then by the limit in `N`.
