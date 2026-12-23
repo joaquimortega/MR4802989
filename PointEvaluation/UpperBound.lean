@@ -319,27 +319,17 @@ theorem integral_kernelK_le (hp : p ∈ Ioc (2 : ℝ) 4)
 
 /-! ### Theorem 1.1 -/
 
-/-- `∫_0^∞ sinc² (π u) du = 1 / 2`, from the extremal function for `p = 2`. -/
+/-- `∫_0^∞ sinc² (π u) du = 1 / 2`, half of the integral over the line. -/
 private lemma integrable_sq_sinc_and_integral :
     IntegrableOn (fun u ↦ Real.sinc (Real.pi * u) ^ 2) (Ioi 0) ∧
       ∫ u in Ioi (0 : ℝ), Real.sinc (Real.pi * u) ^ 2 = 1 / 2 := by
-  obtain ⟨φ, hφ⟩ := exists_isExtremal (p := 2) two_pos
-  have hr := (isExtremal_two_iff.1 hφ).2
-  have e : ∀ x : ℝ, ‖φ x‖ ^ (2 : ℝ) = Real.sinc (Real.pi * x) ^ 2 := fun x ↦ by
-    rw [hr, Complex.norm_real, Real.rpow_two, Real.norm_eq_abs, sq_abs]
-  have hi : Integrable fun x : ℝ ↦ Real.sinc (Real.pi * x) ^ 2 := by
-    simpa only [e] using integrable_norm_rpow_of_mem_PW two_pos hφ.1
-  have h1 : normPow 2 φ = 1 := by
-    have h := hφ.pointConst_eq two_pos
-    rw [pointConst_two] at h
-    exact inv_eq_one.1 h.symm
   have h2 := integral_comp_abs (f := fun u ↦ Real.sinc (Real.pi * u) ^ 2)
   have h3 : ∫ x : ℝ, Real.sinc (Real.pi * |x|) ^ 2 = 1 := by
-    rw [← h1, normPow]
+    rw [← integral_sinc_sq]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    rcases abs_choice x with h | h <;> simp only [e, h, mul_neg, Real.sinc_neg]
+    rcases abs_choice x with h | h <;> simp only [h, mul_neg, Real.sinc_neg]
   rw [h3] at h2
-  exact ⟨hi.integrableOn, by linarith⟩
+  exact ⟨memLp_sinc.integrable_sq.integrableOn, by linarith⟩
 
 /-- `sinc² (π u)` times a bounded measurable function is integrable on `(1, ∞)`. -/
 private lemma integrableOn_sq_sinc_mul {f : ℝ → ℝ} (hf : Measurable f)

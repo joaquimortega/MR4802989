@@ -57,5 +57,5 @@ Tested numerically, each inequality of each case and the final one: no counterex
 * End of the proof: both `t_1 < h` and `t_1 ≥ h` lead to the same lemma `T_zero_le_special`; it uses `∫_0^{t_1} g ≤ J(0)` in both situations.
   Of (R') at `z = 2 - 2h` only the first alternative survives, as in the plan.
 * The definitions of `PowerFormula.lean` are exposed, so that `zerosBetween` can be unfolded here.
-* Theorem 1.1: `∫_0^∞ sinc²(πu) du = 1/2` is obtained from `isExtremal_two_iff` and `pointConst_two` (Corollary 3.8), not from the Dirichlet
+* Theorem 1.1: `∫_0^∞ sinc²(πu) du = 1/2` is half of `integral_sinc_sq` (`Basic.lean`), not computed from the Dirichlet
   integral.

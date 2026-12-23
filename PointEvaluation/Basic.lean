@@ -404,13 +404,13 @@ theorem integral_mul_sinc (hf : f ∈ PW 2) :
   simp only [kernel_ofReal, Complex.conj_ofReal]
 
 /-- `∫ sinc² πx dx = 1`. -/
-private lemma integral_sinc_sq : ∫ x : ℝ, Real.sinc (Real.pi * x) ^ 2 = 1 := by
+lemma integral_sinc_sq : ∫ x : ℝ, Real.sinc (Real.pi * x) ^ 2 = 1 := by
   have h := TauCeti.integral_norm_paleyWienerKernel_ofReal_sq Real.pi_pos.le 0
   rw [Complex.ofReal_zero, div_self Real.pi_ne_zero] at h
   simpa only [kernel_ofReal, Complex.norm_real, Real.norm_eq_abs, sq_abs] using h
 
 /-- `x ↦ sinc πx` is in `L²(ℝ)`. -/
-private lemma memLp_sinc : MemLp (fun x : ℝ ↦ Real.sinc (Real.pi * x)) 2 := by
+lemma memLp_sinc : MemLp (fun x : ℝ ↦ Real.sinc (Real.pi * x)) 2 := by
   have h : MemLp (fun x : ℝ ↦ TauCeti.paleyWienerKernel Real.pi 0 x) 2 := kernel_mem.2.2
   simpa only [kernel_ofReal, Complex.ofReal_re, RCLike.re_to_complex] using h.re
 
