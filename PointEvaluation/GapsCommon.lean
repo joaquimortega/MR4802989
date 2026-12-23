@@ -29,27 +29,6 @@ variable {p : ℝ} {φ : ℂ → ℂ} {t : ℕ → ℝ}
 
 /-! ### The argument common to Theorem 5.1, Lemma 5.2 and Theorem 1.5 (a) -/
 
-/-- The terms of the sequence of positive zeros are zeros. -/
-theorem IsZeroSeq.apply_eq_zero (ht : IsZeroSeq φ t) (n : ℕ) : φ (t n : ℂ) = 0 :=
-  (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
-
-/-- The terms of the sequence of positive zeros are positive. -/
-theorem IsZeroSeq.pos (ht : IsZeroSeq φ t) (n : ℕ) : 0 < t n :=
-  ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
-
-/-- There is no zero between two consecutive terms of the sequence of positive zeros. -/
-theorem IsZeroSeq.apply_ne_zero_of_mem_Ioo (ht : IsZeroSeq φ t) {n : ℕ} {x : ℝ}
-    (hx : x ∈ Ioo (t n) (t (n + 1))) : φ x ≠ 0 := by
-  intro h
-  obtain ⟨k, hk | hk⟩ := (ht.2.2.2 _).1 h
-  · have hk' : x = t k := Complex.ofReal_injective hk
-    have h5 : n < k := ht.1.lt_iff_lt.1 (hk' ▸ hx.1)
-    have h6 : k < n + 1 := ht.1.lt_iff_lt.1 (hk' ▸ hx.2)
-    omega
-  · rw [← Complex.ofReal_neg] at hk
-    have hk' : x = -t k := Complex.ofReal_injective hk
-    linarith [ht.pos n, ht.pos k, hx.1]
-
 /-- A function of exponential type `π` with `‖f x‖ |x|` bounded for large `x` belongs to `PW²`. -/
 theorem mem_PW_two_of_le {ψ : ℂ → ℂ} (hd : Differentiable ℂ ψ)
     (he : AnalysisToolkit.IsExpTypeLE Real.pi ψ) {C R : ℝ}

@@ -778,13 +778,8 @@ private theorem integral_line_eq_zero {G : ℂ → ℂ} {C ε : ℝ} (hε : 0 < 
 
 /-- Almost every real `x` is nonzero and is not a zero of `g`. -/
 private theorem ae_ne_zero (hg : Normalized p M g) : ∀ᵐ x : ℝ, x ≠ 0 ∧ g x ≠ 0 := by
-  have hc : {x : ℝ | g x = 0}.Countable := by
-    have h : {x : ℝ | g x = 0} ⊆ ⋃ n : ℕ, realZeros g ∩ Icc (-n : ℝ) n := fun x hx ↦ by
-      obtain ⟨n, hn⟩ := exists_nat_ge |x|
-      exact mem_iUnion.2 ⟨n, hx, abs_le.1 hn⟩
-    exact (countable_iUnion fun n : ℕ ↦
-      (finite_realZeros_inter_Icc hg.diff (by simp [hg.one]) _ _).countable).mono h
-  filter_upwards [(countable_singleton (0 : ℝ)).ae_notMem volume, hc.ae_notMem volume]
+  filter_upwards [(countable_singleton (0 : ℝ)).ae_notMem volume,
+    (countable_realZeros hg.diff (by simp [hg.one])).ae_notMem volume]
     with x h1 h2
   exact ⟨h1, h2⟩
 

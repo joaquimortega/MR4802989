@@ -36,38 +36,10 @@ lemma _root_.Differentiable.continuous_comp_ofReal (hφ : Differentiable ℂ φ)
 lemma isClosed_realZeros (hφ : Differentiable ℂ φ) : IsClosed (realZeros φ) :=
   isClosed_eq hφ.continuous_comp_ofReal continuous_const
 
-/-- An entire function with `φ 0 ≠ 0` has countably many real zeros. -/
-lemma countable_realZeros (hφ : Differentiable ℂ φ) (h0 : φ 0 ≠ 0) : (realZeros φ).Countable := by
-  refine (countable_iUnion fun n : ℕ ↦
-    (finite_realZeros_inter_Icc hφ h0 (-n) n).countable).mono fun x hx ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_ge |x|
-  exact mem_iUnion.2 ⟨n, hx, abs_le.1 hn⟩
-
 /-- On the whole plane an extremal function is at most `e^{π|Im z|}`. -/
 lemma IsExtremal.norm_le_exp_abs_im (hp : 0 < p) (hφ : IsExtremal p φ) (z : ℂ) :
     ‖φ z‖ ≤ Real.exp (Real.pi * |z.im|) := by
   simpa using hφ.1.2.1.norm_le_mul_exp_abs_im hφ.1.1 (hφ.norm_ofReal_le_one hp) z
-
-/-- The terms of the sequence of positive zeros are positive. -/
-lemma IsZeroSeq.pos (ht : IsZeroSeq φ t) (n : ℕ) : 0 < t n :=
-  ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
-
-/-- The terms of the sequence of positive zeros are zeros. -/
-lemma IsZeroSeq.apply_eq_zero (ht : IsZeroSeq φ t) (n : ℕ) : φ (t n) = 0 :=
-  (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
-
-/-- There is no zero strictly between two consecutive positive zeros. -/
-lemma IsZeroSeq.apply_ne_zero_of_mem_Ioo (ht : IsZeroSeq φ t) {n : ℕ} {x : ℝ}
-    (hx : x ∈ Ioo (t n) (t (n + 1))) : φ x ≠ 0 := by
-  intro h0
-  obtain ⟨m, hm | hm⟩ := (ht.2.2.2 _).1 h0
-  · have hm' : x = t m := by exact_mod_cast hm
-    rw [hm'] at hx
-    have h1 := ht.1.lt_iff_lt.1 hx.1
-    have h2 := ht.1.lt_iff_lt.1 hx.2
-    omega
-  · have hm' : x = -t m := by exact_mod_cast hm
-    linarith [hx.1, ht.pos m, ht.pos n]
 
 namespace Duality
 

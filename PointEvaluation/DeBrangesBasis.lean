@@ -7,6 +7,7 @@ module
 
 public import PointEvaluation.Quotient
 public import AnalysisToolkit.PaleyWiener.Zeros
+public import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The measure `|φ|^{p-2} dx` and the orthogonal system of Section 8.2
@@ -100,14 +101,6 @@ lemma norm_rpow_sub_two_mul_sq (hp : 0 < p) (z : ℂ) : ‖z‖ ^ (p - 2) * ‖z
     sub_add_cancel]
 
 /-! ### Norms and inner products in `L²` -/
-
-/-- The square of the norm in `L²` is the integral of the square. -/
-lemma _root_.MeasureTheory.MemLp.norm_toLp_sq {μ : Measure ℝ} {f : ℝ → ℂ} (hf : MemLp f 2 μ) :
-    ‖hf.toLp f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
-  rw [@norm_sq_eq_re_inner ℂ, L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toLp] with x hx
-  rw [hx, ← norm_sq_eq_re_inner]
 
 /-- The inner product in `L²` as an integral. -/
 lemma _root_.MeasureTheory.MemLp.inner_toLp_toLp {μ : Measure ℝ} {f g : ℝ → ℂ}

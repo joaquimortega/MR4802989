@@ -366,4 +366,36 @@ theorem hasProd_symmetrization (hf : Differentiable ℂ f)
     hsq]
   ring_nf
 
+/-! ### Countability of the real zeros, and the sequence of positive zeros -/
+
+/-- An entire function with `f 0 ≠ 0` has countably many real zeros. -/
+lemma countable_realZeros (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) : (realZeros f).Countable := by
+  refine (countable_iUnion fun n : ℕ ↦
+    (finite_realZeros_inter_Icc hf h0 (-n) n).countable).mono fun x hx ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_ge |x|
+  exact mem_iUnion.2 ⟨n, hx, abs_le.1 hn⟩
+
+variable {s : ℕ → ℝ}
+
+/-- The terms of the sequence of positive zeros are positive. -/
+lemma IsZeroSeq.pos (ht : IsZeroSeq f s) (n : ℕ) : 0 < s n :=
+  ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+
+/-- The terms of the sequence of positive zeros are zeros. -/
+lemma IsZeroSeq.apply_eq_zero (ht : IsZeroSeq f s) (n : ℕ) : f (s n) = 0 :=
+  (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
+
+/-- There is no zero strictly between two consecutive positive zeros. -/
+lemma IsZeroSeq.apply_ne_zero_of_mem_Ioo (ht : IsZeroSeq f s) {n : ℕ} {x : ℝ}
+    (hx : x ∈ Ioo (s n) (s (n + 1))) : f x ≠ 0 := by
+  intro h0
+  obtain ⟨m, hm | hm⟩ := (ht.2.2.2 _).1 h0
+  · have hm' : x = s m := by exact_mod_cast hm
+    rw [hm'] at hx
+    have h1 := ht.1.lt_iff_lt.1 hx.1
+    have h2 := ht.1.lt_iff_lt.1 hx.2
+    omega
+  · have hm' : x = -s m := by exact_mod_cast hm
+    linarith [hx.1, ht.pos m, ht.pos n]
+
 end PointEval
