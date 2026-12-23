@@ -15,5 +15,6 @@ public import PointEvaluation.UpperBound
 public import PointEvaluation.GammaFun
 public import PointEvaluation.LargeP
 public import PointEvaluation.SmallP
+public import PointEvaluation.SmallPNumerics
 public import PointEvaluation.Duality
 public import PointEvaluation.DeBranges

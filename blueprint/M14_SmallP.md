@@ -13,3 +13,19 @@ Depends on: M01 (`pointConst_mono`, `pointConst_nat_mul_le`), M03, M04 (Lemma 3.
 Proof of the numerical bounds (`work/c0_check.py`).
 *Upper*, `q = 9/5`, `q' = 9/4`, needed `∫_0^{1/2}sinc^{9/4}(πx)dx ≤ 0.37659` (exact 0.376232). `log sinc πx ≤ -π²x²/6-π⁴x⁴/180-π⁶x⁶/2835` (three terms are necessary) and `e^{-y} ≤ Σ_{k≤6}(-y)^k/k!`, `y ≥ 0`: integral `≤ 0.376304`, `c₀ ≤ 1.148485`.
 *Lower*, `γ = 1`, needed `a+b ≤ 1/1.13 = 0.884955`, `a = ∫_0^1`, `b = ∫_1^∞`. `-(1-t)log(1-t)-(1+t)log(1+t) = -Σ_{k≥1}t^{2k}/(k(2k-1))`; drop `k > 5`, `e^{-y} ≤` Taylor of degree 6: `a ≤ 0.72461`. With `x = 1/s`, `b = e^{-2}∫_0^1exp(Σ_{k≥1}s^{2k}/(k(2k+1)))ds` (the sum at `s = 1` is `2-2log 2`); keep `k ≤ 5`, the rest is `≤ c s^{12}`, `c` = the rest at 1: `b ≤ 0.15922` (upper Taylor bound of `exp` with remainder on `[0, 0.62]`). Sum `0.88383`.
+
+## Implementation notes
+All nine statements are proved; no hypothesis is unused and no statement was changed.
+Results used from other modules: `finite_realZeros_inter_Icc` (M04), `integrable_norm_rpow_mul_sin_div` and
+`norm_rpow_eq_integral_zerosBetween` (M05), `IsExtremal.im_eq_zero_of_apply_eq_zero` (M03).
+* **Lemma 7.2.** Jensen is applied to `f/‖f 0‖`, so that `log ‖g z‖ ≤ π|Im z|` holds also at the zeros.
+* **Lemmas 7.3 and 7.5** share one lemma (`one_le_normPow_mul`): Theorem 2.4, the pointwise bound and Hölder, with a split
+  point `δ ≤ 1/(2Q)`. The split must be free: 7.3 splits at `1/(2p)` (not at `1/(2Q) = 1/p`, where `n ≤ 2ex` is too weak),
+  7.5 at `1/(2Q)`. In 7.3 we bound `∫_0^{1/4} sinc² ≤ 1/4` and use `π > 3`.
+* **Corollary 7.4.** `‖f‖_p^p ≤ 2‖φ‖_{2p}^{2p}` by `ab ≤ (a² + b²)/2`, without Cauchy–Schwarz.
+* **Theorem 7.6.** Lemma 7.1 (a), (b) raised to the power `p` are two private lemmas.
+* **Theorem 1.3 (b)** is in `SmallPNumerics.lean` (about 5 s to elaborate). Upper bound as in the plan: the integral of
+  `sinc^{9/4}` is `≤ 0.37631`. The bound of `log sinc` is obtained from its derivative and the Taylor bounds of `sin`, `cos`.
+  Lower bound: four terms of each series (not five), the tail of the second one bounded by `(2/19) s^{10}` with a
+  telescoping sum (no value of `log 2`), and `exp` by its cubic Taylor bound with remainder. Then `a ≤ 0.725334`,
+  `b ≤ 0.159461`, `a + b ≤ 0.884794 < 1/1.13 = 0.884956`.
