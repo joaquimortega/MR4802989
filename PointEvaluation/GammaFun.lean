@@ -13,7 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 # The functions `g_α(z) = Γ(α)² / (Γ(α - z) Γ(α + z))` (Section 7.1)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

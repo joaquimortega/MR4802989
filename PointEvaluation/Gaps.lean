@@ -12,7 +12,7 @@ public import PointEvaluation.Convex
 # Numerical bounds for the zeros (Section 5, Theorem 1.5)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

@@ -52,6 +52,6 @@ Tested numerically, each inequality of each case and the final one: no counterex
   natural number `N` with `X ≤ x + N c`, `c = min(1/2, 2 - 2h)`. The step of size `3 - 4h` (case c) is `≥ c` since it exceeds `1/2`.
 * End of the proof: both `t_1 < h` and `t_1 ≥ h` lead to the same lemma `T_zero_le_special`; it uses `∫_0^{t_1} g ≤ J(0)` in both situations.
   Of (R') at `z = 2 - 2h` only the first alternative survives, as in the plan.
-* `UpperBound.lean` uses `import all PointEvaluation.PowerFormula` to unfold `zerosBetween` (its body is not exposed by that module).
+* The definitions of `PowerFormula.lean` are exposed, so that `zerosBetween` can be unfolded here.
 * Theorem 1.1: `∫_0^∞ sinc²(πu) du = 1/2` is obtained from `isExtremal_two_iff` and `pointConst_two` (Corollary 3.8), not from the Dirichlet
   integral.

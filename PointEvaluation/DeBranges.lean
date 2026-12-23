@@ -11,7 +11,7 @@ public import PointEvaluation.Duality
 # The de Branges space of an extremal function (Section 8.2)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

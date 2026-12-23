@@ -8,13 +8,12 @@ module
 public import PointEvaluation.PowerFormula
 public import PointEvaluation.Gaps
 public import PointEvaluation.Combinatorics
-import all PointEvaluation.PowerFormula
 
 /-!
 # The upper bound of `C_p` for `2 ≤ p ≤ 4` (Section 6, Theorem 1.1)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

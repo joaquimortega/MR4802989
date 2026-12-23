@@ -12,7 +12,7 @@ public import PointEvaluation.Convex
 # The zeros of an extremal function are uniformly dense (Theorem 1.4 (c), Lemmas 4.2, 4.3, 4.4)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

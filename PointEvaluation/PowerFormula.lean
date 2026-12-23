@@ -11,7 +11,7 @@ public import PointEvaluation.Zeros
 # The power trick for positive powers (Theorem 2.4)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

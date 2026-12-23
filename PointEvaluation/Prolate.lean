@@ -15,7 +15,7 @@ tables. Here `∫_I |f|² ≤ Λ ∫ |f|²` is proved with `Λ` the Hilbert–Sc
 even functions: a little larger than `λ₀`, and enough for Section 5.
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal

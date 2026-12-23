@@ -13,7 +13,7 @@ public import PointEvaluation.Variation
 # The constant `C_p` as `p → 0` (Section 7.3, Theorem 1.3)
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal
