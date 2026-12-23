@@ -29,10 +29,10 @@ Namespace `PointEval`. `PW p` = `PW^p`; `normPow p f` = `‖f‖_p^p`; `pointCon
 * The spectral facts of Section 3.3 quoted from Landau, Pollak and Slepian: only an upper bound is needed and proved.
 * Lemmas 6.4–6.6 as separate statements: they are steps of the algorithm that `integral_kernelK_le` replaces.
 * The first equality of (7.1) (Ramanujan's integral).
-* Section 9: the conjectures, and the asymptotic formula (9.2), which the paper proves there (it is about `H^p` and is not used).
+* Section 9: the conjectures, and the results that the paper proves or announces there, which are not used in Sections 1–8: the asymptotic formula (9.2) for `H^p`; the property of uniqueness sets for `p ≥ 2`, before Conjecture 9.11 (p. 664); the computations with the convolution equation of Section 9.4 (pp. 667–669).
 
 **Statements that differ from the paper:**
-* **Theorem 8.6 is false as printed** for every `p` (`IsExtremal.not_summable_midpoint`); proved with `n⁴` for `n²`.
+* **Theorem 8.6 is false as printed** for every `p` in its range (`IsExtremal.not_summable_midpoint`); proved with `n⁴` for `n²`.
 * Theorem 1.3(b): `[1.13, 1.149]` for `[1.1393830, 1.1481785]`. Table 1: upper bounds.
 * Lemma 4.4: `p > 1` (its proof needs it), and neighbouring gaps at most `K` times the gap (`K = 1` in the paper, which uses more in Theorem 8.6).
-* Theorem 3.10 for `p = 1`: the functional is defined on `PW^1`. Lemma 4.1: better constant, `(2/π)^{2m}`.
+* Theorem 3.10 for `p = 1`: the functional is defined on `PW^1`. Lemma 5.3: at the points where the quotient is `0/0` Lean gives the value `0`, so these points are excluded. Lemma 4.1: better constant, `(2/π)^{2m}`.

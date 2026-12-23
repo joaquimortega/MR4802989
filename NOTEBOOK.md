@@ -1,5 +1,5 @@
 # Notebook
-Mistakes, clarifications and simplifications found while formalizing O. F. Brevig, A. Chirre, J. Ortega-Cerdà, K. Seip, *Point evaluation in Paley–Wiener spaces*, J. Anal. Math. 153 (2024), 595–670. Page and equation numbers are those of the journal. All the numbered results of the paper are true as stated, except Theorem 8.6 (A.1), and Lemma 4.4 for `p=1` (A.7). The independent audits are in `reviews/`.
+Mistakes, clarifications and simplifications found while formalizing O. F. Brevig, A. Chirre, J. Ortega-Cerdà, K. Seip, *Point evaluation in Paley–Wiener spaces*, J. Anal. Math. 153 (2024), 595–670. Page and equation numbers are those of the journal. All the numbered results of the paper are true as stated, except Theorem 8.6 (A.1). The proof of Lemma 4.4 does not cover `p=1` (A.7), where the lemma is not used; we do not know a counterexample. The independent audits are in `reviews/`.
 
 ## A. Mistakes
 1. **Theorem 8.6, (8.12), pp. 660–661, is false.** It says that `∑ 1/(|φ_p(μ_n)|^p n²) < ∞`. This fails for every `1 < p < ∞`: the midpoints `μ_n` are separated, so `∑|φ_p(μ_n)|^p < ∞` by the theorem of Plancherel and Pólya, and by the Cauchy–Schwarz inequality `∑ 1/n` would converge. For `p=2` the terms tend to `π²`. The slip is on p. 660: `‖e_n‖²` is comparable to `μ_n²|φ_p(μ_n)|^p`, not to `|φ_p(μ_n)|^p`, since `e_n(z)=zφ_p(z)/(z-t_n)`.
@@ -16,14 +16,14 @@ Mistakes, clarifications and simplifications found while formalizing O. F. Brevi
 1. Lemma 5.2, pp. 629–631: the power `p` of `‖ψ‖_∞` is missing in five places.
 2. Lemma 3.1, p. 607: the factor `p` is missing in the expansion of `F(ε)`. Off the sets `E_j` the function `εr` is bounded, but not small, so the error term needs dominated convergence.
 3. Theorem 1.3 (a), p. 650: it is used that `p↦C_p` is increasing. Proof: `‖φ_p‖_∞=φ_p(0)=1`, so `‖φ_p‖_r^r≤‖φ_p‖_p^p` for `p<r`.
-4. Lemma 4.3, pp. 620–622: "lower bound for the right-hand side of (4.12)" is for the left-hand side. For `n=1` one needs `t_1≥σ`, so that `0` is not in the interval that is used.
+4. Lemma 4.3, pp. 620–622: "lower bound for the right-hand side of (4.12)" is for the left-hand side. For `n=1` one needs `t_1≥σ`, so that `0` is not in the interval that is used; the separation of `±t_1` gives only `2t_1≥σ`. Replace `σ` by a smaller number.
 5. Theorem 1.4 (b), p. 619: in the last display the integral is over `ℝ∖I_j`.
-6. Theorem 3.10 for `p=1`, p. 613: `Φ` is only bounded and `φ_2` is not integrable, so `Φ*φ_2` must be understood through the functional `f↦(Φ*f)(0)` on `PW^1`.
+6. Theorem 3.10 for `p=1`, p. 613: the paper understands the last norm as the norm of a functional on `𝒮∩L¹`. It is enough to take the norm of `f↦f(0)-(Φ*f)(0)` on `PW^1`, which is not larger; the formalization has this form.
 7. Case `2<p<3` of Theorem 1.1, (iii), p. 641: `ξ_{k+1}` instead of `ξ_k` in the left-hand sides.
 8. After Theorem 7.6, p. 653: `γ=0.935` gives only `c_0≥1.1393745`. The printed bound `1.1393830` is right, and it is obtained for `γ=0.9325` (our computation, in floating point).
 9. Section 3.3, p. 615: the differential operator that commutes with the concentration operator is `d/dx(1-x²)d/dx-c²x²`.
 10. Section 3.3, p. 615: `λ_0(c)=(2c/π)R_{0,0}²(c,1)`. For `c=2` this gives the value `0.880560` of Table 1; the printed formula gives `2.17`.
-11. Pages 618 and 655: "since `φ` has exponential type `π`, `t_n/n→1`" is a theorem of Levinson. Only `t_{n+2}≤2t_n` for large `n` is needed; see C.7.
+11. Pages 618 and 655: "since `φ` has exponential type `π`, `t_n/n→1`" is a theorem of Levinson. On p. 618 it gives (4.5): start from a small gap and move to a neighbouring gap while it is smaller; this never turns back, and since `t_n/n→1` it stops, far from the origin. On p. 655 only `t_{n+2}≤2t_n` for large `n` is needed. The formalization avoids the theorem in both places; see C.4 and C.7.
 12. Theorem 8.5, p. 660: axiom (H1) needs an argument. If `f(w)=0` and `f_k→f`, `f_k∈PW^p∩L²(m_p)`, replace `f_k` by `f_k-(f_k(w)/φ_p(w))φ_p`.
 13. Theorem 5.1 (b), p. 627: the proof uses `t_n≥√2/π=0.450…` although part (a) gives `t_n≥1/2`. This is not a mistake.
 14. Theorem 3.6: the implication `⇐` includes `φ(0)=1`, which the paper does not say; take `f(z)=conj φ(conj z)`.
