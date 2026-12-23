@@ -22,3 +22,25 @@ Paper: Section 3.2. Depends on: M01, M02, M04. `1 ≤ p < ∞`; `Φ = dualFun p 
 **Theorem 3.10.** `pointConst_rpow_le_of_dual`: lower bound, (1.1) with `f = φ`. Upper: `|f(0)| ≤ |∫Φ(x)f(-x)dx| + D‖f‖_p ≤ ‖Φ‖_q‖f‖_p + D‖f‖_p`, `‖Φ‖_q = 1/‖φ‖_p` (`p = 1`: `‖Φ‖_∞ ≤ 1/‖φ‖_1`); then `pointConst_le`. This is the interpretation of the paper for `p = 1` (E16: the functional `φ₂ - Φ*φ₂` is defined on `PW¹`, not on all of `S`).
 `pointConst_rpow_le_eLpNorm`: if the norm `D` is infinite, nothing to prove. For `f` as in (A), `f ∈ PW²` and `φ₂ * f = f` (`integral_mul_sinc` translated), so by Fubini (`Φ ∈ L^q`, `φ₂ ∈ L^p`, `f ∈ L¹`) `((φ₂ - Φ*φ₂) * f)(0) = f(0) - (Φ*f)(0)`, and Hölder gives the hypothesis of the first theorem for these `f`; both sides are continuous for `f ↦ (f(0), f ∈ L^p)`, so (A) gives it for all `f ∈ PW^p`.
 Not formalized: (3.12) (Hausdorff–Young) and the remarks after Corollary 3.7.
+
+## Implementation notes
+
+All thirteen statements are proved, without change. Differences from the plan:
+
+* The generic lemmas are in a new file `PointEvaluation/ConvexAux.lean` (the single file exceeded the
+  1500-line limit). `integrable_mul_dualFun` now stands before Theorem 3.6 in `Convex.lean`.
+* Uniqueness: the midpoint argument (pointwise equality `|χ|^p = (|φ|^p+|ψ|^p)/2`) is one lemma
+  for all `p ≥ 1`; only afterwards the cases `p = 1` and `p > 1` are separated.
+* Theorem 3.6 (⇒) and Theorem 3.10 use one Hölder inequality, `∫|u||v|^{p-1} ≤ ‖u‖_p ‖v‖_p^{p-1}`,
+  valid for `p = 1` too, so there is no case distinction later. The first variation is differentiation
+  under the integral sign for Lipschitz integrands (`hasDerivAt_integral_of_dominated_loc_of_lip`).
+* `exists_zeros`: the enumeration is the recursion of the text, with its own lemma
+  `exists_strictMono_range`.
+* (A): the kernel is `TauCeti.paleyWienerFunction π ρ`, `ρ` a normalized `ContDiffBump` supported in
+  `[-2, 2]`; on `ℝ` it is the Fourier transform of `ρ` rescaled, hence Schwartz. The step is
+  `ε_n = 1/(n+2)` and the type of `f_n` is at most `(1-ε_n/2)π`.
+* Corollary 3.7: the test function is `sin²(πεz)/(πε)² · φ((1-2ε)z)`, with `ε_n = 1/(n+4)`.
+* Theorem 3.10 (`pointConst_rpow_le_eLpNorm`): the approximants are in `PW^2` because their Schwartz
+  restrictions are in `L²`.
+* Superfluous but harmless (the proofs use them, but they follow from the rest): `h0 : φ ≠ 0` in
+  Theorem 3.6 and Corollary 3.9, `hD : 0 ≤ D` in `pointConst_rpow_le_of_dual` (see rv1_A, finding 11).
