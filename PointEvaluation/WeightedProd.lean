@@ -52,13 +52,16 @@ section Factor
 
 variable {σ β x : ℝ}
 
+/-- Every factor of the product is nonnegative. -/
 lemma wpFactor_nonneg (σ β x : ℝ) : 0 ≤ wpFactor σ β x := by
   unfold wpFactor
   split_ifs <;> positivity
 
+/-- A point with exponent `0` contributes the factor `1`. -/
 lemma wpFactor_exponent_zero (σ x : ℝ) : wpFactor σ 0 x = 1 := by
   simp [wpFactor]
 
+/-- A factor with nonzero exponent vanishes at its point. -/
 lemma wpFactor_self (hβ : β ≠ 0) : wpFactor σ β σ = 0 := by
   unfold wpFactor
   split_ifs with h
@@ -66,6 +69,7 @@ lemma wpFactor_self (hβ : β ≠ 0) : wpFactor σ β σ = 0 := by
   · have hσ : σ ≠ 0 := fun h0 ↦ h (by simp [h0])
     rw [div_self hσ, sub_self, abs_zero, Real.zero_rpow hβ, zero_mul]
 
+/-- Where it does not vanish, a factor is the exponential of its logarithm. -/
 lemma wpFactor_eq_exp (h : σ = x → β = 0) : wpFactor σ β x = Real.exp (wpLog σ β x) := by
   rcases eq_or_ne β 0 with rfl | hβ
   · simp [wpFactor, wpLog]
@@ -80,6 +84,7 @@ lemma wpFactor_eq_exp (h : σ = x → β = 0) : wpFactor σ β x = Real.exp (wpL
     rw [Real.rpow_def_of_pos (abs_pos.2 h2), Real.log_abs, ← Real.exp_add]
     ring_nf
 
+/-- The derivative of the logarithm of a factor, away from its point. -/
 lemma hasDerivAt_wpLog (h : σ = x → β = 0) : HasDerivAt (wpLog σ β) (wpDeriv σ β x) x := by
   rcases eq_or_ne β 0 with rfl | hβ
   · have e : wpLog σ 0 = fun _ ↦ 0 := by
@@ -111,6 +116,8 @@ lemma hasDerivAt_wpLog (h : σ = x → β = 0) : HasDerivAt (wpLog σ β) (wpDer
     field_simp
     ring
 
+/-- For `|x| ≤ R` and a point far from the origin, the logarithm of the factor is
+`O(R² |β| / (1 + σ²))`. -/
 lemma abs_wpLog_le {R : ℝ} (hx : |x| ≤ R) (hσ : 2 * R + 2 ≤ |σ|) :
     |wpLog σ β x| ≤ 4 * R ^ 2 * (|β| / (1 + σ ^ 2)) := by
   have hR : 0 ≤ R := (abs_nonneg x).trans hx
@@ -138,6 +145,8 @@ lemma abs_wpLog_le {R : ℝ} (hx : |x| ≤ R) (hσ : 2 * R + 2 ≤ |σ|) :
         mul_le_mul_of_nonneg_left (h2.trans (h3.trans (by gcongr))) (abs_nonneg _)
     _ = 4 * R ^ 2 * (|β| / (1 + σ ^ 2)) := by ring
 
+/-- For `|y| ≤ R` and a point far from the origin, the derivative of the logarithm of the
+factor is `O(R |β| / (1 + σ²))`. -/
 lemma abs_wpDeriv_le {R y : ℝ} (hy : |y| ≤ R) (hσ : 2 * R + 2 ≤ |σ|) :
     |wpDeriv σ β y| ≤ 4 * R * (|β| / (1 + σ ^ 2)) := by
   have hR : 0 ≤ R := (abs_nonneg y).trans hy
@@ -169,13 +178,54 @@ lemma abs_wpDeriv_le {R y : ℝ} (hy : |y| ≤ R) (hσ : 2 * R + 2 ≤ |σ|) :
         mul_le_mul_of_nonneg_left h3 (abs_nonneg _)
     _ = 4 * R * (|β| / (1 + σ ^ 2)) := by ring
 
+/-- A factor is the `β`-th power of the factor with exponent `1`, times `c e^{dx}`; the constants
+`c`, `d` only depend on the point and the exponent. -/
+lemma wpFactor_eq_rpow_mul (hσ : σ ≠ 0) (β x : ℝ) :
+    wpFactor σ β x = (|1 - x / σ| * Real.exp (x / σ)) ^ β *
+      ((if |σ| ≤ 1 then |σ| ^ β else 1) * Real.exp ((if |σ| ≤ 1 then -β / σ else 0) * x)) := by
+  have habs : |x - σ| = |σ| * |1 - x / σ| := by
+    rw [← abs_mul, mul_sub, mul_one, mul_div_cancel₀ _ hσ, abs_sub_comm]
+  have hpow : (|1 - x / σ| * Real.exp (x / σ)) ^ β
+      = |1 - x / σ| ^ β * Real.exp (β * x / σ) := by
+    rw [Real.mul_rpow (abs_nonneg _) (Real.exp_pos _).le, ← Real.exp_mul]
+    ring_nf
+  rw [wpFactor, hpow]
+  split_ifs with h
+  · have he : Real.exp (β * x / σ) * Real.exp (-β / σ * x) = 1 := by
+      rw [← Real.exp_add, ← Real.exp_zero]
+      ring_nf
+    rw [habs, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)]
+    linear_combination (-|1 - x / σ| ^ β * |σ| ^ β) * he
+  · rw [zero_mul, Real.exp_zero, mul_one, mul_one]
+
+/-- Lowering an exponent by `1` divides the factor by `|x - σ|`, up to a factor `c e^{dx}` that
+does not depend on the exponent. -/
+lemma wpFactor_sub_one (hσ : σ ≠ 0) (hx : x ≠ σ) (β : ℝ) :
+    wpFactor σ (β - 1) x = wpFactor σ β x / |x - σ| *
+      ((if |σ| ≤ 1 then 1 else |σ|) * Real.exp ((if |σ| ≤ 1 then 0 else -1 / σ) * x)) := by
+  have habs : |x - σ| = |σ| * |1 - x / σ| := by
+    rw [← abs_mul, mul_sub, mul_one, mul_div_cancel₀ _ hσ, abs_sub_comm]
+  unfold wpFactor
+  split_ifs with h
+  · rw [zero_mul, Real.exp_zero, mul_one, mul_one,
+      Real.rpow_sub_one (abs_ne_zero.2 (sub_ne_zero.2 hx))]
+  · have h1 : |1 - x / σ| ≠ 0 := fun e ↦ by
+      rw [e, mul_zero, abs_eq_zero, sub_eq_zero] at habs
+      exact hx habs
+    rw [Real.rpow_sub_one h1, habs, show (β - 1) * x / σ = β * x / σ + -1 / σ * x by ring,
+      Real.exp_add]
+    have : |σ| ≠ 0 := abs_ne_zero.2 hσ
+    field_simp
+
 end Factor
 
 variable {ι : Type*} {s α : ι → ℝ} {a x : ℝ}
 
+/-- `weightedProd` as the product of the factors `wpFactor`. -/
 lemma weightedProd_eq_tprod (a : ℝ) (s α : ι → ℝ) (x : ℝ) :
     weightedProd a s α x = Real.exp (a * x) * ∏' i, wpFactor (s i) (α i) x := rfl
 
+/-- Reflecting the points and `a` reflects the product. -/
 lemma weightedProd_neg (a : ℝ) (s α : ι → ℝ) (x : ℝ) :
     weightedProd (-a) (fun i ↦ -s i) α (-x) = weightedProd a s α x := by
   unfold weightedProd
@@ -184,11 +234,13 @@ lemma weightedProd_neg (a : ℝ) (s α : ι → ℝ) (x : ℝ) :
   refine tprod_congr fun i ↦ ?_
   rw [abs_neg, neg_sub_neg, abs_sub_comm, neg_div_neg_eq, mul_neg, neg_div_neg_eq]
 
+/-- The convergence condition on the exponents also holds for their absolute values. -/
 private lemma summable_abs_div (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) :
     Summable fun i ↦ |α i| / (1 + s i ^ 2) := by
   refine hsum.abs.congr fun i ↦ ?_
   rw [abs_div, abs_of_pos (show 0 < 1 + s i ^ 2 by positivity)]
 
+/-- The series of the logarithms of the factors converges at every point. -/
 lemma summable_wpLog (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (x : ℝ) :
     Summable fun i ↦ wpLog (s i) (α i) x := by
@@ -198,6 +250,7 @@ lemma summable_wpLog (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
   by_contra h
   exact hi (abs_wpLog_le le_rfl (not_le.1 h).le)
 
+/-- The product of the factors converges at every point. -/
 lemma multipliable_wpFactor (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (x : ℝ) :
     Multipliable fun i ↦ wpFactor (s i) (α i) x := by
@@ -208,6 +261,7 @@ lemma multipliable_wpFactor (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     exact ((summable_wpLog hfin hsum x).hasSum.rexp.congr_fun fun i ↦
       wpFactor_eq_exp (h i)).multipliable
 
+/-- Off the points, the product is the exponential of the series of logarithms. -/
 lemma weightedProd_eq_exp (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (a : ℝ) (hx : ∀ i, s i = x → α i = 0) :
     weightedProd a s α x = Real.exp (a * x + ∑' i, wpLog (s i) (α i) x) := by
@@ -215,12 +269,19 @@ lemma weightedProd_eq_exp (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     wpFactor_eq_exp (hx i)).tprod_eq
   rw [weightedProd_eq_tprod, h, ← Real.exp_add]
 
+/-- The product is nonnegative. -/
+lemma weightedProd_nonneg (a : ℝ) (s α : ι → ℝ) (x : ℝ) : 0 ≤ weightedProd a s α x := by
+  rw [weightedProd_eq_tprod]
+  exact mul_nonneg (Real.exp_pos _).le (tprod_nonneg fun i ↦ wpFactor_nonneg _ _ _)
+
+/-- The product is positive off the points. -/
 lemma weightedProd_pos (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (a : ℝ) (hx : ∀ i, s i = x → α i = 0) :
     0 < weightedProd a s α x := by
   rw [weightedProd_eq_exp hfin hsum a hx]
   exact Real.exp_pos _
 
+/-- The product vanishes at every point with nonzero exponent. -/
 lemma weightedProd_eq_zero (a : ℝ) (i : ι) (hi : α i ≠ 0) :
     weightedProd a s α (s i) = 0 := by
   rw [weightedProd_eq_tprod, tprod_of_exists_eq_zero ⟨i, wpFactor_self hi⟩, mul_zero]
@@ -305,6 +366,7 @@ lemma hasDerivAt_weightedProd (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
   rw [weightedProd_eq_exp hfin hsum a hx, wpLogDeriv, mul_one]
   rfl
 
+/-- Off the points, the logarithmic derivative of the product is `wpLogDeriv`. -/
 lemma logDeriv_weightedProd (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (a : ℝ) (hx : ∀ i, s i = x → α i = 0) :
     logDeriv (weightedProd a s α) x = wpLogDeriv a s α x := by
@@ -313,6 +375,8 @@ lemma logDeriv_weightedProd (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
 
 /-! ### Monotonicity of the logarithmic derivative -/
 
+/-- On an interval without its point, a term of the logarithmic derivative decreases,
+strictly if the exponent is not `0`. -/
 private lemma wpDeriv_sub_nonneg {σ β l r x y : ℝ} (hβ : 0 ≤ β) (hσ : β ≠ 0 → σ ∉ Ioo l r)
     (hx : x ∈ Ioo l r) (hy : y ∈ Ioo l r) (hxy : x < y) :
     wpDeriv σ β y ≤ wpDeriv σ β x ∧ (β ≠ 0 → wpDeriv σ β y < wpDeriv σ β x) := by
@@ -328,6 +392,7 @@ private lemma wpDeriv_sub_nonneg {σ β l r x y : ℝ} (hβ : 0 ≤ β) (hσ : �
     mul_lt_mul_of_pos_left (by gcongr 1) (lt_of_le_of_ne hβ h0.symm)
   exact ⟨h'.le, fun _ ↦ h'⟩
 
+/-- The logarithmic derivative is antitone on an interval without points. -/
 lemma antitoneOn_wpLogDeriv (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (hα : ∀ i, 0 ≤ α i) (a : ℝ) {l r : ℝ}
     (h : ∀ i, α i ≠ 0 → s i ∉ Ioo l r) : AntitoneOn (wpLogDeriv a s α) (Ioo l r) := by
@@ -341,6 +406,7 @@ lemma antitoneOn_wpLogDeriv (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hasDerivAt_weightedProd hfin hsum a (hz y hy)).1
     (hasDerivAt_weightedProd hfin hsum a (hz x hx)).1)
 
+/-- It is strictly antitone if some exponent is not `0`. -/
 lemma strictAntiOn_wpLogDeriv (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
     (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (hα : ∀ i, 0 ≤ α i) (a : ℝ) {l r : ℝ}
     (h : ∀ i, α i ≠ 0 → s i ∉ Ioo l r) (hne : ∃ i, α i ≠ 0) :
@@ -361,6 +427,7 @@ lemma strictAntiOn_wpLogDeriv (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
 least `ρ` from `x`, with exponents at most `A`. -/
 noncomputable def wpConst (δ A ρ : ℝ) : ℝ := 2 * A * ∑' k : ℕ, 1 / (ρ + δ * k) ^ 2
 
+/-- The series `∑ (ρ + δk)⁻²` converges. -/
 lemma summable_one_div_add_mul_sq {δ ρ : ℝ} (hδ : 0 < δ) (hρ : 0 < ρ) :
     Summable fun k : ℕ ↦ 1 / (ρ + δ * k) ^ 2 := by
   set m := min ρ δ
@@ -375,9 +442,12 @@ lemma summable_one_div_add_mul_sq {δ ρ : ℝ} (hδ : 0 < δ) (hρ : 0 < ρ) :
   exact add_le_add (min_le_left _ _) (mul_le_mul_of_nonneg_right (min_le_right _ _)
     (Nat.cast_nonneg _))
 
+/-- The Lipschitz constant is nonnegative. -/
 lemma wpConst_nonneg {δ A ρ : ℝ} (hA : 0 ≤ A) : 0 ≤ wpConst δ A ρ :=
   mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity)
 
+/-- For separated points at distance at least `ρ` from `x`, the finite sums of
+`α i / (x - s i)²` are bounded by `wpConst`. -/
 lemma sum_div_sq_le {δ A ρ : ℝ} (hδ : 0 < δ) (hρ : 0 < ρ) (hA : 0 ≤ A)
     (hαA : ∀ i, α i ≤ A) (hs : ∀ i j, i ≠ j → δ ≤ |s i - s j|)
     (hx : ∀ i, α i ≠ 0 → ρ ≤ |x - s i|) (F : Finset ι) :
@@ -501,6 +571,7 @@ lemma abs_wpLogDeriv_sub_le (hfin : ∀ R : ℝ, {i | |s i| ≤ R}.Finite)
 
 /-! ### Removal of one factor -/
 
+/-- Setting one exponent to `0` keeps the convergence condition. -/
 lemma summable_update [DecidableEq ι] (hsum : Summable fun i ↦ α i / (1 + s i ^ 2)) (i : ι) :
     Summable fun j ↦ Function.update α i 0 j / (1 + s j ^ 2) := by
   refine Summable.of_norm_bounded (summable_abs_div hsum) fun j ↦ ?_

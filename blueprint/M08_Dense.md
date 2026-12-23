@@ -36,9 +36,9 @@ Files: `WeightedProd.lean` (the products of Lemma 4.2; `weightedProd` was moved 
 (the real analysis of `existsUnique_isMaxOn_psiFun` and Lemmas 4.3, 4.4), `DenseAux.lean` (analysis without `φ`
 for Theorem 1.4 (c)), `Dense.lean`.
 
-* **Unused hypothesis.** `weightedProd_logDeriv_strictAntiOn` does not need `hs : Function.Injective s` (nor
-  `[Countable ι]`): finiteness of `{i | |s i| ≤ R}` already gives finite multiplicities, and the three conclusions
-  hold with repeated points. The statement is frozen, so the linter warning on `hs` remains.
+* **Unused hypotheses.** `weightedProd_logDeriv_strictAntiOn` needs neither `s` injective nor `ι` countable:
+  finiteness of `{i | |s i| ≤ R}` already gives finite multiplicities, and the three conclusions hold with
+  repeated points. Both hypotheses were removed; `hasSum_logDeriv_weightedProd` does not assume `Countable ι` either.
 * **Lemma 4.2.** A point with exponent `0` has factor `1`; the helper lemmas only constrain the points with
   `α i ≠ 0`, so the functions `Θ` are obtained by setting exponents to `0` (`Function.update`), without changing the
   index type.
@@ -51,4 +51,13 @@ for Theorem 1.4 (c)), `Dense.lean`.
   `Ψ_{n+1} ≤ C Ψ_n(μ)`. Near `ξ`, `(log Ψ_n)'` vanishes at `ξ` and is `O(1/ε)` on `|x-ξ| ≤ ε/2`, so
   `Ψ_n ≥ c Ψ_n(ξ)` there.
 * **Theorem 1.4 (c), `p > 1`.** The exponents give `τ^p ≤ (4C)^{p-1} c₂ / c₁^p`.
-* The Hadamard helpers of `exists_hasProd_zeros` repeat private lemmas of `Zeros.lean`.
+* **Representation of `Ψ`.** The product over the zeros is `exists_hasProd_wpFactor`, built from the two factor
+  identities `wpFactor_eq_rpow_mul` and `wpFactor_sub_one`.
+* **Lemma 4.3** (`wpEps_le_dist`): upper bound of `∫_{I}Ψ` in `setIntegral_Ioo_le_two`, lower bound off `I` in
+  `le_setIntegral_compl_two` (with `div_add_wpLogDeriv_nonpos`); right end by `setIntegral_balance_comp_neg`.
+* **Lemma 4.4** (`le_wpMidConst_mul`): upper bound `le_mul_midpoint_three` (with `weightedProd_le_exp_mul_midpoint`),
+  lower bound near `ξ` in `exp_mul_le_of_isMaxOn_three`. In `Dense.lean` the two cases are
+  `psiFun_le_midpoint_of_le` and `psiFun_le_midpoint_of_ge`.
+* **Theorem 1.4 (c), `p > 1`** (`exists_gap_bound`): lower bound `le_setIntegral_gap`, upper bound
+  `setIntegral_compl_le_holder`.
+* `exists_hasProd_zeros` and `summable_zeros` use the Hadamard factorization of `Zeros.lean`.

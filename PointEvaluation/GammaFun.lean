@@ -96,22 +96,6 @@ private lemma hasDerivAt_deriv_stirlingStep (hx : 0 < x) :
   field_simp
   ring
 
-/-- `ν` is decreasing on `(0, ∞)`. -/
-private lemma antitoneOn_stirlingStep : AntitoneOn stirlingStep (Ioi 0) := by
-  refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioi 0)
-    (fun y hy ↦ (hasDerivAt_stirlingStep hy).continuousAt.continuousWithinAt)
-    (fun y hy ↦ (hasDerivAt_stirlingStep (interior_subset hy)).hasDerivWithinAt) fun y hy ↦ ?_
-  replace hy : 0 < y := interior_subset hy
-  have hy1 : (1 : ℝ) ≤ 1 + 1 / y := le_add_of_nonneg_right (by positivity)
-  have h := Real.self_le_sinh_iff.2 (Real.log_nonneg hy1)
-  rw [Real.sinh_log (by positivity)] at h
-  have e : (1 + 1 / y - (1 + 1 / y)⁻¹) / 2 = (y + 1 / 2) / (y * (y + 1)) := by
-    have : y + 1 ≠ 0 := by positivity
-    field_simp
-    ring
-  rw [e] at h
-  linarith
-
 /-- `ν` is convex on `(0, ∞)`. -/
 private lemma convexOn_stirlingStep : ConvexOn ℝ (Ioi 0) stirlingStep := by
   refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioi 0)

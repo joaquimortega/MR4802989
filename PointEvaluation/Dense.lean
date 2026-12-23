@@ -65,40 +65,6 @@ theorem hasSum_logDeriv_weightedProd {ι : Type*} {s α : ι → ℝ}
 
 /-! ### The product representation of an extremal function -/
 
-/-- A function of exponential type has order at most one.
-(Also in `PointEvaluation/Zeros.lean`, where it is private.) -/
-private theorem orderLE_one (ht : AnalysisToolkit.IsExpTypeLE Real.pi φ) :
-    TauCeti.OrderLE φ 1 := by
-  refine TauCeti.orderLE_of_forall_exists_norm_le_mul_exp_rpow fun b hb ↦ ?_
-  obtain ⟨C, hC0, hC⟩ := ht.exists_pos one_pos
-  set a := max (Real.pi + 1) 0
-  have ha0 : 0 ≤ a := le_max_right _ _
-  refine ⟨C * Real.exp (a * a ^ (b - 1)⁻¹), fun z ↦ (hC z).trans ?_⟩
-  rw [mul_assoc, ← Real.exp_add]
-  gcongr
-  have hr0 := norm_nonneg z
-  have hb1 : 0 < b - 1 := by linarith
-  have h1 : (Real.pi + 1) * ‖z‖ ≤ a * ‖z‖ := mul_le_mul_of_nonneg_right (le_max_left _ _) hr0
-  refine h1.trans ?_
-  rcases le_or_gt a (‖z‖ ^ (b - 1)) with h | h
-  · have h2 : ‖z‖ ^ (b - 1) * ‖z‖ = ‖z‖ ^ b := by
-      conv_rhs => rw [show b = b - 1 + 1 by ring]
-      rw [Real.rpow_add' hr0 (by linarith), Real.rpow_one]
-    have h3 : 0 ≤ a * a ^ (b - 1)⁻¹ := mul_nonneg ha0 (Real.rpow_nonneg ha0 _)
-    calc a * ‖z‖ ≤ ‖z‖ ^ (b - 1) * ‖z‖ := mul_le_mul_of_nonneg_right h hr0
-      _ ≤ _ := by linarith
-  · have h2 : ‖z‖ ≤ a ^ (b - 1)⁻¹ := by
-      have := Real.rpow_le_rpow (Real.rpow_nonneg hr0 _) h.le (inv_nonneg.2 hb1.le)
-      rwa [Real.rpow_rpow_inv hr0 hb1.ne'] at this
-    calc a * ‖z‖ ≤ a * a ^ (b - 1)⁻¹ := mul_le_mul_of_nonneg_left h2 ha0
-      _ ≤ a * a ^ (b - 1)⁻¹ + ‖z‖ ^ b := le_add_of_nonneg_right (Real.rpow_nonneg hr0 _)
-
-private lemma toNat_divisor (hf : Differentiable ℂ φ) (ρ : ℂ) :
-    (MeromorphicOn.divisor φ Set.univ ρ).toNat = analyticOrderNatAt φ ρ := by
-  have hfa : AnalyticOnNhd ℂ φ Set.univ := fun w _ ↦ hf.analyticAt w
-  rw [MeromorphicOn.AnalyticOnNhd.divisor_apply hfa (Set.mem_univ ρ), analyticOrderNatAt]
-  cases analyticOrderAt φ ρ <;> simp
-
 /-- The zeros of an extremal function, `p ≥ 1/2`, are simple. -/
 private lemma analyticOrderNatAt_zero (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {z : ℂ}
     (hz : φ z = 0) : analyticOrderNatAt φ z = 1 := by
@@ -113,15 +79,12 @@ private lemma exists_hasProd_zeros (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) :
     ∃ (κ : ℝ) (P : ℝ → ℝ), (∀ x : ℝ, ‖φ x‖ = Real.exp (κ * x) * P x) ∧ (∀ x, 0 ≤ P x) ∧
       ∀ x : ℝ, HasProd (fun s : realZeros φ ↦ |1 - x / s| * Real.exp (x / s)) (P x) := by
   have hf : Differentiable ℂ φ := hφ.1.1
-  have h1 := orderLE_one hφ.1.2.1
   have h0 : φ 0 ≠ 0 := by simp [hφ.2.1]
   refine ⟨(logDeriv φ 0).re, fun x ↦ ‖TauCeti.divisorProductOne φ x‖, fun x ↦ ?_,
     fun x ↦ norm_nonneg _, fun x ↦ ?_⟩
-  · rw [h1.eq_mul_cexp_logDeriv_mul_divisorProductOne hf h0 x, hφ.2.1, one_mul, norm_mul,
-      Complex.norm_exp, Complex.re_mul_ofReal]
-  have h := TauCeti.hasProd_divisorProductOne
-    (h1.summable_divisor_toNat_mul_norm_inv_sq hf (by norm_num)) x
-  simp only [toNat_divisor hf, Complex.weierstrassFactor_one_left] at h
+  · rw [hadamard_eq hf hφ.1.2.1 h0 x, hφ.2.1, one_mul, norm_mul, Complex.norm_exp,
+      Complex.re_mul_ofReal]
+  have h := hadamard_hasProd hf hφ.1.2.1 x
   have hinj : Function.Injective fun s : realZeros φ ↦ ((s : ℝ) : ℂ) :=
     Complex.ofReal_injective.comp Subtype.val_injective
   have h' := (hinj.hasProd_iff (fun ρ hρ ↦ ?_)).2 h
@@ -137,9 +100,17 @@ private lemma exists_hasProd_zeros (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) :
     have e : ((ρ.re : ℝ) : ℂ) = ρ := Complex.ext rfl (by simp [him])
     exact hρ ⟨⟨ρ.re, by simpa only [realZeros, mem_ofPred_eq, e] using hz⟩, e⟩
 
+/-- The zeros of an extremal function are not at the origin. -/
+private lemma ne_zero_of_mem_realZeros (hφ : IsExtremal p φ) (s : realZeros φ) : (s : ℝ) ≠ 0 :=
+  fun e ↦ by
+    have h : φ ((s : ℝ) : ℂ) = 0 := s.property
+    rw [e, Complex.ofReal_zero, hφ.2.1] at h
+    exact one_ne_zero h
+
 /-- The points of Lemma 4.2 for the function `Ψ`: the origin and the zeros. -/
 private def pt (i : Option (realZeros φ)) : ℝ := i.elim 0 fun s ↦ (s : ℝ)
 
+/-- There are finitely many points in a bounded set. -/
 private lemma finite_pt (hφ : IsExtremal p φ) (R : ℝ) :
     {i : Option (realZeros φ) | |pt i| ≤ R}.Finite := by
   have h := finite_realZeros_inter_Icc hφ.1.1 (by simp [hφ.2.1]) (-R) R
@@ -153,38 +124,30 @@ private lemma finite_pt (hφ : IsExtremal p φ) (R : ℝ) :
   | none => exact Set.mem_insert _ _
   | some s => exact Set.mem_insert_of_mem _ ⟨s, hi, rfl⟩
 
-private lemma countable_realZeros (hφ : IsExtremal p φ) : Countable (realZeros φ) := by
-  have h : (realZeros φ).Countable := by
-    refine (Set.countable_iUnion fun n : ℕ ↦
-      (finite_realZeros_inter_Icc hφ.1.1 (by simp [hφ.2.1]) (-n) n).countable).mono
-      fun s hs ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_ge |s|
-    exact mem_iUnion.2 ⟨n, hs, abs_le.1 hn⟩
-  exact h.to_subtype
-
+/-- The sum of `1 / (1 + s²)` over the zeros converges. -/
 private lemma summable_zeros (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) :
     Summable fun s : realZeros φ ↦ 1 / (1 + (s : ℝ) ^ 2) := by
   have hf : Differentiable ℂ φ := hφ.1.1
-  have h := (orderLE_one hφ.1.2.1).summable_divisor_toNat_mul_norm_inv_sq hf (by norm_num)
+  have h := (orderLE_one_of_isExpTypeLE hφ.1.2.1).summable_divisor_toNat_mul_norm_inv_sq hf
+    (by norm_num)
   have hmem : ∀ s : realZeros φ, ((s : ℝ) : ℂ) ∈
       (MeromorphicOn.divisor φ Set.univ).support := fun s ↦ by
     rw [Function.mem_support]
     intro h0
-    have := toNat_divisor hf ((s : ℝ) : ℂ)
+    have := hf.divisor_univ_eq_analyticOrderNatAt ((s : ℝ) : ℂ)
     rw [h0, analyticOrderNatAt_zero hp hφ s.property] at this
     exact absurd this (by decide)
   have hinj : Function.Injective fun s : realZeros φ ↦
       (⟨((s : ℝ) : ℂ), hmem s⟩ : (MeromorphicOn.divisor φ Set.univ).support) :=
     fun s t e ↦ Subtype.ext (Complex.ofReal_injective (congrArg Subtype.val e))
   refine Summable.of_nonneg_of_le (fun s ↦ by positivity) (fun s ↦ ?_) (h.comp_injective hinj)
-  have hs0 : (s : ℝ) ≠ 0 := fun e ↦ by
-    have h2 : φ ((s : ℝ) : ℂ) = 0 := s.property
-    rw [e, Complex.ofReal_zero, hφ.2.1] at h2
-    exact one_ne_zero h2
-  simp only [Function.comp_apply, toNat_divisor hf, analyticOrderNatAt_zero hp hφ s.property,
-    Nat.cast_one, one_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, inv_pow, sq_abs, one_div]
+  have hs0 := ne_zero_of_mem_realZeros hφ s
+  simp only [Function.comp_apply, hf.divisor_univ_eq_analyticOrderNatAt, Int.toNat_natCast,
+    analyticOrderNatAt_zero hp hφ s.property, Nat.cast_one, one_mul, norm_inv,
+    Complex.norm_real, Real.norm_eq_abs, inv_pow, sq_abs, one_div]
   exact inv_anti₀ (by positivity) (by linarith)
 
+/-- Bounded exponents satisfy the convergence condition of Lemma 4.2. -/
 private lemma summable_pt (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ)
     {β : Option (realZeros φ) → ℝ} {B : ℝ} (hβ : ∀ i, |β i| ≤ B) :
     Summable fun i ↦ β i / (1 + pt i ^ 2) := by
@@ -205,26 +168,21 @@ private lemma summable_pt (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ)
   gcongr
   exact hβ i
 
-/-- The function `Ψ` of two zeros `u ≠ v` of `φ` is, off `u` and `v`, a constant times a function
-of Lemma 4.2: the points are `0`, with exponent `2`, and the zeros, with exponent `p`, or `p - 1`
-for `u` and `v`. -/
-theorem IsExtremal.exists_psiFun_eq_weightedProd (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {u v : ℝ}
+/-- The product over the zeros with the exponents of `Ψ`, `p` and `p - 1` for `u` and `v`, in terms
+of the Hadamard product `P` of `φ`. -/
+private lemma exists_hasProd_wpFactor (hp : 0 ≤ p) (hφ : IsExtremal p φ) {u v : ℝ}
     (hu : φ u = 0) (hv : φ v = 0) (huv : u ≠ v) :
-    ∃ c a : ℝ, 0 < c ∧ ∀ x : ℝ, x ≠ u → x ≠ v → psiFun p φ u v x =
-      c * weightedProd a (fun i : Option (realZeros φ) ↦ i.elim 0 fun s ↦ (s : ℝ))
-        (fun i ↦ i.elim 2 fun s ↦ if (s : ℝ) = u ∨ (s : ℝ) = v then p - 1 else p) x := by
-  classical
-  have hp0 : (0 : ℝ) ≤ p := by linarith
-  obtain ⟨κ, P, hφP, hP0, hP⟩ := exists_hasProd_zeros hp hφ
+    ∃ C D : ℝ, 0 < C ∧ ∀ x P : ℝ, x ≠ u → x ≠ v →
+      HasProd (fun s : realZeros φ ↦ |1 - x / s| * Real.exp (x / s)) P →
+      HasProd (fun s : realZeros φ ↦
+          wpFactor s (if (s : ℝ) = u ∨ (s : ℝ) = v then p - 1 else p) x)
+        (P ^ p * (C * Real.exp (D * x)) * (|x - u|⁻¹ * |x - v|⁻¹)) := by
   set I : realZeros φ → Prop := fun s ↦ (s : ℝ) = u ∨ (s : ℝ) = v with hI
-  set C : realZeros φ → ℝ := fun s ↦
-    if |(s : ℝ)| ≤ 1 then |(s : ℝ)| ^ p else if I s then |(s : ℝ)| else 1 with hC
-  set D : realZeros φ → ℝ := fun s ↦
-    if |(s : ℝ)| ≤ 1 then -p / s else if I s then -1 / s else 0 with hD
-  have hs0 : ∀ s : realZeros φ, (s : ℝ) ≠ 0 := fun s e ↦ by
-    have h2 : φ ((s : ℝ) : ℂ) = 0 := s.property
-    rw [e, Complex.ofReal_zero, hφ.2.1] at h2
-    exact one_ne_zero h2
+  set C : realZeros φ → ℝ := fun s ↦ (if |(s : ℝ)| ≤ 1 then |(s : ℝ)| ^ p else 1) *
+    if I s then (if |(s : ℝ)| ≤ 1 then 1 else |(s : ℝ)|) else 1 with hC
+  set D : realZeros φ → ℝ := fun s ↦ (if |(s : ℝ)| ≤ 1 then -p / s else 0) +
+    if I s then (if |(s : ℝ)| ≤ 1 then 0 else -1 / (s : ℝ)) else 0 with hD
+  have hs0 := ne_zero_of_mem_realZeros hφ
   set U : realZeros φ := ⟨u, hu⟩
   set V : realZeros φ := ⟨v, hv⟩
   have hUV : U ≠ V := fun e ↦ huv (congrArg Subtype.val e)
@@ -238,25 +196,21 @@ theorem IsExtremal.exists_psiFun_eq_weightedProd (hp : 1 / 2 ≤ p) (hφ : IsExt
     simp only [T, Finset.mem_union, Set.Finite.mem_toFinset, mem_ofPred_eq, Finset.mem_insert,
       Finset.mem_singleton, not_or] at hs
     exact ⟨hs.1, by rw [hIUV, not_or]; exact hs.2⟩
-  set C₀ : ℝ := ∏ s ∈ T, C s
-  set D₀ : ℝ := ∑ s ∈ T, D s
-  have hC0 : 0 < C₀ := Finset.prod_pos fun s _ ↦ by
-    simp only [hC]
-    split_ifs
-    exacts [Real.rpow_pos_of_pos (abs_pos.2 (hs0 s)) _, abs_pos.2 (hs0 s), one_pos]
-  refine ⟨C₀⁻¹, p * κ - D₀, inv_pos.2 hC0, fun x hxu hxv ↦ ?_⟩
-  have hx : ∀ s, I s → x - (s : ℝ) ≠ 0 := by
+  have hC0 : 0 < ∏ s ∈ T, C s := Finset.prod_pos fun s _ ↦ by
+    have h1 : 0 < |(s : ℝ)| := abs_pos.2 (hs0 s)
+    refine mul_pos ?_ ?_ <;> split_ifs <;> positivity
+  refine ⟨∏ s ∈ T, C s, ∑ s ∈ T, D s, hC0, fun x P hxu hxv hP ↦ ?_⟩
+  have hx : ∀ s, I s → x ≠ (s : ℝ) := by
     intro s hs
-    rcases hs with h | h <;> rw [h]
-    exacts [sub_ne_zero.2 hxu, sub_ne_zero.2 hxv]
-  -- the product of the factors of the zeros
-  have hbp : HasProd (fun s : realZeros φ ↦ (|1 - x / s| * Real.exp (x / s)) ^ p)
-      (P x ^ p) := by
-    have h := Filter.Tendsto.rpow_const (hP x) (Or.inr hp0)
+    rcases hs with h | h <;> rw [h] <;> assumption
+  have hbp : HasProd (fun s : realZeros φ ↦ (|1 - x / s| * Real.exp (x / s)) ^ p) (P ^ p) := by
+    have h := Filter.Tendsto.rpow_const hP (Or.inr hp)
     exact h.congr fun F ↦ (Real.finsetProd_rpow F _ (fun _ _ ↦ by positivity) p).symm
-  have hCD : HasProd (fun s ↦ C s * Real.exp (D s * x)) (C₀ * Real.exp (D₀ * x)) := by
-    have e : C₀ * Real.exp (D₀ * x) = ∏ s ∈ T, C s * Real.exp (D s * x) := by
-      rw [Finset.prod_mul_distrib, ← Real.exp_sum, ← Finset.sum_mul]
+  have hCD : HasProd (fun s ↦ C s * Real.exp (D s * x))
+      ((∏ s ∈ T, C s) * Real.exp ((∑ s ∈ T, D s) * x)) := by
+    have e : (∏ s ∈ T, C s) * Real.exp ((∑ s ∈ T, D s) * x)
+        = ∏ s ∈ T, C s * Real.exp (D s * x) := by
+      rw [Finset.sum_mul, Real.exp_sum, ← Finset.prod_mul_distrib]
     rw [e]
     refine hasProd_prod_of_ne_finset_one fun s hs ↦ ?_
     simp [hC, hD, (hT s hs).1, (hT s hs).2]
@@ -270,48 +224,35 @@ theorem IsExtremal.exists_psiFun_eq_weightedProd (hp : 1 / 2 ≤ p) (hφ : IsExt
     refine hasProd_prod_of_ne_finset_one fun s hs ↦ ite_eq_right ?_
     rw [Finset.mem_insert, Finset.mem_singleton] at hs
     rwa [hIUV]
-  have hfac : ∀ s : realZeros φ, wpFactor s (if I s then p - 1 else p) x
-      = (|1 - x / s| * Real.exp (x / s)) ^ p * (C s * Real.exp (D s * x)) *
-        (if I s then |x - (s : ℝ)|⁻¹ else 1) := by
-    intro s
-    have h0 := hs0 s
-    have hbe : ∀ β : ℝ, (|1 - x / s| * Real.exp (x / s)) ^ β
-        = |1 - x / s| ^ β * Real.exp (β * x / s) := fun β ↦ by
-      rw [Real.mul_rpow (abs_nonneg _) (Real.exp_pos _).le, ← Real.exp_mul]
-      ring_nf
-    have habs : |x - (s : ℝ)| = |(s : ℝ)| * |1 - x / s| := by
-      rw [← abs_mul, mul_sub, mul_one, mul_div_cancel₀ _ h0, abs_sub_comm]
-    by_cases h1 : |(s : ℝ)| ≤ 1
-    · have key : |x - (s : ℝ)| ^ p = (|1 - x / s| * Real.exp (x / s)) ^ p *
-          (|(s : ℝ)| ^ p * Real.exp (-p / s * x)) := by
-        rw [habs, Real.mul_rpow (abs_nonneg _) (abs_nonneg _), hbe]
-        have : Real.exp (p * x / s) * Real.exp (-p / s * x) = 1 := by
-          rw [← Real.exp_add, ← Real.exp_zero]
-          ring_nf
-        linear_combination (-|1 - x / s| ^ p * |(s : ℝ)| ^ p) * this
-      simp only [wpFactor, hC, hD, ite_eq_left h1]
-      split_ifs with h
-      · rw [Real.rpow_sub_one (abs_ne_zero.2 (hx s h)), key, div_eq_mul_inv]
-      · rw [key, mul_one]
-    · simp only [wpFactor, hC, hD, ite_eq_right h1]
-      split_ifs with h
-      · have hb : |1 - x / s| * Real.exp (x / s) ≠ 0 := by
-          refine mul_ne_zero (fun e ↦ ?_) (Real.exp_ne_zero _)
-          rw [e, mul_zero, abs_eq_zero] at habs
-          exact hx s h habs
-        rw [← hbe, Real.rpow_sub_one hb, div_eq_mul_inv, mul_inv, ← Real.exp_neg, habs, mul_inv,
-          show -1 / (s : ℝ) * x = -(x / s) by ring]
-        have : |(s : ℝ)| * |(s : ℝ)|⁻¹ = 1 := mul_inv_cancel₀ (abs_ne_zero.2 h0)
-        linear_combination (-(|1 - x / s| * Real.exp (x / s)) ^ p * |1 - x / s|⁻¹ *
-          Real.exp (-(x / s))) * this
-      · rw [← hbe, zero_mul, Real.exp_zero, mul_one, mul_one, mul_one]
-  have hZ := ((hbp.mul hCD).mul hI').congr_fun hfac
+  refine ((hbp.mul hCD).mul hI').congr_fun fun s ↦ ?_
+  change wpFactor s (if I s then p - 1 else p) x = _
+  by_cases h : I s
+  · simp only [hC, hD, ite_eq_left h]
+    rw [wpFactor_sub_one (hs0 s) (hx s h), wpFactor_eq_rpow_mul (hs0 s), add_mul, Real.exp_add]
+    ring
+  · simp only [hC, hD, ite_eq_right h, mul_one, add_zero]
+    rw [wpFactor_eq_rpow_mul (hs0 s)]
+
+/-- The function `Ψ` of two zeros `u ≠ v` of `φ` is, off `u` and `v`, a constant times a function
+of Lemma 4.2: the points are `0`, with exponent `2`, and the zeros, with exponent `p`, or `p - 1`
+for `u` and `v`. -/
+theorem IsExtremal.exists_psiFun_eq_weightedProd (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) {u v : ℝ}
+    (hu : φ u = 0) (hv : φ v = 0) (huv : u ≠ v) :
+    ∃ c a : ℝ, 0 < c ∧ ∀ x : ℝ, x ≠ u → x ≠ v → psiFun p φ u v x =
+      c * weightedProd a (fun i : Option (realZeros φ) ↦ i.elim 0 fun s ↦ (s : ℝ))
+        (fun i ↦ i.elim 2 fun s ↦ if (s : ℝ) = u ∨ (s : ℝ) = v then p - 1 else p) x := by
+  have hp0 : (0 : ℝ) ≤ p := by linarith
+  obtain ⟨κ, P, hφP, hP0, hP⟩ := exists_hasProd_zeros hp hφ
+  obtain ⟨C₀, D₀, hC0, hZ⟩ := exists_hasProd_wpFactor hp0 hφ hu hv huv
+  refine ⟨C₀⁻¹, p * κ - D₀, inv_pos.2 hC0, fun x hxu hxv ↦ ?_⟩
   -- add the factor of the origin
-  set α : Option (realZeros φ) → ℝ := fun i ↦ i.elim 2 fun s ↦ if I s then p - 1 else p
+  set α : Option (realZeros φ) → ℝ :=
+    fun i ↦ i.elim 2 fun s ↦ if (s : ℝ) = u ∨ (s : ℝ) = v then p - 1 else p
   have hsome : HasProd (fun i : Option (realZeros φ) ↦
       if i = none then 1 else wpFactor (pt i) (α i) x)
       (P x ^ p * (C₀ * Real.exp (D₀ * x)) * (|x - u|⁻¹ * |x - v|⁻¹)) := by
-    refine ((Option.some_injective _).hasProd_iff fun i hi ↦ ?_).1 (hZ.congr_fun fun s ↦ ?_)
+    refine ((Option.some_injective _).hasProd_iff fun i hi ↦ ?_).1
+      ((hZ x (P x) hxu hxv (hP x)).congr_fun fun s ↦ ?_)
     · cases i with
       | none => simp
       | some s => exact absurd ⟨s, rfl⟩ hi
@@ -335,9 +276,6 @@ theorem IsExtremal.exists_psiFun_eq_weightedProd (hp : 1 / 2 ≤ p) (hφ : IsExt
 
 /-! ### The points of `Ψ_n` for the zero sequence -/
 
-private lemma apply_zeroSeq (ht : IsZeroSeq φ t) (n : ℕ) : φ (t n) = 0 :=
-  (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
-
 /-- A real zero is one of the numbers `± t n`. -/
 private lemma eq_or_eq_neg_of_zero (ht : IsZeroSeq φ t) {x : ℝ} (hx : φ x = 0) :
     ∃ n, x = t n ∨ x = -t n := by
@@ -345,9 +283,10 @@ private lemma eq_or_eq_neg_of_zero (ht : IsZeroSeq φ t) {x : ℝ} (hx : φ x = 
   · exact ⟨n, Or.inl (by exact_mod_cast h)⟩
   · exact ⟨n, Or.inr (by exact_mod_cast h)⟩
 
+/-- No point lies in a gap of the zero sequence. -/
 private lemma pt_notMem_Ioo (ht : IsZeroSeq φ t) (n : ℕ) (i : Option (realZeros φ)) :
     pt i ∉ Ioo (t n) (t (n + 1)) := by
-  have h0 : ∀ m, 0 < t m := fun m ↦ ht.2.1.trans_le (ht.1.monotone (Nat.zero_le m))
+  have h0 := ht.pos
   rintro ⟨h1, h2⟩
   cases i with
   | none =>
@@ -392,8 +331,8 @@ private lemma pt_far (ht : IsZeroSeq φ t) {σ : ℝ}
     (hsep : ∀ i j : Option (realZeros φ), i ≠ j → σ ≤ |pt i - pt j|) (n : ℕ)
     (i : Option (realZeros φ)) (h1 : pt i ≠ t n) (h2 : pt i ≠ t (n + 1)) :
     pt i ≤ t n - σ ∨ t (n + 1) + σ ≤ pt i := by
-  have h3 := hsep i (some ⟨t n, apply_zeroSeq ht n⟩) fun e ↦ h1 (by rw [e]; rfl)
-  have h4 := hsep i (some ⟨t (n + 1), apply_zeroSeq ht (n + 1)⟩) fun e ↦ h2 (by rw [e]; rfl)
+  have h3 := hsep i (some ⟨t n, ht.apply_eq_zero n⟩) fun e ↦ h1 (by rw [e]; rfl)
+  have h4 := hsep i (some ⟨t (n + 1), ht.apply_eq_zero (n + 1)⟩) fun e ↦ h2 (by rw [e]; rfl)
   change σ ≤ |pt i - t n| at h3
   change σ ≤ |pt i - t (n + 1)| at h4
   have h5 := pt_notMem_Ioo ht n i
@@ -404,12 +343,13 @@ private lemma pt_far (ht : IsZeroSeq φ t) {σ : ℝ}
   · rw [abs_of_nonneg (by linarith)] at h4
     exact Or.inr (by linarith)
 
+/-- Every gap has length at least the separation constant. -/
 private lemma sep_gap (ht : IsZeroSeq φ t) {σ : ℝ}
     (hsep : ∀ i j : Option (realZeros φ), i ≠ j → σ ≤ |pt i - pt j|) (n : ℕ) :
     σ ≤ t (n + 1) - t n := by
   have h1 := ht.1 (Nat.lt_succ_self n)
-  have h := hsep (some ⟨t (n + 1), apply_zeroSeq ht (n + 1)⟩)
-    (some ⟨t n, apply_zeroSeq ht n⟩) fun e ↦
+  have h := hsep (some ⟨t (n + 1), ht.apply_eq_zero (n + 1)⟩)
+    (some ⟨t n, ht.apply_eq_zero n⟩) fun e ↦
       h1.ne' (congrArg Subtype.val (Option.some_injective _ e))
   change σ ≤ |t (n + 1) - t n| at h
   rwa [abs_of_pos (sub_pos.2 h1)] at h
@@ -420,6 +360,7 @@ private lemma sep_gap (ht : IsZeroSeq φ t) {σ : ℝ}
 private noncomputable def expo (p u v : ℝ) (i : Option (realZeros φ)) : ℝ :=
   i.elim 2 fun s ↦ if (s : ℝ) = u ∨ (s : ℝ) = v then 0 else p
 
+/-- The exponents of `Θ` lie between `0` and `max 2 p`. -/
 private lemma expo_nonneg (hp : 0 ≤ p) (u v : ℝ) (i : Option (realZeros φ)) :
     0 ≤ expo p u v i ∧ expo p u v i ≤ max 2 p := by
   rcases i with _ | s
@@ -428,6 +369,7 @@ private lemma expo_nonneg (hp : 0 ≤ p) (u v : ℝ) (i : Option (realZeros φ))
     split_ifs
     exacts [⟨le_rfl, zero_le_two.trans (le_max_left _ _)⟩, ⟨hp, le_max_right _ _⟩]
 
+/-- A point with nonzero exponent in `Θ` is neither `u` nor `v`. -/
 private lemma ne_of_expo_ne_zero {u v : ℝ} (hu : u ≠ 0) (hv : v ≠ 0)
     {i : Option (realZeros φ)} (h : expo p u v i ≠ 0) : pt i ≠ u ∧ pt i ≠ v := by
   rcases i with _ | s
@@ -435,6 +377,7 @@ private lemma ne_of_expo_ne_zero {u v : ℝ} (hu : u ≠ 0) (hv : v ≠ 0)
   · simp only [expo, Option.elim_some, ne_eq, ite_eq_left_iff, Classical.not_imp, not_or] at h
     exact h.1
 
+/-- The points and exponents of `Θ` satisfy the hypotheses of the real analysis. -/
 private lemma wpData_expo (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (u v : ℝ) :
     WPData (pt (φ := φ)) (expo p u v) where
   finite := finite_pt hφ
@@ -444,15 +387,16 @@ private lemma wpData_expo (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (u v : ℝ)
     exact h.2
   nonneg i := (expo_nonneg (by linarith) u v i).1
 
+/-- `Ψ` does not depend on the order of the two zeros. -/
 private lemma psiFun_comm (p : ℝ) (φ : ℂ → ℂ) (u v x : ℝ) :
     psiFun p φ u v x = psiFun p φ v u x := by
   rw [psiFun, psiFun, mul_comm |x - u|]
 
+/-- For `p > 1`, `Ψ` is `c |x - u|^(p-1) |x - v|^(p-1) Θ` at every `x`. -/
 private lemma psiFun_eq_two (hp : 1 < p) (hφ : IsExtremal p φ) {u v : ℝ} (hu : φ u = 0)
     (hv : φ v = 0) (huv : u ≠ v) :
     ∃ c a : ℝ, 0 < c ∧ ∀ x, psiFun p φ u v x =
       c * |x - u| ^ (p - 1) * |x - v| ^ (p - 1) * weightedProd a (pt (φ := φ)) (expo p u v) x := by
-  classical
   have hp2 : (1 : ℝ) / 2 ≤ p := by linarith
   have hq : p - 1 ≠ 0 := by linarith
   obtain ⟨c, a, hc, h⟩ := hφ.exists_psiFun_eq_weightedProd hp2 hu hv huv
@@ -519,7 +463,6 @@ private lemma psiFun_eq_three (hp : 1 < p) (hφ : IsExtremal p φ) {u v w : ℝ}
         |x - w| ^ (p - 1 + 1) * weightedProd a (pt (φ := φ)) β x) ∧
       ∀ x, psiFun p φ v w x = c * |x - u| ^ (p - 1 + 1) * |x - v| ^ (p - 1) *
         |x - w| ^ (p - 1) * weightedProd a (pt (φ := φ)) β x := by
-  classical
   have hp2 : (1 : ℝ) / 2 ≤ p := by linarith
   have hp0 : p ≠ 0 := by linarith
   have hq : p - 1 ≠ 0 := by linarith
@@ -572,6 +515,18 @@ private lemma psiFun_eq_three (hp : 1 < p) (hφ : IsExtremal p φ) {u v w : ℝ}
   rw [h2, huv', h4 _ (sub_ne_zero.2 hxu), h4 _ (sub_ne_zero.2 hxw)]
   field_simp
 
+/-- The value of `Ψ` at the midpoint of the gap. -/
+private lemma psiFun_midpoint (p : ℝ) (φ : ℂ → ℂ) {u v : ℝ} (huv : u < v) :
+    psiFun p φ u v ((u + v) / 2) =
+      ‖φ ((u + v) / 2 : ℝ)‖ ^ p * ((u + v) / 2) ^ 2 / ((v - u) / 2) ^ 2 := by
+  have h1 : |(u + v) / 2 - u| = (v - u) / 2 := by
+    rw [abs_of_pos (by linarith)]
+    ring
+  have h2 : |(u + v) / 2 - v| = (v - u) / 2 := by
+    rw [abs_of_neg (by linarith)]
+    ring
+  rw [psiFun, h1, h2, sq ((v - u) / 2)]
+
 /-- Lemma 3.3 (b) for `Ψ`: it has the same integral on the gap and off the gap. -/
 private lemma psiFun_balance (hp : 0 < p) (hφ : IsExtremal p φ) {u v : ℝ} (hu : φ u = 0)
     (hv : φ v = 0) (huv : u < v) :
@@ -612,11 +567,10 @@ theorem IsExtremal.existsUnique_isMaxOn_psiFun (hp : 1 < p) (hφ : IsExtremal p 
     ∃! ξ, ξ ∈ Ioo (t n) (t (n + 1)) ∧
       IsMaxOn (psiFun p φ (t n) (t (n + 1))) (Ioo (t n) (t (n + 1))) ξ := by
   have hp2 : (1 : ℝ) / 2 ≤ p := by linarith
-  have h0 : ∀ m, t m ≠ 0 := fun m ↦
-    (ht.2.1.trans_le (ht.1.monotone (Nat.zero_le m))).ne'
+  have h0 : ∀ m, t m ≠ 0 := fun m ↦ (ht.pos m).ne'
   have huv := ht.1 (Nat.lt_succ_self n)
   obtain ⟨σ, hσ, -, hsep⟩ := exists_sep hp2 hφ ht
-  obtain ⟨c, a, hc, h⟩ := psiFun_eq_two hp hφ (apply_zeroSeq ht n) (apply_zeroSeq ht (n + 1))
+  obtain ⟨c, a, hc, h⟩ := psiFun_eq_two hp hφ (ht.apply_eq_zero n) (ht.apply_eq_zero (n + 1))
     huv.ne
   refine existsUnique_isMaxOn_two (wpData_expo hp2 hφ _ _) hσ huv (fun i hi ↦ ?_) hc
     (by linarith) h
@@ -630,20 +584,124 @@ theorem IsExtremal.exists_forall_isMaxOn_dist (hp : 1 < p) (hφ : IsExtremal p �
       IsMaxOn (psiFun p φ (t n) (t (n + 1))) (Ioo (t n) (t (n + 1))) ξ →
         ε ≤ ξ - t n ∧ ε ≤ t (n + 1) - ξ := by
   have hp2 : (1 : ℝ) / 2 ≤ p := by linarith
-  have h0 : ∀ m, t m ≠ 0 := fun m ↦
-    (ht.2.1.trans_le (ht.1.monotone (Nat.zero_le m))).ne'
+  have h0 : ∀ m, t m ≠ 0 := fun m ↦ (ht.pos m).ne'
   have hA : (0 : ℝ) ≤ max 2 p := zero_le_two.trans (le_max_left _ _)
   obtain ⟨σ, hσ, -, hsep⟩ := exists_sep hp2 hφ ht
   refine ⟨wpEps σ (max 2 p) (p - 1), wpEps_pos hσ hA (by linarith), fun n ξ hξ hmax ↦ ?_⟩
   have huv := ht.1 (Nat.lt_succ_self n)
-  obtain ⟨c, a, hc, h⟩ := psiFun_eq_two hp hφ (apply_zeroSeq ht n) (apply_zeroSeq ht (n + 1))
+  obtain ⟨c, a, hc, h⟩ := psiFun_eq_two hp hφ (ht.apply_eq_zero n) (ht.apply_eq_zero (n + 1))
     huv.ne
-  have hbal := psiFun_balance (by linarith) hφ (apply_zeroSeq ht n) (apply_zeroSeq ht (n + 1)) huv
+  have hbal := psiFun_balance (by linarith) hφ (ht.apply_eq_zero n) (ht.apply_eq_zero (n + 1)) huv
   refine wpEps_le_dist (wpData_expo hp2 hφ _ _) hσ (sep_gap ht hsep n) hA
     (fun i ↦ (expo_nonneg (by linarith) _ _ i).2) hsep (fun i hi ↦ ?_) hc (by linarith) h
     hbal.1 hbal.2 hξ hmax
   have h1 := ne_of_expo_ne_zero (h0 n) (h0 (n + 1)) hi
   exact pt_far ht hsep n i h1.1 h1.2
+
+/-- The case of Lemma 4.4 where the maximum point is to the left of the midpoint: it uses the next
+gap. -/
+private lemma psiFun_le_midpoint_of_le (hp : 1 < p) (hφ : IsExtremal p φ)
+    (ht : IsZeroSeq φ t) {σ : ℝ} (hσ : 0 < σ)
+    (hsep : ∀ i j : Option (realZeros φ), i ≠ j → σ ≤ |pt i - pt j|) {K ε ξ : ℝ} (hK : 1 ≤ K)
+    (hε0 : 0 < ε) (hεσ : ε ≤ σ / 2) (n : ℕ)
+    (h2 : t (n + 3) - t (n + 2) ≤ K * (t (n + 2) - t (n + 1)))
+    (hξ : ξ ∈ Ioo (t (n + 1)) (t (n + 2)))
+    (hmax : IsMaxOn (psiFun p φ (t (n + 1)) (t (n + 2))) (Ioo (t (n + 1)) (t (n + 2))) ξ)
+    (hmid : ξ ≤ (t (n + 1) + t (n + 2)) / 2)
+    (hεu : ε ≤ ξ - t (n + 1)) (hεv : ε ≤ t (n + 2) - ξ) :
+    psiFun p φ (t (n + 1)) (t (n + 2)) ξ ≤
+      wpMidConst σ (max 2 p) (p - 1) K ε * (t (n + 2) - t (n + 1)) ^ 2 *
+        psiFun p φ (t (n + 1)) (t (n + 2)) ((t (n + 1) + t (n + 2)) / 2) := by
+  have hp0 : (0 : ℝ) < p := by linarith
+  have hq : 0 < p - 1 := by linarith
+  have h0 : ∀ m, t m ≠ 0 := fun m ↦ (ht.pos m).ne'
+  have hA : (0 : ℝ) ≤ max 2 p := zero_le_two.trans (le_max_left _ _)
+  have huv := ht.1 (show n + 1 < n + 2 by omega)
+  have hvw := ht.1 (show n + 2 < n + 3 by omega)
+  have hu := ht.apply_eq_zero (n + 1)
+  have hv := ht.apply_eq_zero (n + 2)
+  have hw := ht.apply_eq_zero (n + 3)
+  obtain ⟨c, a, β, hc, hD, hβA, hβ, hΨ, hΦ⟩ :=
+    psiFun_eq_three hp hφ hu hv hw huv.ne (huv.trans hvw).ne hvw.ne
+  have hfar : ∀ i, β i ≠ 0 → pt i ≤ t (n + 1) - σ ∨ t (n + 3) + σ ≤ pt i := by
+    intro i hi
+    have h3 := ne_of_expo_ne_zero (h0 (n + 1)) (h0 (n + 2)) (hβ i hi).1
+    rcases pt_far ht hsep (n + 1) i h3.1 h3.2 with h | h
+    · exact Or.inl h
+    rcases pt_far ht hsep (n + 2) i h3.2 (hβ i hi).2 with h' | h'
+    · change t (n + 2) + σ ≤ pt i at h
+      linarith
+    · exact Or.inr h'
+  have hbal' := psiFun_balance hp0 hφ hv hw hvw
+  exact le_wpMidConst_mul hD hσ (sep_gap ht hsep (n + 1)) (sep_gap ht hsep (n + 2)) hK h2 hA
+    hβA hsep hfar hc hq hΨ hΦ hbal'.1 hbal'.2 hξ hmax hmid hε0 hεu hεv hεσ
+
+/-- The case of Lemma 4.4 where the maximum point is to the right of the midpoint: it uses the
+previous gap, and is the mirror image of the first case. -/
+private lemma psiFun_le_midpoint_of_ge (hp : 1 < p) (hφ : IsExtremal p φ)
+    (ht : IsZeroSeq φ t) {σ : ℝ} (hσ : 0 < σ)
+    (hsep : ∀ i j : Option (realZeros φ), i ≠ j → σ ≤ |pt i - pt j|) {K ε ξ : ℝ} (hK : 1 ≤ K)
+    (hε0 : 0 < ε) (hεσ : ε ≤ σ / 2) (n : ℕ)
+    (h1 : t (n + 1) - t n ≤ K * (t (n + 2) - t (n + 1)))
+    (hξ : ξ ∈ Ioo (t (n + 1)) (t (n + 2)))
+    (hmax : IsMaxOn (psiFun p φ (t (n + 1)) (t (n + 2))) (Ioo (t (n + 1)) (t (n + 2))) ξ)
+    (hmid : (t (n + 1) + t (n + 2)) / 2 ≤ ξ)
+    (hεu : ε ≤ ξ - t (n + 1)) (hεv : ε ≤ t (n + 2) - ξ) :
+    psiFun p φ (t (n + 1)) (t (n + 2)) ξ ≤
+      wpMidConst σ (max 2 p) (p - 1) K ε * (t (n + 2) - t (n + 1)) ^ 2 *
+        psiFun p φ (t (n + 1)) (t (n + 2)) ((t (n + 1) + t (n + 2)) / 2) := by
+  have hp0 : (0 : ℝ) < p := by linarith
+  have hq : 0 < p - 1 := by linarith
+  have h0 : ∀ m, t m ≠ 0 := fun m ↦ (ht.pos m).ne'
+  have hA : (0 : ℝ) ≤ max 2 p := zero_le_two.trans (le_max_left _ _)
+  have hzu := ht.1 (show n < n + 1 by omega)
+  have huv := ht.1 (show n + 1 < n + 2 by omega)
+  have hu := ht.apply_eq_zero (n + 1)
+  have hv := ht.apply_eq_zero (n + 2)
+  have hz := ht.apply_eq_zero n
+  obtain ⟨c, a, β, hc, hD, hβA, hβ, hΨ, hΦ⟩ :=
+    psiFun_eq_three hp hφ hv hu hz huv.ne' (hzu.trans huv).ne' hzu.ne'
+  have hfar : ∀ i, β i ≠ 0 →
+      -pt i ≤ -t (n + 2) - σ ∨ -t n + σ ≤ -pt i := by
+    intro i hi
+    have h3 := ne_of_expo_ne_zero (h0 (n + 2)) (h0 (n + 1)) (hβ i hi).1
+    rcases pt_far ht hsep (n + 1) i h3.2 h3.1 with h | h
+    · rcases pt_far ht hsep n i (hβ i hi).2 h3.2 with h' | h'
+      · exact Or.inr (by linarith)
+      · change pt i ≤ t (n + 1) - σ at h
+        linarith
+    · change t (n + 2) + σ ≤ pt i at h
+      exact Or.inl (by linarith)
+  have hbal' := psiFun_balance hp0 hφ hz hu hzu
+  have hrefl : ∀ y, weightedProd (-a) (fun i ↦ -pt (φ := φ) i) β y =
+      weightedProd a (pt (φ := φ)) β (-y) := fun y ↦ by
+    have e := weightedProd_neg a (pt (φ := φ)) β (-y)
+    rwa [neg_neg] at e
+  have habs : ∀ y z : ℝ, |y - -z| = |-y - z| := fun y z ↦ by
+    rw [← abs_neg]
+    congr 1
+    ring
+  have key := le_wpMidConst_mul (s := fun i ↦ -pt (φ := φ) i) (β := β) (a := -a) (c := c)
+    (q := p - 1) (u := -t (n + 2)) (v := -t (n + 1)) (w := -t n) (σ := σ) (A := max 2 p)
+    (Ψ := fun y ↦ psiFun p φ (t (n + 1)) (t (n + 2)) (-y))
+    (Φ := fun y ↦ psiFun p φ (t n) (t (n + 1)) (-y)) (K := K) (ε := ε) (ξ := -ξ)
+    hD.neg hσ (by linarith [sep_gap ht hsep (n + 1)]) (by linarith [sep_gap ht hsep n]) hK
+    (by linarith) hA hβA
+    (fun i j hij ↦ by rw [neg_sub_neg, abs_sub_comm]; exact hsep i j hij) hfar hc hq
+    (fun y ↦ by rw [psiFun_comm, hΨ, hrefl, habs, habs, habs])
+    (fun y ↦ by rw [psiFun_comm, hΦ, hrefl, habs, habs, habs])
+    hbal'.1.comp_neg
+    (setIntegral_balance_comp_neg hbal'.2)
+    ⟨neg_lt_neg hξ.2, neg_lt_neg hξ.1⟩
+    (fun y hy ↦ by
+      change psiFun p φ (t (n + 1)) (t (n + 2)) (-y) ≤
+        psiFun p φ (t (n + 1)) (t (n + 2)) (- -ξ)
+      rw [neg_neg]
+      exact hmax (a := -y) ⟨by linarith [hy.2], by linarith [hy.1]⟩)
+    (by linarith) hε0 (by linarith [hεv]) (by linarith [hεu]) hεσ
+  have e1 : (-t (n + 2) + -t (n + 1)) / 2 = -((t (n + 1) + t (n + 2)) / 2) := by ring
+  have e2 : -t (n + 1) - -t (n + 2) = t (n + 2) - t (n + 1) := by ring
+  simpa only [e1, e2, neg_neg] using key
 
 /-- **Lemma 4.4**, for `p > 1` and with neighbouring gaps at most `K` times the gap (`K = 1` in the
 paper, which needs the general case in Theorem 8.6): `Ψ_n ≤ C τ_n² Ψ_n(μ_n)` on `(t_n, t_{n+1})`. -/
@@ -658,24 +716,19 @@ theorem IsExtremal.exists_psiFun_le_midpoint (hp : 1 < p) (hφ : IsExtremal p φ
   have hp2 : (1 : ℝ) / 2 ≤ p := by linarith
   have hp0 : (0 : ℝ) < p := by linarith
   have hq : 0 < p - 1 := by linarith
-  have h0 : ∀ m, t m ≠ 0 := fun m ↦
-    (ht.2.1.trans_le (ht.1.monotone (Nat.zero_le m))).ne'
+  have h0 : ∀ m, t m ≠ 0 := fun m ↦ (ht.pos m).ne'
   have hA : (0 : ℝ) ≤ max 2 p := zero_le_two.trans (le_max_left _ _)
   obtain ⟨σ, hσ, -, hsep⟩ := exists_sep hp2 hφ ht
   set ε := wpEps σ (max 2 p) (p - 1) with hε
   have hε0 : 0 < ε := wpEps_pos hσ hA hq
   have hεσ : ε ≤ σ / 2 := (wpEps_le _ _ _).trans (by linarith)
   refine ⟨wpMidConst σ (max 2 p) (p - 1) K ε, wpMidConst_pos hK hε0, fun n h1 h2 x hx ↦ ?_⟩
-  have hzu := ht.1 (show n < n + 1 by omega)
   have huv := ht.1 (show n + 1 < n + 2 by omega)
-  have hvw := ht.1 (show n + 2 < n + 3 by omega)
-  have hz := apply_zeroSeq ht n
-  have hu := apply_zeroSeq ht (n + 1)
-  have hv := apply_zeroSeq ht (n + 2)
-  have hw := apply_zeroSeq ht (n + 3)
+  have hu := ht.apply_eq_zero (n + 1)
+  have hv := ht.apply_eq_zero (n + 2)
   obtain ⟨ξ, ⟨hξ, hmax⟩, -⟩ := hφ.existsUnique_isMaxOn_psiFun hp ht (n + 1)
   refine (hmax hx).trans ?_
-  -- the two zeros of the gap
+  -- the maximum point is far from the zeros
   have hbal := psiFun_balance hp0 hφ hu hv huv
   obtain ⟨c₀, a₀, hc₀, h₀⟩ := psiFun_eq_two hp hφ hu hv huv.ne
   have hdist := wpEps_le_dist (wpData_expo hp2 hφ _ _) hσ (sep_gap ht hsep (n + 1)) hA
@@ -684,75 +737,8 @@ theorem IsExtremal.exists_psiFun_le_midpoint (hp : 1 < p) (hφ : IsExtremal p φ
       exact pt_far ht hsep (n + 1) i h3.1 h3.2) hc₀ hq h₀ hbal.1 hbal.2 hξ hmax
   rw [← hε] at hdist
   rcases le_total ξ ((t (n + 1) + t (n + 2)) / 2) with hmid | hmid
-  · -- the next gap
-    obtain ⟨c, a, β, hc, hD, hβA, hβ, hΨ, hΦ⟩ :=
-      psiFun_eq_three hp hφ hu hv hw huv.ne (huv.trans hvw).ne hvw.ne
-    have hfar : ∀ i, β i ≠ 0 → pt i ≤ t (n + 1) - σ ∨ t (n + 3) + σ ≤ pt i := by
-      intro i hi
-      have h3 := ne_of_expo_ne_zero (h0 (n + 1)) (h0 (n + 2)) (hβ i hi).1
-      rcases pt_far ht hsep (n + 1) i h3.1 h3.2 with h | h
-      · exact Or.inl h
-      rcases pt_far ht hsep (n + 2) i h3.2 (hβ i hi).2 with h' | h'
-      · change t (n + 2) + σ ≤ pt i at h
-        linarith
-      · exact Or.inr h'
-    have hbal' := psiFun_balance hp0 hφ hv hw hvw
-    exact le_wpMidConst_mul hD hσ (sep_gap ht hsep (n + 1)) (sep_gap ht hsep (n + 2)) hK h2 hA
-      hβA hsep hfar hc hq hΨ hΦ hbal'.1 hbal'.2 hξ hmax hmid hε0 hdist.1 hdist.2 hεσ
-  · -- the previous gap, by symmetry
-    obtain ⟨c, a, β, hc, hD, hβA, hβ, hΨ, hΦ⟩ :=
-      psiFun_eq_three hp hφ hv hu hz huv.ne' (hzu.trans huv).ne' hzu.ne'
-    have hfar : ∀ i, β i ≠ 0 →
-        -pt i ≤ -t (n + 2) - σ ∨ -t n + σ ≤ -pt i := by
-      intro i hi
-      have h3 := ne_of_expo_ne_zero (h0 (n + 2)) (h0 (n + 1)) (hβ i hi).1
-      rcases pt_far ht hsep (n + 1) i h3.2 h3.1 with h | h
-      · rcases pt_far ht hsep n i (hβ i hi).2 h3.2 with h' | h'
-        · exact Or.inr (by linarith)
-        · change pt i ≤ t (n + 1) - σ at h
-          linarith
-      · change t (n + 2) + σ ≤ pt i at h
-        exact Or.inl (by linarith)
-    have hbal' := psiFun_balance hp0 hφ hz hu hzu
-    have hpre : (fun x : ℝ ↦ -x) ⁻¹' Ioo (t n) (t (n + 1)) = Ioo (-t (n + 1)) (-t n) := by
-      ext y
-      simp only [mem_preimage, mem_Ioo]
-      constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
-    have hmp := Measure.measurePreserving_neg (volume : Measure ℝ)
-    have hemb : MeasurableEmbedding (fun x : ℝ ↦ -x) :=
-      (MeasurableEquiv.neg ℝ).measurableEmbedding
-    have hrefl : ∀ y, weightedProd (-a) (fun i ↦ -pt (φ := φ) i) β y =
-        weightedProd a (pt (φ := φ)) β (-y) := fun y ↦ by
-      have e := weightedProd_neg a (pt (φ := φ)) β (-y)
-      rwa [neg_neg] at e
-    have habs : ∀ y z : ℝ, |y - -z| = |-y - z| := fun y z ↦ by
-      rw [← abs_neg]
-      congr 1
-      ring
-    have key := le_wpMidConst_mul (s := fun i ↦ -pt (φ := φ) i) (β := β) (a := -a) (c := c)
-      (q := p - 1) (u := -t (n + 2)) (v := -t (n + 1)) (w := -t n) (σ := σ) (A := max 2 p)
-      (Ψ := fun y ↦ psiFun p φ (t (n + 1)) (t (n + 2)) (-y))
-      (Φ := fun y ↦ psiFun p φ (t n) (t (n + 1)) (-y)) (K := K) (ε := ε) (ξ := -ξ)
-      hD.neg hσ (by linarith [sep_gap ht hsep (n + 1)]) (by linarith [sep_gap ht hsep n]) hK
-      (by linarith) hA hβA
-      (fun i j hij ↦ by rw [neg_sub_neg, abs_sub_comm]; exact hsep i j hij) hfar hc hq
-      (fun y ↦ by rw [psiFun_comm, hΨ, hrefl, habs, habs, habs])
-      (fun y ↦ by rw [psiFun_comm, hΦ, hrefl, habs, habs, habs])
-      hbal'.1.comp_neg
-      (by
-        rw [← hpre, ← preimage_compl,
-          hmp.setIntegral_preimage_emb hemb (psiFun p φ (t n) (t (n + 1))),
-          hmp.setIntegral_preimage_emb hemb (psiFun p φ (t n) (t (n + 1))), hbal'.2])
-      ⟨neg_lt_neg hξ.2, neg_lt_neg hξ.1⟩
-      (fun y hy ↦ by
-        change psiFun p φ (t (n + 1)) (t (n + 2)) (-y) ≤
-          psiFun p φ (t (n + 1)) (t (n + 2)) (- -ξ)
-        rw [neg_neg]
-        exact hmax (a := -y) ⟨by linarith [hy.2], by linarith [hy.1]⟩)
-      (by linarith) hε0 (by linarith [hdist.2]) (by linarith [hdist.1]) hεσ
-    have e1 : (-t (n + 2) + -t (n + 1)) / 2 = -((t (n + 1) + t (n + 2)) / 2) := by ring
-    have e2 : -t (n + 1) - -t (n + 2) = t (n + 2) - t (n + 1) := by ring
-    simpa only [e1, e2, neg_neg] using key
+  · exact psiFun_le_midpoint_of_le hp hφ ht hσ hsep hK hε0 hεσ n h2 hξ hmax hmid hdist.1 hdist.2
+  · exact psiFun_le_midpoint_of_ge hp hφ ht hσ hsep hK hε0 hεσ n h1 hξ hmax hmid hdist.1 hdist.2
 
 /-! ### No long run of large gaps -/
 
@@ -777,7 +763,7 @@ private lemma exists_gap_le (hp : 1 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroS
       rw [show n₀ + 1 + (j + 1) = n₀ + 1 + j + 1 by omega, Nat.cast_succ]
       linarith
   have hprod := hasProd_one_sub_sq_div_sq (t := Real.pi) hφ.1.1 hφ.1.2.1 hφ.2.1 (hφ.even hp)
-    ht.1 ht.2.1 ht.2.2.2 (fun n ↦ hφ.deriv_ne_zero (by linarith) (apply_zeroSeq ht n))
+    ht.1 ht.2.1 ht.2.2.2 (fun n ↦ hφ.deriv_ne_zero (by linarith) (ht.apply_eq_zero n))
   have hbound : ∀ z : ℂ, ‖φ z‖ ≤
       (1 + ‖z‖ ^ 2 / t 0 ^ 2) ^ (n₀ + 1) * Real.exp (Real.pi / M * ‖z‖) := by
     intro z
@@ -943,7 +929,7 @@ private lemma exists_gap_bound_one (hφ : IsExtremal 1 φ) (ht : IsZeroSeq φ t)
   set u := t n with hu
   set v := t (n + 1) with hv
   set μ := (u + v) / 2 with hμ
-  have hu0 : 0 < u := ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+  have hu0 : 0 < u := ht.pos n
   have huv : u < v := ht.1 (Nat.lt_succ_self n)
   have hτ2 : (0 : ℝ) < Real.pi / 2 := by positivity
   obtain ⟨g, hg, hgx, hgint⟩ := exists_sinc hτ2 μ
@@ -1111,6 +1097,92 @@ private lemma mul_norm_rpow_le_integral (hp : 1 < p) (hφ : IsExtremal p φ) (ht
   change σ / 2 * m ≤ ∫ y in (-(σ / 4))..(σ / 4), w y
   linarith
 
+/-- The lower bound of the last step of Theorem 1.4 (c): the integral of
+`x² sinc⁴(π(x - μ)/4) |φ x|^(p-1)` over a gap of length at least `4`. -/
+private lemma le_setIntegral_gap (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
+    {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ ≤ 1)
+    (hsep : ∀ i j : Option (realZeros φ), i ≠ j → σ ≤ |pt i - pt j|) (n : ℕ)
+    (hτ : 4 < t (n + 2) - t (n + 1)) {μ : ℝ} (hμ : μ = (t (n + 1) + t (n + 2)) / 2)
+    {G : ℝ → ℝ} (hGint : Integrable G)
+    (hGF : ∀ x : ℝ, G x = x ^ 2 * Real.sinc (Real.pi / 4 * (x - μ)) ^ 4 * ‖φ x‖ ^ (p - 1)) :
+    σ * (2 / Real.pi) ^ (p - 1) / 128 * μ ^ 2 * ‖φ μ‖ ^ (p - 1) ≤
+      ∫ x in Ioo (t (n + 1)) (t (n + 2)), G x := by
+  have hq : 0 < p - 1 := by linarith
+  set u := t (n + 1) with hu
+  set v := t (n + 2) with hv
+  have hu0 : 0 < u := ht.pos _
+  have hμ2 : 2 ≤ μ := by linarith
+  have : 0 < μ := by linarith
+  have hG0 : ∀ x, 0 ≤ G x := fun x ↦ by
+    rw [hGF]
+    positivity
+  have h1 := mul_norm_rpow_le_integral hp hφ ht hσ hsep (n + 1)
+  rw [← hu, ← hv, ← hμ] at h1
+  rw [intervalIntegral.integral_comp_add_left (fun x : ℝ ↦ ‖φ x‖ ^ (p - 1))] at h1
+  set l := μ + -(σ / 4) with hl
+  set r := μ + σ / 4
+  have hlr : l ≤ r := by linarith
+  have hpow : Continuous fun x : ℝ ↦ ‖φ x‖ ^ (p - 1) :=
+    (hφ.1.1.continuous.comp Complex.continuous_ofReal).norm.rpow_const fun _ ↦ Or.inr hq.le
+  have h2 : μ ^ 2 / 64 * ∫ x in l..r, ‖φ x‖ ^ (p - 1) ≤ ∫ x in l..r, G x := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on hlr
+      ((hpow.intervalIntegrable _ _).const_mul _) hGint.intervalIntegrable fun x hx ↦ ?_
+    rw [hGF]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (norm_nonneg _) _)
+    have h3 : |x - μ| ≤ 1 / 4 := abs_le.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩
+    have h4 : μ / 2 ≤ x := by linarith [(abs_le.1 h3).1]
+    have h5 : 1 / 2 ≤ Real.sinc (Real.pi / 4 * (x - μ)) := by
+      refine half_le_sinc ?_
+      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 4)]
+      exact (mul_le_mul (by linarith [Real.pi_lt_four] : Real.pi / 4 ≤ 1) h3 (abs_nonneg _)
+        zero_le_one).trans_eq (one_mul _)
+    have h8 : (μ / 2) ^ 2 ≤ x ^ 2 := pow_le_pow_left₀ (by positivity) h4 2
+    have h9 : (1 / 2 : ℝ) ^ 4 ≤ Real.sinc (Real.pi / 4 * (x - μ)) ^ 4 :=
+      pow_le_pow_left₀ (by norm_num) h5 4
+    refine le_trans (le_of_eq (by ring)) (mul_le_mul h8 h9 (by positivity) (sq_nonneg _))
+  have h10 : ∫ x in l..r, G x ≤ ∫ x in Ioo u v, G x := by
+    rw [intervalIntegral.integral_of_le hlr]
+    refine setIntegral_mono_set hGint.integrableOn (.of_forall fun x ↦ ?_)
+      (.of_forall fun x hx ↦ ?_)
+    · exact hG0 x
+    · have : σ ≤ v - u := by linarith
+      exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left h1
+    (show 0 ≤ μ ^ 2 / 64 by positivity)).trans (h2.trans h10))
+  ring
+
+/-- The upper bound of the last step of Theorem 1.4 (c): Hölder's inequality off the gap. -/
+private lemma setIntegral_compl_le_holder (hp : 1 < p) (hφ : IsExtremal p φ) {u v : ℝ}
+    (hu : φ u = 0) (hv : φ v = 0) (hu0 : 0 ≤ u) (huv : 4 ≤ v - u) {G : ℝ → ℝ}
+    (hGF : ∀ x : ℝ,
+      G x = x ^ 2 * Real.sinc (Real.pi / 4 * (x - (u + v) / 2)) ^ 4 * ‖φ x‖ ^ (p - 1)) :
+    ∫ x in (Ioo u v)ᶜ, G x ≤ (∫ x in (Ioo u v)ᶜ, psiFun p φ u v x) ^ ((p - 1) / p) *
+      (∫ x in (Ioo u v)ᶜ, gapWeight p u v x) ^ (1 / p) := by
+  have hp0 : 0 < p := by linarith
+  have hq : 0 < p - 1 := by linarith
+  set Ψ := psiFun p φ u v with hΨdef
+  set W : ℝ → ℝ := gapWeight p u v
+  have hbal := psiFun_balance hp0 hφ hu hv (by linarith)
+  have hΨ0 : ∀ x, 0 ≤ Ψ x := fun x ↦ by
+    simp only [hΨdef, psiFun]
+    positivity
+  have hmul : ∀ x, G x = Ψ x ^ ((p - 1) / p) * W x ^ (1 / p) := by
+    intro x
+    by_cases hx : φ x = 0
+    · have h1 : Ψ x = 0 := by
+        simp only [hΨdef, psiFun, hx, norm_zero, Real.zero_rpow hp0.ne', zero_mul, zero_div]
+      rw [hGF, hx, norm_zero, Real.zero_rpow hq.ne', mul_zero, h1,
+        Real.zero_rpow (div_pos hq hp0).ne', zero_mul]
+    have hxu : x - u ≠ 0 := sub_ne_zero.2 fun e ↦ hx (e ▸ hu)
+    have hxv : x - v ≠ 0 := sub_ne_zero.2 fun e ↦ hx (e ▸ hv)
+    rw [hGF]
+    exact mul_rpow_eq_rpow_mul_rpow hp (norm_nonneg _)
+      (mul_pos (abs_pos.2 hxu) (abs_pos.2 hxv))
+  simp only [hmul]
+  exact setIntegral_rpow_mul_rpow_le hp hbal.1 (integrable_gapWeight hp hu0 huv) hΨ0
+    (gapWeight_nonneg p u v) _
+
 /-- The gaps are bounded for `p > 1`. -/
 private lemma exists_gap_bound (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t) :
     ∃ G : ℝ, ∀ n, t (n + 1) - t n ≤ G := by
@@ -1122,7 +1194,7 @@ private lemma exists_gap_bound (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZero
   have hq : 0 < p - 1 := by linarith
   obtain ⟨σ, hσ, hσ1, hsep⟩ := exists_sep hp2 hφ ht
   obtain ⟨C, hC, h44⟩ := hφ.exists_psiFun_le_midpoint hp ht le_rfl
-  set c₁ := σ * (2 / Real.pi) ^ (p - 1) / 128 with hc₁
+  set c₁ := σ * (2 / Real.pi) ^ (p - 1) / 128
   set c₂ := 8 * (2 : ℝ) ^ (4 * p + 2 * (p - 1)) * 2 ^ (2 * p - 1) / (2 * p - 1)
   have hc₁0 : 0 < c₁ := by positivity
   have h2p : 0 < 2 * p - 1 := by linarith
@@ -1138,16 +1210,16 @@ private lemma exists_gap_bound (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZero
   set μ := (u + v) / 2 with hμ
   have hτ4 : 4 < τ := hM4.trans_lt hn
   have hτ0 : 0 < τ := by linarith
-  have hu0 : 0 < u := ht.2.1.trans_le (ht.1.monotone (Nat.zero_le _))
+  have hu0 : 0 < u := ht.pos _
   have huv : u < v := ht.1 (Nat.lt_succ_self _)
   have hμ2 : 2 ≤ μ := by linarith
   have hμ0 : 0 < μ := by linarith
-  have hzu : φ u = 0 := apply_zeroSeq ht (n + 1)
-  have hzv : φ v = 0 := apply_zeroSeq ht (n + 2)
+  have hzu : φ u = 0 := ht.apply_eq_zero (n + 1)
+  have hzv : φ v = 0 := ht.apply_eq_zero (n + 2)
   have hI : ∀ x ∈ Ioo u v, φ x ≠ 0 := fun x hx h ↦
     pt_notMem_Ioo ht (n + 1) (some ⟨x, h⟩) hx
   have hμI : μ ∈ Ioo u v := ⟨by linarith, by linarith⟩
-  set a := ‖φ μ‖ with ha
+  set a := ‖φ μ‖
   have ha0 : 0 < a := norm_pos_iff.2 (hI μ hμI)
   -- the function of Theorem 3.6
   set F : ℝ → ℝ := fun x ↦ x ^ 2 * Real.sinc (Real.pi / 4 * (x - μ)) ^ 4 with hFdef
@@ -1163,46 +1235,8 @@ private lemma exists_gap_bound (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZero
     by_cases h : φ x = 0
     · rw [hG0 x h, h, norm_zero, Real.zero_rpow hq.ne', mul_zero]
     · exact hG1 x h
-  -- the lower bound
-  have hlow : c₁ * μ ^ 2 * a ^ (p - 1) ≤ ∫ x in Ioo u v, G x := by
-    have h1 := mul_norm_rpow_le_integral hp hφ ht hσ hsep (n + 1)
-    change σ / 2 * ((2 / Real.pi) ^ (p - 1) * a ^ (p - 1)) ≤
-      ∫ y in (-(σ / 4))..(σ / 4), ‖φ (μ + y : ℝ)‖ ^ (p - 1) at h1
-    rw [intervalIntegral.integral_comp_add_left (fun x : ℝ ↦ ‖φ x‖ ^ (p - 1))] at h1
-    set l := μ + -(σ / 4) with hl
-    set r := μ + σ / 4
-    have hlr : l ≤ r := by linarith
-    have hpow : Continuous fun x : ℝ ↦ ‖φ x‖ ^ (p - 1) :=
-      (hφ.1.1.continuous.comp Complex.continuous_ofReal).norm.rpow_const fun _ ↦ Or.inr hq.le
-    have h2 : μ ^ 2 / 64 * ∫ x in l..r, ‖φ x‖ ^ (p - 1) ≤ ∫ x in l..r, G x := by
-      rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_mono_on hlr
-        ((hpow.intervalIntegrable _ _).const_mul _) hGint.intervalIntegrable fun x hx ↦ ?_
-      rw [hGF]
-      refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (norm_nonneg _) _)
-      have h3 : |x - μ| ≤ 1 / 4 := abs_le.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩
-      have h4 : μ / 2 ≤ x := by linarith [(abs_le.1 h3).1]
-      have h5 : 1 / 2 ≤ Real.sinc (Real.pi / 4 * (x - μ)) := by
-        refine half_le_sinc ?_
-        rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 4)]
-        exact (mul_le_mul (by linarith [Real.pi_lt_four] : Real.pi / 4 ≤ 1) h3 (abs_nonneg _)
-          zero_le_one).trans_eq (one_mul _)
-      have h8 : (μ / 2) ^ 2 ≤ x ^ 2 := pow_le_pow_left₀ (by positivity) h4 2
-      have h9 : (1 / 2 : ℝ) ^ 4 ≤ Real.sinc (Real.pi / 4 * (x - μ)) ^ 4 :=
-        pow_le_pow_left₀ (by norm_num) h5 4
-      refine le_trans (le_of_eq (by ring)) (mul_le_mul h8 h9 (by positivity) (sq_nonneg _))
-    have h10 : ∫ x in l..r, G x ≤ ∫ x in Ioo u v, G x := by
-      rw [intervalIntegral.integral_of_le hlr]
-      refine setIntegral_mono_set hGint.integrableOn (.of_forall fun x ↦ ?_)
-        (.of_forall fun x hx ↦ ?_)
-      · rw [hGF]
-        exact mul_nonneg (hF0 x) (Real.rpow_nonneg (norm_nonneg _) _)
-      · have : σ ≤ τ := by linarith
-        exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-    refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left h1
-      (show 0 ≤ μ ^ 2 / 64 by positivity)).trans (h2.trans h10))
-    rw [hc₁]
-    ring
+  have hlow : c₁ * μ ^ 2 * a ^ (p - 1) ≤ ∫ x in Ioo u v, G x :=
+    le_setIntegral_gap hp hφ ht hσ hσ1 hsep n hτ4 hμ hGint hGF
   -- the upper bound
   set Ψ := psiFun p φ u v with hΨdef
   have hbal := psiFun_balance hp0 hφ hzu hzv huv
@@ -1210,19 +1244,12 @@ private lemma exists_gap_bound (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZero
     simp only [hΨdef, psiFun]
     positivity
   set W : ℝ → ℝ := gapWeight p u v
+  set W : ℝ → ℝ := gapWeight p u v
   have hW0 : ∀ x, 0 ≤ W x := gapWeight_nonneg p u v
   have hτ4' : 4 ≤ v - u := hτ4.le
-  have hWint : Integrable W := integrable_gapWeight hp hu0.le hτ4'
   set H₁ := ∫ x in (Ioo u v)ᶜ, Ψ x
   set H₂ := ∫ x in (Ioo u v)ᶜ, W x
-  have hΨμ : Ψ μ = a ^ p * μ ^ 2 / (τ / 2) ^ 2 := by
-    have h1 : |μ - u| = τ / 2 := by
-      rw [abs_of_pos (by linarith)]
-      linarith
-    have h2 : |μ - v| = τ / 2 := by
-      rw [abs_of_neg (by linarith)]
-      linarith
-    simp only [hΨdef, psiFun, h1, h2, ← ha, sq (τ / 2)]
+  have hΨμ : Ψ μ = a ^ p * μ ^ 2 / (τ / 2) ^ 2 := psiFun_midpoint p φ huv
   have hΨμ0 : 0 ≤ Ψ μ := hΨ0 μ
   have hH₁le : H₁ ≤ C * τ ^ 3 * Ψ μ := by
     rw [← hbal.2]
@@ -1233,21 +1260,8 @@ private lemma exists_gap_bound (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZero
     rw [setIntegral_const, Real.volume_real_Ioo_of_le huv.le, smul_eq_mul] at h2
     exact h2.trans_eq (by ring)
   have hH₂le : H₂ ≤ c₂ * μ ^ 2 * τ ^ (1 - 2 * p) := setIntegral_compl_gapWeight_le hp hu0.le hτ4'
-  have hup : ∫ x in (Ioo u v)ᶜ, G x ≤ H₁ ^ ((p - 1) / p) * H₂ ^ (1 / p) := by
-    have hmul : ∀ x, G x = Ψ x ^ ((p - 1) / p) * W x ^ (1 / p) := by
-      intro x
-      by_cases hx : φ x = 0
-      · have h1 : Ψ x = 0 := by
-          simp only [hΨdef, psiFun, hx, norm_zero, Real.zero_rpow hp0.ne', zero_mul, zero_div]
-        rw [hGF, hx, norm_zero, Real.zero_rpow hq.ne', mul_zero, h1,
-          Real.zero_rpow (div_pos hq hp0).ne', zero_mul]
-      have hxu : x - u ≠ 0 := sub_ne_zero.2 fun e ↦ hx (e ▸ hzu)
-      have hxv : x - v ≠ 0 := sub_ne_zero.2 fun e ↦ hx (e ▸ hzv)
-      rw [hGF]
-      exact mul_rpow_eq_rpow_mul_rpow hp (norm_nonneg _)
-        (mul_pos (abs_pos.2 hxu) (abs_pos.2 hxv))
-    simp only [hmul]
-    exact setIntegral_rpow_mul_rpow_le hp hbal.1 hWint hΨ0 hW0 _
+  have hup : ∫ x in (Ioo u v)ᶜ, G x ≤ H₁ ^ ((p - 1) / p) * H₂ ^ (1 / p) :=
+    setIntegral_compl_le_holder hp hφ hzu hzv hu0.le hτ4' hGF
   -- conclusion
   have hH₁0 : 0 ≤ H₁ := setIntegral_nonneg measurableSet_Ioo.compl fun x _ ↦ hΨ0 x
   have hH₂0 : 0 ≤ H₂ := setIntegral_nonneg measurableSet_Ioo.compl fun x _ ↦ hW0 x
@@ -1279,7 +1293,6 @@ private lemma uniformlyDense_of_gap_le (ht : IsZeroSeq φ t) {G : ℝ}
     rcases le_or_gt a (t 0) with h | h
     · exact ⟨0, h, by linarith⟩
     have hex : ∃ n, a ≤ t n := (ht.2.2.1.eventually_ge_atTop a).exists
-    classical
     have h1 := Nat.find_spec hex
     have h2 : Nat.find hex ≠ 0 := fun e ↦ by
       rw [e] at h1
@@ -1293,7 +1306,7 @@ private lemma uniformlyDense_of_gap_le (ht : IsZeroSeq φ t) {G : ℝ}
   refine ⟨L, by positivity, fun a ↦ ?_⟩
   rcases le_or_gt (-(L / 2)) a with ha | ha
   · obtain ⟨n, hn⟩ := key a ha
-    exact ⟨t n, apply_zeroSeq ht n, hn⟩
+    exact ⟨t n, ht.apply_eq_zero n, hn⟩
   · obtain ⟨n, hn⟩ := key (-a - L) (by linarith)
     refine ⟨-t n, (ht.2.2.2 _).2 ⟨n, Or.inr (by push_cast; rfl)⟩, ?_, ?_⟩
     · linarith [hn.2]

@@ -286,10 +286,12 @@ noncomputable def gapWeight (p u v x : ℝ) : ℝ :=
   x ^ 2 * |Real.sinc (Real.pi / 4 * (x - (u + v) / 2))| ^ (4 * p) *
     (|x - u| * |x - v|) ^ (p - 1)
 
+/-- The weight is nonnegative. -/
 lemma gapWeight_nonneg (p u v x : ℝ) : 0 ≤ gapWeight p u v x := by
   unfold gapWeight
   positivity
 
+/-- The weight is continuous for `p > 1`. -/
 lemma continuous_gapWeight {p u v : ℝ} (hp : 1 < p) : Continuous (gapWeight p u v) := by
   unfold gapWeight
   refine ((continuous_pow 2).mul ?_).mul ?_
@@ -299,6 +301,7 @@ lemma continuous_gapWeight {p u v : ℝ} (hp : 1 < p) : Continuous (gapWeight p 
       (continuous_abs.comp (continuous_id.sub continuous_const))).rpow_const
       fun _ ↦ Or.inr (by linarith)
 
+/-- Off a gap of length at least `4`, the weight decays like `|x - μ|^(-2p)`. -/
 private lemma gapWeight_le {p u v x : ℝ} (hp : 1 < p) (hu : 0 ≤ u) (huv : 4 ≤ v - u)
     (hx : x ∉ Ioo u v) : gapWeight p u v x ≤
       4 * ((u + v) / 2) ^ 2 * 2 ^ (4 * p + 2 * (p - 1)) *
@@ -362,6 +365,7 @@ private lemma gapWeight_le {p u v x : ℝ} (hp : 1 < p) (hu : 0 ≤ u) (huv : 4 
   rw [e1, Real.div_rpow zero_le_two hw0.le, ← e2, Real.rpow_add two_pos]
   ring
 
+/-- The weight is integrable. -/
 lemma integrable_gapWeight {p u v : ℝ} (hp : 1 < p) (hu : 0 ≤ u) (huv : 4 ≤ v - u) :
     Integrable (gapWeight p u v) := by
   have hWc := continuous_gapWeight (u := u) (v := v) hp

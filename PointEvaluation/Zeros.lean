@@ -28,7 +28,7 @@ variable {p t : ℝ} {f g : ℂ → ℂ}
 /-! ### Hadamard's factorization in the form used here -/
 
 /-- A function of exponential type has order at most one. -/
-private theorem orderLE_one_of_isExpTypeLE (ht : AnalysisToolkit.IsExpTypeLE t f) :
+theorem orderLE_one_of_isExpTypeLE (ht : AnalysisToolkit.IsExpTypeLE t f) :
     TauCeti.OrderLE f 1 := by
   refine TauCeti.orderLE_of_forall_exists_norm_le_mul_exp_rpow fun b hb ↦ ?_
   obtain ⟨C, hC0, hC⟩ := ht.exists_pos one_pos
@@ -56,14 +56,14 @@ private theorem orderLE_one_of_isExpTypeLE (ht : AnalysisToolkit.IsExpTypeLE t f
 
 /-- Hadamard's factorization `f(z) = f(0) e^{bz} P(z)`, where `b = f'(0)/f(0)` and `P` is the
 canonical product of genus one over the zeros of `f`. -/
-private theorem hadamard_eq (hf : Differentiable ℂ f) (ht : AnalysisToolkit.IsExpTypeLE t f)
+theorem hadamard_eq (hf : Differentiable ℂ f) (ht : AnalysisToolkit.IsExpTypeLE t f)
     (h0 : f 0 ≠ 0) (z : ℂ) :
     f z = f 0 * Complex.exp (logDeriv f 0 * z) * TauCeti.divisorProductOne f z :=
   (orderLE_one_of_isExpTypeLE ht).eq_mul_cexp_logDeriv_mul_divisorProductOne hf h0 z
 
 /-- The canonical product of genus one converges unconditionally, each zero `ρ` repeated according
 to its multiplicity. -/
-private theorem hadamard_hasProd (hf : Differentiable ℂ f)
+theorem hadamard_hasProd (hf : Differentiable ℂ f)
     (ht : AnalysisToolkit.IsExpTypeLE t f) (z : ℂ) :
     HasProd (fun ρ : ℂ ↦ ((1 - ρ⁻¹ * z) * Complex.exp (ρ⁻¹ * z)) ^ analyticOrderNatAt f ρ)
       (TauCeti.divisorProductOne f z) := by
