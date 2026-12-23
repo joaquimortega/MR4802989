@@ -9,3 +9,23 @@ Depends on: M04 (`norm_deriv_le`, `hasSum_riesz`, Lemma 3.4), M05, M12.
 *Conclusion.* In both cases `‖f‖_p^p ≥ √(2/(πp))(1+c'L)` for large `p`, `c' > 0`; `C_p = 1/‖f‖_p^p ≤ √(πp/2)(1-c''L)`.
 **Lower bound.** The paper. `α = ½ + log p/(p log 4)`, `s = (2α-1)p = log p/log 2 > 1` for large `p`, so `g_α ∈ PW^p` and `C_p ≥ 1/‖g_α‖_p^p`. On `|x| ≤ α`, 7.1(c): the integral is `≤ 2α∫_{-1/2}^{1/2}cos^p(πu)du ≤ 2α√(2/(πp))`. For `x ≥ α`, 7.1(b) and `1-α+x ≤ α+x`: `|g_α(x)| ≤ (1+x/α)^{-(2α-1)}|sin π(α-x)|`.
 On `(α+j-1,α+j)`, `1+x/α ≥ 2+(j-1)/α ≥ j+1` (`α ≤ 1`). Total `≤ 2Σ_{j≥1}(j+1)^{-s}√(2/(πp))`, and for `s ≥ 2`, `Σ_{j≥2}j^{-s} ≤ 3·2^{-s} = 3/p`. So `‖g_α‖_p^p ≤ √(2/(πp))(1+2log p/(p log 4)+6/p)` and `C_p ≥ √(πp/2)(1-A'log p/p)` for large `p`.
+
+## Implementation notes
+
+`LargeP.lean` has no `sorry`. Parts: `eventually_le_normPow` (with `le_integral_case_one`,
+`le_integral_case_two`) gives the upper bound for `C_p`, `eventually_normPow_gammaFun_le` the lower
+one; the theorem holds with `A = 3√(π/2)` and `B = √(π/2)/(128π)`.
+
+* Integrals: `∫_{-1}^1 (1-u²)^q = √π Γ(q+1)/Γ(q+3/2)` by `u = 2t-1`, the Beta integral and the
+  duplication formula; `∫_{-1/2}^{1/2} cos^p(πx)` reduces to it by `u = sin πx`.
+* The split between the cases is at `‖f''‖_∞ < π² - π L/16`, `L = log p/p`, with `‖f''‖_∞` itself
+  in place of `δ`; `δ = π` is the case `‖f''‖_∞ = 0`.
+* Case 2 uses one quantity `η = log p/(16p) + 1/p` (not `δ`, `δ'`): `|f'(x₀)| > π - η` for some
+  `x₀`. The counting of the set `M` is replaced by one inequality (`exists_far_point`): if `|f|`
+  were `< 1-2η` at all points `x₀+n+½` outside `(-1,1)`, then, the exceptional `n` being among two
+  consecutive integers `m, m+1` with weights at most `4/π`, `π - η ≤ π(1-2η) + 16η/π`, impossible
+  because `2π - 1 > 16/π` (the margin is small: `5.28 > 5.09`).
+* `Σ_{n∈ℤ} 4/(π(2n+1)²) = π` is obtained from `hasSum_riesz` applied to `sin πz`.
+* The constant in the tail of the lower bound is `Σ_{j≥2} j^{-s} ≤ 4·2^{-s}` (telescoping), not `3`.
+* `gammaFun` is not exposed outside its module: `g_α(0) = 1` and evenness are derived from
+  `hasProd_gammaFun`.

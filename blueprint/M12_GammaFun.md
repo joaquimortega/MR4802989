@@ -6,3 +6,16 @@ Paper: Section 7.1. Depends on: M01. Not formalized: the first equality in (7.1)
 **7.1(a)**: `log g_α(x) = [2(α-½)log α - (α-x-½)log(α-x) - (α+x-½)log(α+x)] + 2μ(α) - μ(α-x) - μ(α+x)`; the last three terms are `≤ 0` by convexity, and the bracket is the logarithm of the right-hand side. (`x = α` apart: both sides are 0, `Γ(0) = 0` in Lean, `0^{1/2} = 0`.)
 **7.1(b)**: reflection formula: `Γ(α)²/(Γ(α-x)Γ(α+x)) = Γ(α)²Γ(1-α+x) sin(π(α-x))/(πΓ(α+x))`. `log(Γ(α)²Γ(1-α+x)/(πΓ(α+x))) = (main terms) + log 2 - 1 + F`, `F = 2μ(α)+μ(1-α+x)-μ(α+x)`. `1-α+x ≤ α+x` and convexity: `F` decreases in `x ≥ α`; so `F ≤ 2μ(α)+μ(1)-μ(2α)`, which decreases in `α` (`2μ'(α) ≤ 2μ'(2α)`); at `α = 1/2` it is `2μ(1/2) = 1 - log 2`. So `F + log 2 - 1 ≤ 0`. Avoid derivatives: for convex `μ`, `x ↦ μ(x+c)-μ(x)` increases; and for `α ≤ β`, `μ(2β)-μ(2α) = [μ(2β)-μ(α+β)]+[μ(α+β)-μ(2α)] ≥ 2(μ(β)-μ(α))`.
 **7.1(c)**: `j+α ≤ (2j+1)α` for `j ≥ 0`, `α ≥ 1/2`; `0 ≤ 1-x²/(j+α)² ≤ 1-x²/((2j+1)α)²`; product `cos(πx/(2α))` (`Complex.hasProd_euler_cos_prod`, `TauCeti.Analysis.SpecialFunctions.Trigonometric.EulerCosineProd`).
+
+## Implementation notes
+
+* The plan was followed; `GammaFun.lean` has no `sorry`. `μ`, `ν` are the private `stirlingRem`,
+  `stirlingStep`.
+* Convexity of `μ` is used in one form only, `stirlingRem_increment_mono`: for `a ≤ b`, `d ≥ 0`,
+  `μ(a+d) - μ(a) ≤ μ(b+d) - μ(b)`. The step `μ(2β) - μ(2α) ≥ 2(μ(β) - μ(α))` of (b) is two
+  applications of it. That `μ` decreases was not needed.
+* `ν ≥ 0` comes directly from `2t/(t+2) ≤ log(1+t)`, and `ν' ≤ 0` from `log y ≤ sinh(log y)`,
+  so no limits of `ν`, `ν'` are used.
+* `μ(x+N) → 0` follows from `Real.BohrMollerup.tendsto_log_gamma` and Stirling for `N!`.
+* In (c) and in the bound `cosh π|z|` the infinite products are compared through their partial
+  products (`ℝ` is not an ordered monoid for multiplication).
