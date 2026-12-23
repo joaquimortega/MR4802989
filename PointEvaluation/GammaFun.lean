@@ -36,7 +36,7 @@ theorem gammaFun_mem_PW (hp : 0 < p) (hα : 1 < (2 * α - 1) * p) : gammaFun α 
   sorry
 
 /-- **Lemma 7.1 (a).** -/
-theorem norm_gammaFun_le_of_lt (hα : 0 < α) (h0 : 0 ≤ x) (hx : x < α) :
+theorem norm_gammaFun_le_left (hα : 0 < α) (h0 : 0 ≤ x) (hx : x ≤ α) :
     ‖gammaFun α x‖ ≤
       (1 - x / α) ^ (-(α - 1 / 2 - x)) * (1 + x / α) ^ (-(α - 1 / 2 + x)) := by
   sorry

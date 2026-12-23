@@ -25,7 +25,7 @@ noncomputable def dBMeasure (p : ℝ) (φ : ℂ → ℂ) : Measure ℝ :=
   volume.withDensity fun x ↦ ENNReal.ofReal (‖φ x‖ ^ (p - 2))
 
 /-- The space `B_p`: the entire functions of exponential type at most `π` that are limits in
-`L²(m_p)` of functions of `PW^p ∩ L²(m_p)`. By `deBranges_complete` it is the closure of
+`L²(m_p)` of functions of `PW^p ∩ L²(m_p)`. By `dBSpace_complete` it is the closure of
 `PW^p ∩ L²(m_p)` in `L²(m_p)`. -/
 def dBSpace (p : ℝ) (φ : ℂ → ℂ) : Set (ℂ → ℂ) :=
   {F | Differentiable ℂ F ∧ AnalysisToolkit.IsExpTypeLE Real.pi F ∧
@@ -45,6 +45,16 @@ theorem IsExtremal.lintegral_normSq_mul_eq_top (hp : 1 ≤ p) (hφ : IsExtremal 
     ∫⁻ x : ℝ, ENNReal.ofReal (‖ω x‖ ^ 2 * ‖φ x‖ ^ p) = ∞ := by
   sorry
 
+/-- The space `B_1` is trivial (remark before Theorem 8.5). -/
+theorem mem_dBSpace_one_iff (hφ : IsExtremal 1 φ) {F : ℂ → ℂ} :
+    F ∈ dBSpace 1 φ ↔ ∃ c : ℂ, F = c • φ := by
+  sorry
+
+/-- **Theorem 8.5**: `B_p` is a linear space. -/
+theorem dBSpace_add_smul_mem {F G : ℂ → ℂ} (hF : F ∈ dBSpace p φ) (hG : G ∈ dBSpace p φ) (c : ℂ) :
+    F + c • G ∈ dBSpace p φ := by
+  sorry
+
 /-- **Theorem 8.5**: `B_p` is complete, so it is the closure of `PW^p ∩ L²(m_p)`. -/
 theorem deBranges_complete (hp : 1 < p) (hφ : IsExtremal p φ) {f : ℕ → ℂ → ℂ}
     (hf : ∀ k, f k ∈ PW p ∧ MemLp (fun x : ℝ ↦ f k x) 2 (dBMeasure p φ))
@@ -54,12 +64,29 @@ theorem deBranges_complete (hp : 1 < p) (hφ : IsExtremal p φ) {f : ℕ → ℂ
       Tendsto (fun k ↦ ∫ x : ℝ, ‖F x - f k x‖ ^ 2 ∂dBMeasure p φ) atTop (𝓝 0) := by
   sorry
 
+/-- **Theorem 8.5**: `B_p` is complete. -/
+theorem dBSpace_complete (hp : 1 < p) (hφ : IsExtremal p φ) {F : ℕ → ℂ → ℂ}
+    (hF : ∀ k, F k ∈ dBSpace p φ)
+    (hc : ∀ ε : ℝ, 0 < ε → ∃ N, ∀ k ≥ N, ∀ l ≥ N,
+      ∫ x : ℝ, ‖F k x - F l x‖ ^ 2 ∂dBMeasure p φ < ε) :
+    ∃ G ∈ dBSpace p φ,
+      Tendsto (fun k ↦ ∫ x : ℝ, ‖G x - F k x‖ ^ 2 ∂dBMeasure p φ) atTop (𝓝 0) := by
+  sorry
+
 /-- **Theorem 8.5**: the functions `e_s`, `s ∈ Z(φ) ∪ {0}`, are in `B_p`, are not zero and are
 orthogonal. -/
 theorem dBBasis_orthogonal (hp : 1 < p) (hφ : IsExtremal p φ) {s r : ℝ}
     (hs : s = 0 ∨ φ s = 0) (hr : r = 0 ∨ φ r = 0) :
     dBBasis φ s ∈ dBSpace p φ ∧ 0 < ∫ x : ℝ, ‖dBBasis φ s x‖ ^ 2 ∂dBMeasure p φ ∧
       (s ≠ r → ∫ x : ℝ, dBBasis φ s x * starRingEnd ℂ (dBBasis φ r x) ∂dBMeasure p φ = 0) := by
+  sorry
+
+/-- (8.10), with the explicit bound of the proof. -/
+theorem IsExtremal.tsum_inv_norm_dBBasis_le (hp : 1 < p) (hφ : IsExtremal p φ)
+    (ht : IsZeroSeq φ t) :
+    Summable (fun n : ℕ ↦ ((∫ x : ℝ, ‖dBBasis φ (t n) x‖ ^ 2 ∂dBMeasure p φ) * t n ^ 2)⁻¹) ∧
+      ∑' n : ℕ, ((∫ x : ℝ, ‖dBBasis φ (t n) x‖ ^ 2 ∂dBMeasure p φ) * t n ^ 2)⁻¹ ≤
+        (∫ x in (0 : ℝ)..t 0, x ^ 2 * ‖φ x‖ ^ p)⁻¹ := by
   sorry
 
 /-- **Theorem 8.5**: the functions `e_s` span a dense subspace of `B_p`. -/
@@ -83,23 +110,23 @@ theorem dBSpace_H2 (hp : 1 < p) (hφ : IsExtremal p φ) (w : ℂ) :
   sorry
 
 /-- **Theorem 8.5**, axiom (H3): the reflection `F*(z) = conj F(conj z)`. -/
-theorem dBSpace_H3 (hφ : IsExtremal p φ) {F : ℂ → ℂ} (hF : F ∈ dBSpace p φ) :
+theorem dBSpace_H3 {F : ℂ → ℂ} (hF : F ∈ dBSpace p φ) :
     (fun z ↦ starRingEnd ℂ (F (starRingEnd ℂ z))) ∈ dBSpace p φ ∧
       ∫ x : ℝ, ‖starRingEnd ℂ (F (starRingEnd ℂ (x : ℂ)))‖ ^ 2 ∂dBMeasure p φ =
         ∫ x : ℝ, ‖F x‖ ^ 2 ∂dBMeasure p φ := by
   sorry
 
 /-- **Theorem 8.6**, corrected: `∑ 1 / (|φ(μ_n)|^p n⁴) < ∞`, `μ_n` the midpoints between the zeros.
-The paper has `n²`, which is false for `p = 2`: `not_summable_midpoint_two`. -/
+The paper has `n²`, which is false: `IsExtremal.not_summable_midpoint`. -/
 theorem IsExtremal.summable_midpoint (hp : 1 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t) :
     Summable fun n : ℕ ↦
       (‖φ ((t n + t (n + 1)) / 2 : ℝ)‖ ^ p * ((n : ℝ) + 1) ^ 4)⁻¹ := by
   sorry
 
-/-- The series (8.12) of the paper, with `n²`, diverges for `p = 2`. -/
-theorem not_summable_midpoint_two (hφ : IsExtremal 2 φ) (ht : IsZeroSeq φ t) :
+/-- The series (8.12) of the paper, with `n²`, diverges for every `p`. -/
+theorem IsExtremal.not_summable_midpoint (hp : 1 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t) :
     ¬ Summable fun n : ℕ ↦
-      (‖φ ((t n + t (n + 1)) / 2 : ℝ)‖ ^ (2 : ℝ) * ((n : ℝ) + 1) ^ 2)⁻¹ := by
+      (‖φ ((t n + t (n + 1)) / 2 : ℝ)‖ ^ p * ((n : ℝ) + 1) ^ 2)⁻¹ := by
   sorry
 
 end PointEval

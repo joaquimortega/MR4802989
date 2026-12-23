@@ -28,6 +28,12 @@ theorem exists_tsum_norm_deriv_rpow_le (hp : 0 < p) {δ : ℝ} (hδ : 0 < δ) :
         ∑' a : Λ, ‖deriv f (a : ℝ)‖ ^ p ≤ C * normPow p f := by
   sorry
 
+/-- An extremal function grows like `e^{π|Im z|}` off the real axis. -/
+theorem IsExtremal.le_log_norm_of_mul_norm_le (hp : 0 < p) (hφ : IsExtremal p φ) {θ ε : ℝ}
+    (hθ : 0 < θ) (hε : 0 < ε) : ∃ R : ℝ, ∀ z : ℂ, R ≤ ‖z‖ → θ * ‖z‖ ≤ |z.im| →
+      (Real.pi - ε) * |z.im| ≤ Real.log ‖φ z‖ := by
+  sorry
+
 /-- The zeros of an extremal function are not lacunary: for every `κ > 0` and `R` large there is a
 zero in `(R, (1 + κ) R)` and one in `(-(1 + κ) R, -R)`. -/
 theorem IsExtremal.exists_zero_mem_Ioo (hp : 0 < p) (hφ : IsExtremal p φ) {κ : ℝ} (hκ : 0 < κ) :
