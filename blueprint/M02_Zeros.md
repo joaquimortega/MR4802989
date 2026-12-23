@@ -1,7 +1,7 @@
 # M02 — Entire functions of exponential type with real zeros  (`Zeros.lean`)
 Paper: "the canonical product representation, see [19, Lecture 17]", used in Theorem 2.4 and Lemmas 3.5, 4.1, 4.2, 8.3. Depends on: `TauCeti.Analysis.Complex.Hadamard.OrderOne`.
 A function with `IsExpTypeLE t f` has `TauCeti.OrderLE f 1`: `e^{(t+1)|z|} = O(e^{|z|^A})` for `A > 1`. So for `f(0) ≠ 0`
-(H) `f(z) = f(0) e^{bz} ∏_ρ E(z/ρ)^{m_ρ}`, `E(w) = (1 - w)e^w`, `b = f'(0)/f(0)`, `Σ m_ρ/|ρ|² < ∞` (`OrderLE.eq_mul_cexp_logDeriv_mul_divisorProductOne`). The product is over the support of the divisor; `m_ρ = analyticOrderNatAt f ρ`.
+(H) `f(z) = f(0) e^{bz} ∏_ρ E(z/ρ)^{m_ρ}`, `E(w) = (1 - w)e^w`, `b = f'(0)/f(0)`, `Σ m_ρ/|ρ|² < ∞` (`OrderLE.eq_mul_cexp_logDeriv_mul_divisorProductOne`). The product is over the support of the divisor; its unconditional form (`HasProd`, used in 3, 6, 7) is `TauCeti.hasProd_divisorProductOne` with `TauCeti.OrderLE.summable_divisor_toNat_mul_norm_inv_sq` (`GrowthOrder/Zero/Summability`); `m_ρ = analyticOrderNatAt f ρ`.
 
 1. `finite_realZeros_inter_Icc`: isolated zeros on a compact set, `f ≢ 0`.
 2. `conj_apply_conj_of_real`: both sides are entire and agree on `ℝ` (identity theorem).

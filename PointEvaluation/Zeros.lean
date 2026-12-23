@@ -57,8 +57,8 @@ theorem exists_real_factor {τ M : ℝ} (hf : Differentiable ℂ f)
       (∀ x : ℝ, (g x).im = 0) ∧ ∀ z, f z = f 0 * Complex.exp (Complex.I * a * z) * g z := by
   sorry
 
-/-- The logarithmic derivative of an even function of exponential type whose zeros are the simple
-zeros `±t_n`: `f'(x)/f(x) = ∑ 2x / (x² - t_n²)`; and the product representation. -/
+/-- The product representation of an even function of exponential type whose zeros are the simple
+zeros `±t_n`. -/
 theorem hasProd_one_sub_sq_div_sq (hf : Differentiable ℂ f)
     (ht : AnalysisToolkit.IsExpTypeLE t f) (h0 : f 0 = 1) (he : ∀ z, f (-z) = f z)
     {s : ℕ → ℝ} (hs : StrictMono s) (hs0 : 0 < s 0)

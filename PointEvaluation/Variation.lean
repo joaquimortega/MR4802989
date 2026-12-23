@@ -61,6 +61,25 @@ theorem IsExtremal.integral_mul_sq_div_eq_zero (hp : 0 < p) (hφ : IsExtremal p 
       ∫ x : ℝ, ‖φ x‖ ^ p * (x ^ 2 / ((x - t) * (x - s))) = 0 := by
   sorry
 
+/-- The elementary inequalities for `|1 + u|^p - 1` that dominate the difference quotients of
+`ε ↦ ∫ |φ + ε g|^p`. -/
+theorem abs_one_add_rpow_sub_one_le (hp : 0 < p) :
+    ∃ C : ℝ, 0 < C ∧ (∀ u : ℝ, |(|1 + u| ^ p - 1)| ≤ C * (|u| + |u| ^ p)) ∧
+      (p ≤ 1 → ∀ u : ℝ, |(|1 + u| ^ p - 1)| ≤ C * |u|) := by
+  sorry
+
+/-- Bernstein's inequality (7.7), with the sharp constant. -/
+theorem norm_deriv_le (hf : Differentiable ℂ f) (ht : AnalysisToolkit.IsExpTypeLE Real.pi f)
+    {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M) (x : ℝ) : ‖deriv f x‖ ≤ Real.pi * M := by
+  sorry
+
+/-- The formula (7.6) of M. Riesz. -/
+theorem hasSum_riesz (hf : Differentiable ℂ f) (ht : AnalysisToolkit.IsExpTypeLE Real.pi f)
+    {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M) (x : ℝ) :
+    HasSum (fun n : ℤ ↦ ((4 / Real.pi * (-1) ^ n / (2 * n + 1) ^ 2 : ℝ) : ℂ) *
+      f ((x + n + 1 / 2 : ℝ) : ℂ)) (deriv f x) := by
+  sorry
+
 /-- The inequality of Duffin and Schaeffer: `f'² + π² f² ≤ π² M²` on `ℝ`, for `f` of exponential
 type at most `π`, real on `ℝ` and bounded there by `M`. -/
 theorem sq_deriv_add_sq_le (hf : Differentiable ℂ f)
