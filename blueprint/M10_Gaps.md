@@ -23,22 +23,31 @@ The set `{α x = 1/2 …}`: `G_α` has removable singularities where Lean gives 
 
 ## Implementation notes
 * **Files.** `GapsAux.lean` (Hölder, integral over the complement of an interval, the improper and elementary integrals, the cosine
-  product, (5.7), the `min` inequality, the numbers of 1.5(a)); `GapsCommon.lean` (`ψ`, the lower bound `one_sub_le_of_upper`,
-  `Ψ` on `[a,b]`, the symmetrized product over the zeros); `GapsFirst.lean` (1.5(a) for `2 < p ≤ 4`, the zeros for `p = 2`);
-  `Gaps.lean` (the frozen statements and what depends on `gFun`, `ratioFun`, `constA`, `constB`).
+  product, (5.7), the `min` inequality, the numbers of 1.5(a), and the small facts used twice: `setIntegral_compl_abs_eq`,
+  `sq_le_rpow_mul_rpow`, `three_mul_sq_div_four_le_abs`, `integral_quarter_sub_sq`); `GapsCommon.lean` (zero sequences, `ψ`, the lower
+  bound, `Ψ` on `[a,b]`, the symmetrized product over the zeros, folding `J` onto `[0,1/2]`); `GapsFirst.lean` (1.5(a) for
+  `2 < p ≤ 4`, the zeros for `p = 2`); `Gaps.lean` (the frozen statements and what depends on `gFun`, `ratioFun`, `constA`,
+  `constB`).
 * **Common argument.** `one_sub_le_of_upper` turns `∫_{ℝ∖J}Ψ ≤ M^p δ^{2p-1} μ^{2-p} m(β)^{p-2} C` into
   `1 - Λ ≤ δ (4C/3)^{2/p} B(β)^{1-2/p}` for any `β ≥ δ/μ`; 5.1(b) takes `β = 4/5`, `C = 1/6`, Lemma 5.2 takes
-  `C = 3A/4`. No monotonicity of `B` in `β` is needed there.
-* **Cosine product.** `∏_{j<N}(1 - u²/(j+1/2)²) → cos πu` for *every* `u`, from Euler's sine product at `1/2 + u` divided by the
-  one at `1/2`; so no exceptional points (`sin πu = 0`) occur.
-* **Lemma 5.2.** The product is taken from `hasProd_symmetrization` at `x = μ`. At a point where `G_α(x) = 0` (`α x = 1/2`) Lean
-  gives `ratioFun = 0` and the inequality is trivial; no a.e. argument is needed there.
+  `C = 3A/4`. No monotonicity of `B` in `β` is needed there. Both 5.x and 1.5(a) use `one_sub_le_rpow` and
+  `one_sub_mul_sq_le_setIntegral_compl` for the lower bound.
+* **Cosine product.** `∏_{j<N}(1 - u²/(j+1/2)²) → cos πu` for *every* `u` (`tendsto_prod_cos`), from Euler's sine product at
+  `1/2 + u` divided by the one at `1/2`; so no exceptional points (`sin πu = 0`) occur.
+* **Lemma 5.2.** The steps are: `tendsto_prod_zeros` (from `hasProd_symmetrization` at `x = μ`); `rightDist`, `leftDist`,
+  `dist_bounds`, `prod_regroup` (the zeros of `ψ`); `tendsto_prod_restFun`; `quotProd_mul_prod_le` and `restFun_compare`
+  ((5.13)); `psiFun_mul_eq_restFun` and `rpow_factors_le`; `ratio_sq_mul_le`; `fold_psiFun_le` and
+  `setIntegral_compl_le_of_fold_le`. At a point where `G_α(x) = 0` (`α x = 1/2`) Lean gives `ratioFun = 0` and the inequality is
+  trivial; no a.e. argument is needed there. The geometric mean is bounded by `rpow_mul_rpow_le_max` (also in 5.1(b)).
 * **Lemma 5.3 and `A`.** Everything is proved on the finite partial products (`quotProd_anti`, `quotProd_one_mul_le`) and passed to
-  the limit. `R ≥ κ⁴ r₁` is used off the point `α x = 1/2`.
+  the limit. `R ≥ κ⁴ r₁` (`le_ratioFun`) is used off the point `α x = 1/2`; `constA_le` turns it into the bound of `A`.
+* **Theorem 1.5(a).** `exists_psi_one`, `integral_psi_one_compl`, `psi_one_apply_mul`, `holder_w` (with the weight `wFun` and the
+  constant `holderConst = A₁^θ B₁^{1-θ}`), `setIntegral_le_one_five`, `rpow_le_mul_sqrt`, `one_sub_le_one_five`.
 * **Numbers.** `B ≤ 0.15` for all `0 ≤ β ≤ 0.7` (serves both steps of 1.5(b)). For `κ⁴ ≥ 0.499` one needs `κ ≥ 0.8405`
-  (`0.8404⁴ < 0.499`), for `κ⁴ ≥ 0.589` one takes `κ ≥ 0.8761`. In 1.5(a) only `√(C B₁) ≤ 0.186` is used.
+  (`0.8404⁴ < 0.499`), for `κ⁴ ≥ 0.589` one takes `κ ≥ 0.8761`; both through `le_three_mul_gFun_one`. In 1.5(a) only
+  `√(C B₁) ≤ 0.186` is used.
 * **Black boxes used** (from other modules): `norm_mul_cos_le_norm`, `integral_mul_sq_div_eq_zero`,
   `integral_mul_div_sub_eq_zero`, `concentration_*`, `hasProd_symmetrization`, `im_eq_zero_of_apply_eq_zero`,
-  `deriv_ne_zero`, `IsExtremal.even`, `isExtremal_two_iff`.
+  `deriv_ne_zero`, `ofReal_re_apply`, `IsExtremal.even`, `isExtremal_two_iff`.
 * **Paper.** NOTEBOOK: only the two mistakes already listed above (the missing power `p` of `‖ψ‖_∞` in Lemma 5.2; the false
   concavity `f'' ≤ 0` on `[0, 3/2]` in Lemma 5.3).

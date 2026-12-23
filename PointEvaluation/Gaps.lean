@@ -5,8 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import PointEvaluation.Prolate
-public import PointEvaluation.Convex
 public import PointEvaluation.GapsFirst
 
 /-!
@@ -57,30 +55,29 @@ noncomputable def constB (β : ℝ) : ℝ :=
 private noncomputable def cosProd (N : ℕ) (u : ℝ) : ℝ :=
   ∏ j ∈ Finset.range N, (1 - u ^ 2 / ((j : ℝ) + 3 / 2) ^ 2)
 
-private lemma factor_eq (j : ℕ) (u : ℝ) :
-    1 - u ^ 2 / ((j : ℝ) + 3 / 2) ^ 2 =
-      (((j : ℝ) + 3 / 2) ^ 2 - u ^ 2) / ((j : ℝ) + 3 / 2) ^ 2 := by
-  have : (j : ℝ) + 3 / 2 ≠ 0 := by positivity
-  field_simp
-
+/-- The factors of `cosProd` are nonnegative for `0 ≤ u ≤ 3/2`. -/
 private lemma factor_nonneg (j : ℕ) {u : ℝ} (h0 : 0 ≤ u) (h : u ≤ 3 / 2) :
     0 ≤ 1 - u ^ 2 / ((j : ℝ) + 3 / 2) ^ 2 := by
   have : (0 : ℝ) ≤ j := Nat.cast_nonneg _
   rw [sub_nonneg, div_le_one (by positivity)]
   exact pow_le_pow_left₀ h0 (by linarith) 2
 
+/-- The factors of `cosProd` are positive for `0 ≤ u < 3/2`. -/
 private lemma factor_pos (j : ℕ) {u : ℝ} (h0 : 0 ≤ u) (h : u < 3 / 2) :
     0 < 1 - u ^ 2 / ((j : ℝ) + 3 / 2) ^ 2 := by
   have : (0 : ℝ) ≤ j := Nat.cast_nonneg _
   rw [sub_pos, div_lt_one (by positivity)]
   exact pow_lt_pow_left₀ (by linarith) h0 two_ne_zero
 
+/-- `cosProd` is nonnegative on `[0, 3/2]`. -/
 private lemma cosProd_nonneg (N : ℕ) {u : ℝ} (h0 : 0 ≤ u) (h : u ≤ 3 / 2) : 0 ≤ cosProd N u :=
   Finset.prod_nonneg fun j _ ↦ factor_nonneg j h0 h
 
+/-- `cosProd` is positive on `[0, 3/2)`. -/
 private lemma cosProd_pos (N : ℕ) {u : ℝ} (h0 : 0 ≤ u) (h : u < 3 / 2) : 0 < cosProd N u :=
   Finset.prod_pos fun j _ ↦ factor_pos j h0 h
 
+/-- The product formula `G_α(x) = ∏_{n ≥ 1} (1 - (α x)²/(n + 1/2)²)`. -/
 private lemma tendsto_cosProd {α x : ℝ} (h0 : 0 ≤ α * x) (h : α * x ≠ 1 / 2) :
     Tendsto (fun N ↦ cosProd N (α * x)) atTop (𝓝 (gFun α x)) := by
   set u := α * x with hu
@@ -107,6 +104,7 @@ private lemma tendsto_cosProd {α x : ℝ} (h0 : 0 ≤ α * x) (h : α * x ≠ 1
   refine ht.congr fun N ↦ ?_
   rw [Function.comp_apply, e, mul_div_cancel_left₀ _ h4]
 
+/-- `G_α(x)` is nonnegative for `0 ≤ α x ≤ 3/2`. -/
 private lemma gFun_nonneg {α x : ℝ} (h0 : 0 ≤ α * x) (h : α * x ≤ 3 / 2) : 0 ≤ gFun α x := by
   rcases eq_or_ne (α * x) (1 / 2) with h1 | h1
   · rw [gFun, h1]
@@ -117,12 +115,14 @@ private lemma gFun_nonneg {α x : ℝ} (h0 : 0 ≤ α * x) (h : α * x ≤ 3 / 2
 private noncomputable def quotProd (N : ℕ) (α x : ℝ) : ℝ :=
   cosProd N (α * (1 - x)) / cosProd N (α * x)
 
+/-- The partial products of the quotient `G_α(1 - x)/G_α(x)` converge to it. -/
 private lemma tendsto_quotProd {α x : ℝ} (hα : 0 ≤ α) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
     (h1 : α * (1 - x) ≠ 1 / 2) (h2 : α * x ≠ 1 / 2) (h3 : gFun α x ≠ 0) :
     Tendsto (fun N ↦ quotProd N α x) atTop (𝓝 (gFun α (1 - x) / gFun α x)) :=
   (tendsto_cosProd (mul_nonneg hα (sub_nonneg.2 hx1)) h1).div
     (tendsto_cosProd (mul_nonneg hα hx0) h2) h3
 
+/-- `G_α` is positive on `[0, 1/2]` away from the point `α x = 1/2`. -/
 private lemma gFun_pos {α x : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2)) (hx : x ∈ Icc (0 : ℝ) (1 / 2))
     (h : α * x ≠ 1 / 2) : 0 < gFun α x := by
   have h0 : 0 ≤ α * x := mul_nonneg (by linarith [hα.1]) hx.1
@@ -236,6 +236,7 @@ private lemma gFun_one_quot {x : ℝ} (hx : x ∈ Icc (0 : ℝ) (1 / 2)) (h : x 
   rw [div_eq_div_iff (mul_ne_zero h4' h5') h5']
   ring
 
+/-- The quotient `G_α(1 - x)/G_α(x)` is nonnegative. -/
 private lemma gFun_quot_nonneg {α x : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2))
     (hx : x ∈ Icc (0 : ℝ) (1 / 2)) : 0 ≤ gFun α (1 - x) / gFun α x := by
   have hα1 := hα.1
@@ -245,6 +246,7 @@ private lemma gFun_quot_nonneg {α x : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2))
   exact div_nonneg (gFun_nonneg (mul_nonneg (by linarith) (by linarith)) (by nlinarith))
     (gFun_nonneg (mul_nonneg (by linarith) hx0) (by nlinarith))
 
+/-- The ratio of Lemmas 5.2 and 5.3 is nonnegative. -/
 private lemma ratioFun_nonneg {α x : ℝ} (p : ℝ) (hα : α ∈ Icc (1 : ℝ) (3 / 2))
     (hx : x ∈ Icc (0 : ℝ) (1 / 2)) : 0 ≤ ratioFun α p x := by
   have hx0 := hx.1
@@ -343,10 +345,22 @@ theorem ratioFun_antitoneOn_right {α x : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 
   · rw [← h, Real.zero_rpow hp.ne', Real.zero_rpow (hp.trans_le hpq).ne']
   · exact Real.rpow_le_rpow_of_exponent_ge h hcQ hpq
 
+/-- `B` is the product of the numerator `kConst` and the square of the constant of (5.7). -/
 private lemma constB_eq (β : ℝ) : constB β = kConst β * mConst β ^ 2 := rfl
 
+/-- `B` is positive. -/
 private lemma constB_pos (β : ℝ) : 0 < constB β :=
   mul_pos (kConst_pos β) (pow_pos (mConst_pos β) 2)
+
+/-- A weighted geometric mean is at most the maximum. -/
+private lemma rpow_mul_rpow_le_max {A B θ : ℝ} (hA : 0 < A) (hB : 0 < B) (h0 : 0 ≤ θ)
+    (h1 : θ ≤ 1) : A ^ θ * B ^ (1 - θ) ≤ max A B := by
+  have hm : 0 < max A B := lt_max_of_lt_left hA
+  refine (mul_le_mul (b := max A B ^ θ) (d := max A B ^ (1 - θ))
+    (Real.rpow_le_rpow hA.le (le_max_left _ _) h0)
+    (Real.rpow_le_rpow hB.le (le_max_right _ _) (sub_nonneg.2 h1)) (Real.rpow_nonneg hB.le _)
+    (Real.rpow_nonneg hm.le _)).trans_eq ?_
+  rw [← Real.rpow_add hm, add_sub_cancel, Real.rpow_one]
 
 /-- **Theorem 5.1 (b)**: `t_{n+1} - t_n ≥ 3/5` for `p > 2`. -/
 theorem IsExtremal.three_fifths_le_sub (hp : 2 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
@@ -355,9 +369,9 @@ theorem IsExtremal.three_fifths_le_sub (hp : 2 < p) (hφ : IsExtremal p φ) (ht 
   set a := t n
   set b := t (n + 1)
   have hab : a < b := ht.1 n.lt_succ_self
-  have ha0 : 0 < a := seq_pos ht n
-  have hφa : φ a = 0 := apply_seq ht n
-  have hφb : φ b = 0 := apply_seq ht (n + 1)
+  have ha0 : 0 < a := ht.pos n
+  have hφa : φ a = 0 := ht.apply_eq_zero n
+  have hφb : φ b = 0 := ht.apply_eq_zero (n + 1)
   have ha : 1 / 2 ≤ a := by
     have h := hφ.half_le_abs_of_apply_eq_zero hp0 hφa
     rwa [abs_of_pos ha0] at h
@@ -416,12 +430,9 @@ theorem IsExtremal.three_fifths_le_sub (hp : 2 < p) (hφ : IsExtremal p φ) (ht 
     rw [constB_eq]
     refine (mul_le_mul hk (pow_le_pow_left₀ (mConst_pos _).le hm 2) (sq_nonneg _)
       (by norm_num)).trans (by norm_num)
-  have hmax : (4 * (1 / 6) / 3 : ℝ) ^ (2 / p) * constB (4 / 5) ^ (1 - 2 / p) ≤ 2 / 9 := by
-    have h1 : 0 ≤ 1 - 2 / p := sub_nonneg.2 ((div_le_one hp0).2 hp.le)
-    refine (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (constB_pos _).le hB h1)
-      (by positivity)).trans_eq ?_
-    rw [show (4 * (1 / 6) / 3 : ℝ) = 2 / 9 by norm_num, ← Real.rpow_add (by norm_num),
-      add_sub_cancel, Real.rpow_one]
+  have hmax : (4 * (1 / 6) / 3 : ℝ) ^ (2 / p) * constB (4 / 5) ^ (1 - 2 / p) ≤ 2 / 9 :=
+    (rpow_mul_rpow_le_max (by norm_num) (constB_pos _) (by positivity)
+      ((div_le_one hp0).2 hp.le)).trans (max_le (by norm_num) hB)
   rw [mul_assoc] at h
   have := mul_le_mul hlt.le hmax (mul_nonneg (by positivity)
     (Real.rpow_nonneg (constB_pos _).le _)) (by norm_num)
@@ -462,18 +473,191 @@ private lemma integrand_constA {α : ℝ} (p : ℝ) (hα : α ∈ Icc (1 : ℝ) 
     exact h.2
   refine ⟨hi, ?_⟩
   have e : ∫ x in (0 : ℝ)..(1 / 2), (1 / 4 - x ^ 2) = 1 / 12 := by
-    rw [intervalIntegral.integral_sub intervalIntegrable_const
-      (intervalIntegral.intervalIntegrable_pow 2), intervalIntegral.integral_const,
-      integral_pow, smul_eq_mul]
+    rw [integral_quarter_sub_sq]
     norm_num
   rw [← e]
   have hc : Continuous fun x : ℝ ↦ 1 / 4 - x ^ 2 := by fun_prop
   exact intervalIntegral.integral_mono_on h0 (hc.intervalIntegrable _ _) hi
     fun x hx ↦ (hbound x hx).1
 
+/-- The factors `1 - y²/d²` of the product over the zeros are nonnegative for `0 ≤ y ≤ δ`, since
+`δ ≤ 3δ₀/2 ≤ d`. -/
+private lemma one_sub_sq_div_sq_nonneg {δ δ₀ y d : ℝ} {j : ℕ} (hδ₀ : 0 < δ₀)
+    (h4 : δ ≤ 3 / 2 * δ₀) (hy0 : 0 ≤ y) (hy : y ≤ δ) (hd : δ₀ * ((j : ℝ) + 3 / 2) ≤ d) :
+    0 ≤ 1 - y ^ 2 / d ^ 2 := by
+  have h5 : δ ≤ d := by
+    refine h4.trans (le_trans ?_ hd)
+    rw [mul_comm]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (Nat.cast_nonneg _)) hδ₀.le
+  have hd0 : 0 < d := lt_of_lt_of_le (mul_pos hδ₀ (by positivity)) hd
+  rw [sub_nonneg, div_le_one (pow_pos hd0 2)]
+  exact pow_le_pow_left₀ hy0 (hy.trans h5) 2
+
+/-- The comparison (5.13) for the zeros on one side: moving `y` from `δ x` to `δ (1 - x)`
+multiplies the product over these zeros at least by the partial product of `G_α(1 - x)/G_α(x)`,
+`α = δ/δ₀`. -/
+private lemma quotProd_mul_prod_le (N : ℕ) {δ δ₀ x : ℝ} {d : ℕ → ℝ} (hδ₀ : 0 < δ₀)
+    (hδ : δ₀ ≤ δ) (h4 : δ ≤ 3 / 2 * δ₀) (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2)
+    (hd : ∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ d j) :
+    quotProd N (δ / δ₀) x * ∏ j ∈ Finset.range N, (1 - (δ * x) ^ 2 / d j ^ 2) ≤
+      ∏ j ∈ Finset.range N, (1 - (δ * (1 - x)) ^ 2 / d j ^ 2) := by
+  have hδ0 : 0 < δ := hδ₀.trans_le hδ
+  set α := δ / δ₀ with hα
+  have hα0 : 0 ≤ α := (div_pos hδ0 hδ₀).le
+  have hα2 : α ≤ 3 / 2 := (div_le_iff₀ hδ₀).2 h4
+  have hP : 0 < cosProd N (α * x) :=
+    cosProd_pos N (mul_nonneg hα0 hx0) (by nlinarith)
+  have hy2 : 0 ≤ δ * x := mul_nonneg hδ0.le hx0
+  have hy2' : δ * x ≤ δ := mul_le_of_le_one_right hδ0.le (by linarith)
+  rw [quotProd, div_mul_eq_mul_div, div_le_iff₀ hP]
+  simp only [cosProd, ← Finset.prod_mul_distrib]
+  refine Finset.prod_le_prod₀ (fun j _ ↦ mul_nonneg (factor_nonneg j
+    (mul_nonneg hα0 (by linarith)) (by nlinarith))
+    (one_sub_sq_div_sq_nonneg hδ₀ h4 hy2 hy2' (hd j))) fun j _ ↦ ?_
+  rw [hα]
+  exact factor_compare hδ0.le hδ₀ (by positivity) (hd j) hx hx0
+
+/-- The product over the zeros of `ψ` at `μ ± y`: that is, over the zeros of `φ` other than the ends
+`μ ∓ δ/2` of the gap, together with `0`. It is expressed by the values of `φ`. -/
+private noncomputable def restFun (φ : ℂ → ℂ) (μ δ y : ℝ) : ℝ :=
+  (φ (μ - y : ℝ)).re * (φ (μ + y : ℝ)).re / (φ μ).re ^ 2 * (1 - y ^ 2 / μ ^ 2) /
+    (1 - 4 * y ^ 2 / δ ^ 2) ^ 2
+
+/-- The partial products over the zeros of `ψ` converge to `restFun`. -/
+private lemma tendsto_prod_restFun (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
+    {n : ℕ} {δ μ y : ℝ} (hδ : δ = t (n + 1) - t n) (hμ : μ = (t n + t (n + 1)) / 2)
+    (hφμ : φ μ ≠ 0) (hc : 1 - 4 * y ^ 2 / δ ^ 2 ≠ 0) :
+    Tendsto (fun N ↦ (∏ j ∈ Finset.range N, (1 - y ^ 2 / rightDist t μ n j ^ 2)) *
+        ∏ j ∈ Finset.range (N + (2 * n + 3)), (1 - y ^ 2 / leftDist t μ n j ^ 2)) atTop
+      (𝓝 (restFun φ μ δ y)) := by
+  have hμa : μ - t n = δ / 2 := by rw [hμ, hδ]; ring
+  have hμb : μ - t (n + 1) = -(δ / 2) := by rw [hμ, hδ]; ring
+  have h := ((tendsto_prod_zeros hp hφ ht hφμ y).comp
+    (tendsto_add_atTop_nat (n + 2))).mul_const (1 - y ^ 2 / μ ^ 2) |>.div_const
+      ((1 - 4 * y ^ 2 / δ ^ 2) ^ 2)
+  refine h.congr fun N ↦ ?_
+  have key := prod_regroup (fun k ↦ 1 - y ^ 2 / (μ - t k) ^ 2)
+    (fun k ↦ 1 - y ^ 2 / (μ + t k) ^ 2) (fun j ↦ 1 - y ^ 2 / rightDist t μ n j ^ 2)
+    (fun j ↦ 1 - y ^ 2 / leftDist t μ n j ^ 2) (c := 1 - 4 * y ^ 2 / δ ^ 2)
+    (d := 1 - y ^ 2 / μ ^ 2) (n := n)
+    (by simp only [hμa]; ring) (by simp only [hμb]; ring)
+    (fun j ↦ by simp only [rightDist]; rw [show (μ - t (n + 2 + j)) ^ 2 =
+      (t (n + 2 + j) - μ) ^ 2 by ring])
+    (fun k hk ↦ by
+      simp only [leftDist]
+      rw [ite_eq_left (by omega), show n - 1 - (n - 1 - k) = k by omega])
+    (by simp only [leftDist, lt_irrefl, ite_false, ite_true])
+    (fun k ↦ by
+      simp only [leftDist]
+      rw [ite_eq_right (by omega), ite_eq_right (by omega), show n + 1 + k - n - 1 = k by omega])
+    N
+  rw [Function.comp_apply, add_comm N (n + 2), key]
+  exact mul_div_cancel_left₀ _ (pow_ne_zero 2 hc)
+
+/-- (5.13) in the limit: `restFun` at `δ (1 - x)` is at least `(G_α(1 - x)/G_α(x))²` times `restFun`
+at `δ x`, which is nonnegative. -/
+private lemma restFun_compare (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
+    {δ₀ : ℝ} (hδ₀ : 0 < δ₀) (h1 : ∀ n, δ₀ ≤ t (n + 1) - t n) (h2 : δ₀ ≤ t 0) {n : ℕ}
+    {δ μ x : ℝ} (hδ : δ = t (n + 1) - t n) (hμ : μ = (t n + t (n + 1)) / 2)
+    (h4 : δ ≤ 3 / 2 * δ₀) (hφμ : φ μ ≠ 0) (hx0 : 0 ≤ x) (hx : x < 1 / 2)
+    (hαx : δ / δ₀ * x ≠ 1 / 2) (hc1 : 1 - 4 * (δ * (1 - x)) ^ 2 / δ ^ 2 ≠ 0)
+    (hc2 : 1 - 4 * (δ * x) ^ 2 / δ ^ 2 ≠ 0) :
+    0 ≤ restFun φ μ δ (δ * x) ∧
+      gFun (δ / δ₀) (1 - x) / gFun (δ / δ₀) x * (gFun (δ / δ₀) (1 - x) / gFun (δ / δ₀) x) *
+        restFun φ μ δ (δ * x) ≤ restFun φ μ δ (δ * (1 - x)) := by
+  set α := δ / δ₀
+  have hδδ₀ : δ₀ ≤ δ := hδ ▸ h1 n
+  have hδ0 : 0 < δ := hδ₀.trans_le hδδ₀
+  have hαm : α ∈ Icc (1 : ℝ) (3 / 2) :=
+    ⟨(one_le_div hδ₀).2 hδδ₀, (div_le_iff₀ hδ₀).2 h4⟩
+  have hα0 : 0 ≤ α := zero_le_one.trans hαm.1
+  have hxm : x ∈ Icc (0 : ℝ) (1 / 2) := ⟨hx0, hx.le⟩
+  have hαx' : α * (1 - x) ≠ 1 / 2 := by
+    have : 1 / 2 < α * (1 - x) := by nlinarith [hαm.1]
+    exact this.ne'
+  obtain ⟨hr, hl, -⟩ := dist_bounds ht hδ₀ h1 h2 hδ hμ h4
+  set HN : ℝ → ℕ → ℝ := fun y N ↦ (∏ j ∈ Finset.range N, (1 - y ^ 2 / rightDist t μ n j ^ 2)) *
+    ∏ j ∈ Finset.range (N + (2 * n + 3)), (1 - y ^ 2 / leftDist t μ n j ^ 2) with hHN
+  have hHN0 : ∀ y N, 0 ≤ y → y ≤ δ → 0 ≤ HN y N := fun y N hy0 hy ↦ mul_nonneg
+    (Finset.prod_nonneg fun j _ ↦ one_sub_sq_div_sq_nonneg hδ₀ h4 hy0 hy (hr j))
+    (Finset.prod_nonneg fun j _ ↦ one_sub_sq_div_sq_nonneg hδ₀ h4 hy0 hy (hl j))
+  have hy1 : 0 ≤ δ * (1 - x) := mul_nonneg hδ0.le (by linarith)
+  have hy1' : δ * (1 - x) ≤ δ := mul_le_of_le_one_right hδ0.le (by linarith)
+  have hy2 : 0 ≤ δ * x := mul_nonneg hδ0.le hx0
+  have hy2' : δ * x ≤ δ := mul_le_of_le_one_right hδ0.le (by linarith)
+  have hstep : ∀ N, quotProd N α x * quotProd (N + (2 * n + 3)) α x * HN (δ * x) N ≤
+      HN (δ * (1 - x)) N := by
+    intro N
+    have hQ : ∀ M, 0 ≤ quotProd M α x := fun M ↦ div_nonneg
+      (cosProd_nonneg M (mul_nonneg hα0 (by linarith)) (by nlinarith [hαm.2]))
+      (cosProd_nonneg M (mul_nonneg hα0 hx0) (by nlinarith [hαm.2]))
+    have h := mul_le_mul (quotProd_mul_prod_le N hδ₀ hδδ₀ h4 hx0 hx.le hr)
+      (quotProd_mul_prod_le (N + (2 * n + 3)) hδ₀ hδδ₀ h4 hx0 hx.le hl)
+      (mul_nonneg (hQ _) (Finset.prod_nonneg fun j _ ↦
+        one_sub_sq_div_sq_nonneg hδ₀ h4 hy2 hy2' (hl j)))
+      (Finset.prod_nonneg fun j _ ↦ one_sub_sq_div_sq_nonneg hδ₀ h4 hy1 hy1' (hr j))
+    refine le_of_eq_of_le ?_ h
+    simp only [hHN]
+    ring
+  have hlim : ∀ y, 1 - 4 * y ^ 2 / δ ^ 2 ≠ 0 → Tendsto (HN y) atTop (𝓝 (restFun φ μ δ y)) :=
+    fun y hy ↦ tendsto_prod_restFun hp hφ ht hδ hμ hφμ hy
+  have hqlim := tendsto_quotProd hα0 hx0 (by linarith) hαx' hαx (gFun_pos hαm hxm hαx).ne'
+  exact ⟨ge_of_tendsto' (hlim _ hc2) fun N ↦ hHN0 _ N hy2 hy2',
+    le_of_tendsto_of_tendsto' ((hqlim.mul (hqlim.comp (tendsto_add_atTop_nat (2 * n + 3)))).mul
+      (hlim _ hc2)) (hlim _ hc1) hstep⟩
+
+/-- `Ψ(μ - y) Ψ(μ + y)` factored as in the proof of Lemma 5.2. -/
+private lemma psiFun_mul_eq_restFun (hp : 0 < p) (hφ : IsExtremal p φ) {a b δ μ y : ℝ}
+    (hab : a < b) (hδ : δ = b - a) (hμ : μ = (a + b) / 2) (hφμ : φ μ ≠ 0) (hδμ : δ < μ)
+    (hy0 : 0 ≤ y) (hy : y ≤ δ) (hc : 1 - 4 * y ^ 2 / δ ^ 2 ≠ 0) (hH : 0 ≤ restFun φ μ δ y) :
+    psiFun p φ a b (μ - y) * psiFun p φ a b (μ + y) =
+      (((φ μ).re ^ 2) ^ p * (16 * μ ^ 4 / δ ^ 4)) *
+        (restFun φ μ δ y ^ p * |1 - 4 * y ^ 2 / δ ^ 2| ^ (2 * p - 2) *
+          (1 - y ^ 2 / μ ^ 2) ^ (2 - p)) := by
+  have hμ0 : 0 < μ := (hy0.trans hy).trans_lt hδμ
+  have hE : 0 < 1 - y ^ 2 / μ ^ 2 := by
+    rw [sub_pos, div_lt_one (pow_pos hμ0 2)]
+    exact pow_lt_pow_left₀ (hy.trans_lt hδμ) hy0 two_ne_zero
+  set f : ℝ → ℝ := fun z ↦ (φ z).re with hf
+  have hnorm : ∀ z : ℝ, ‖φ z‖ = |f z| := fun z ↦ by
+    rw [← Real.norm_eq_abs, ← Complex.norm_real, ofReal_re_apply hp hφ z]
+  have hfμ : f μ ≠ 0 := fun h ↦ hφμ (norm_eq_zero.1 (by rw [hnorm, h, abs_zero]))
+  have hprodf : ‖φ (μ - y : ℝ)‖ * ‖φ (μ + y : ℝ)‖ = f μ ^ 2 *
+      (restFun φ μ δ y * (1 - 4 * y ^ 2 / δ ^ 2) ^ 2 / (1 - y ^ 2 / μ ^ 2)) := by
+    have e : f μ ^ 2 * (restFun φ μ δ y * (1 - 4 * y ^ 2 / δ ^ 2) ^ 2 / (1 - y ^ 2 / μ ^ 2)) =
+        f (μ - y) * f (μ + y) := by
+      rw [restFun, div_mul_cancel₀ _ (pow_ne_zero 2 hc), mul_div_cancel_right₀ _ hE.ne',
+        mul_div_cancel₀ _ (pow_ne_zero 2 hfμ)]
+    have h0 : 0 ≤ f (μ - y) * f (μ + y) := by
+      rw [← e]
+      exact mul_nonneg (sq_nonneg _) (div_nonneg (mul_nonneg hH (sq_nonneg _)) hE.le)
+    rw [hnorm, hnorm, ← abs_mul, abs_of_nonneg h0, e]
+  rw [hμ] at hprodf hμ0 hE hH ⊢
+  rw [hδ] at hprodf hc hH ⊢
+  exact psiFun_mul_psiFun hab rfl hc rfl hE hμ0 hH hprodf
+
+/-- The last step of the lower bound of `𝒫`: the three factors of `Ψ(μ - y) Ψ(μ + y)` are compared
+between `y = δ x` (index `2`) and `y = δ (1 - x)` (index `1`). -/
+private lemma rpow_factors_le {p Q H₁ H₂ c₁ c₂ E₁ E₂ ρ K : ℝ} (hp : 2 < p) (hQ : 0 ≤ Q)
+    (hH₂ : 0 ≤ H₂) (hH : Q * Q * H₂ ≤ H₁) (hρ : 0 < ρ) (hc : |c₁| = |c₂| * ρ) (hE₁ : 0 < E₁)
+    (hE : E₁ ≤ E₂) (hK : 0 ≤ K) :
+    (Q * Q) ^ p * ρ ^ (2 * p - 2) * (K * (H₂ ^ p * |c₂| ^ (2 * p - 2) * E₂ ^ (2 - p))) ≤
+      K * (H₁ ^ p * |c₁| ^ (2 * p - 2) * E₁ ^ (2 - p)) := by
+  have hQ2 : 0 ≤ Q * Q := mul_nonneg hQ hQ
+  have hH₁ : 0 ≤ H₁ := (mul_nonneg hQ2 hH₂).trans hH
+  have hHp : (Q * Q) ^ p * H₂ ^ p ≤ H₁ ^ p := by
+    rw [← Real.mul_rpow hQ2 hH₂]
+    exact Real.rpow_le_rpow (mul_nonneg hQ2 hH₂) hH (by linarith)
+  have hEp : E₂ ^ (2 - p) ≤ E₁ ^ (2 - p) := Real.rpow_le_rpow_of_nonpos hE₁ hE (by linarith)
+  rw [hc, Real.mul_rpow (abs_nonneg _) hρ.le]
+  have key := mul_le_mul (mul_le_mul_of_nonneg_right hHp
+    (show 0 ≤ |c₂| ^ (2 * p - 2) * ρ ^ (2 * p - 2) by positivity)) hEp
+    (Real.rpow_nonneg (hE₁.le.trans hE) _) (mul_nonneg (Real.rpow_nonneg hH₁ _) (by positivity))
+  refine le_of_eq_of_le ?_ ((mul_le_mul_of_nonneg_left key hK).trans_eq ?_) <;> ring
+
 /-- The lower bound of `𝒫` in the proof of Lemma 5.2. -/
 private lemma ratio_sq_mul_le (hp : 2 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
-    {δ₀ γ : ℝ} (hδ₀ : 0 < δ₀) (h1 : ∀ n, δ₀ ≤ t (n + 1) - t n) (h2 : γ ≤ t 0) (h3 : δ₀ ≤ γ)
+    {δ₀ : ℝ} (hδ₀ : 0 < δ₀) (h1 : ∀ n, δ₀ ≤ t (n + 1) - t n) (h2 : δ₀ ≤ t 0)
     {n : ℕ} {δ μ x : ℝ} (hδ : δ = t (n + 1) - t n) (hμ : μ = (t n + t (n + 1)) / 2)
     (h4 : δ ≤ 3 / 2 * δ₀) (hx0 : 0 ≤ x) (hx : x < 1 / 2) :
     ratioFun (δ / δ₀) p x ^ 2 * (psiFun p φ (t n) (t (n + 1)) (μ - δ * x) *
@@ -481,6 +665,7 @@ private lemma ratio_sq_mul_le (hp : 2 < p) (hφ : IsExtremal p φ) (ht : IsZeroS
       psiFun p φ (t n) (t (n + 1)) (μ - δ * (1 - x)) *
         psiFun p φ (t n) (t (n + 1)) (μ + δ * (1 - x)) := by
   have hp0 : 0 < p := two_pos.trans hp
+  have hp2 : 1 / 2 ≤ p := by linarith
   set α := δ / δ₀ with hα
   have hδδ₀ : δ₀ ≤ δ := hδ ▸ h1 n
   have hδ0 : 0 < δ := hδ₀.trans_le hδδ₀
@@ -495,173 +680,92 @@ private lemma ratio_sq_mul_le (hp : 2 < p) (hφ : IsExtremal p φ) (ht : IsZeroS
       rw [ratioFun, hg, div_zero, Real.zero_rpow hp0.ne', mul_zero]
     rw [this, zero_pow two_ne_zero, zero_mul]
     exact mul_nonneg (psiFun_nonneg _ _ _ _ _) (psiFun_nonneg _ _ _ _ _)
-  have hαx' : α * (1 - x) ≠ 1 / 2 := by
-    have : 1 / 2 < α * (1 - x) := by nlinarith [hαm.1]
-    exact this.ne'
-  have ha0 : 0 < t n := seq_pos ht n
-  have hμa : μ - t n = δ / 2 := by rw [hμ, hδ]; ring
-  have hμb : μ - t (n + 1) = -(δ / 2) := by rw [hμ, hδ]; ring
-  have hμ0 : 0 < μ := by linarith
-  set r : ℕ → ℝ := fun j ↦ t (n + 2 + j) - μ with hr
-  set l : ℕ → ℝ := fun j ↦ if j < n then μ - t (n - 1 - j) else
-    if j = n then μ else μ + t (j - n - 1) with hl
-  obtain ⟨hrd, hld, hδμ⟩ : (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ r j) ∧
-      (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ l j) ∧ δ < μ :=
-    dist_bounds ht hδ₀ h1 (h3.trans h2) hδ hμ h4
-  -- the partial products
-  set HN : ℝ → ℕ → ℝ := fun y N ↦ (∏ j ∈ Finset.range N, (1 - y ^ 2 / r j ^ 2)) *
-    ∏ j ∈ Finset.range (N + (2 * n + 3)), (1 - y ^ 2 / l j ^ 2) with hHN
-  have hfac : ∀ y d : ℝ, ∀ j : ℕ, 0 ≤ y → y ≤ δ → δ₀ * ((j : ℝ) + 3 / 2) ≤ d →
-      0 ≤ 1 - y ^ 2 / d ^ 2 := by
-    intro y d j hy0 hy hd
-    have h5 : δ ≤ d := by
-      refine h4.trans (le_trans ?_ hd)
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (Nat.cast_nonneg _)) hδ₀.le
-    have hd0 : 0 < d := hδ0.trans_le h5
-    rw [sub_nonneg, div_le_one (pow_pos hd0 2)]
-    exact pow_le_pow_left₀ hy0 (hy.trans h5) 2
-  have hHN0 : ∀ y N, 0 ≤ y → y ≤ δ → 0 ≤ HN y N := fun y N hy0 hy ↦
-    mul_nonneg (Finset.prod_nonneg fun j _ ↦ hfac y _ j hy0 hy (hrd j))
-      (Finset.prod_nonneg fun j _ ↦ hfac y _ j hy0 hy (hld j))
+  have hab : t n < t (n + 1) := ht.1 n.lt_succ_self
+  have hφμ : φ μ ≠ 0 :=
+    ht.apply_ne_zero_of_mem_Ioo (n := n) ⟨by linarith, by linarith⟩
+  have hδμ : δ < μ := (dist_bounds ht hδ₀ h1 h2 hδ hμ h4).2.2
+  have hμ0 : 0 < μ := hδ0.trans hδμ
+  have h12 : 0 < 1 - 2 * x := by linarith
+  have h32 : 0 < 3 - 2 * x := by linarith
+  have h12' : 0 < 1 + 2 * x := by linarith
+  have hc1 : 1 - 4 * (δ * (1 - x)) ^ 2 / δ ^ 2 = -((1 - 2 * x) * (3 - 2 * x)) := by
+    field_simp; ring
+  have hc2 : 1 - 4 * (δ * x) ^ 2 / δ ^ 2 = (1 - 2 * x) * (1 + 2 * x) := by
+    field_simp; ring
+  have hc10 : 1 - 4 * (δ * (1 - x)) ^ 2 / δ ^ 2 ≠ 0 := by
+    rw [hc1]; exact neg_ne_zero.2 (mul_pos h12 h32).ne'
+  have hc20 : 1 - 4 * (δ * x) ^ 2 / δ ^ 2 ≠ 0 := by
+    rw [hc2]; exact (mul_pos h12 h12').ne'
+  set Q := gFun α (1 - x) / gFun α x with hQ
+  have hQ0 : 0 ≤ Q := gFun_quot_nonneg hαm hxm
+  obtain ⟨hH2, hH12⟩ := restFun_compare hp2 hφ ht hδ₀ h1 h2 hδ hμ h4 hφμ hx0 hx hαx hc10 hc20
+  rw [← hα, ← hQ] at hH12
   have hy1 : 0 ≤ δ * (1 - x) := mul_nonneg hδ0.le (by linarith)
   have hy1' : δ * (1 - x) ≤ δ := mul_le_of_le_one_right hδ0.le (by linarith)
   have hy2 : 0 ≤ δ * x := mul_nonneg hδ0.le hx0
   have hy2' : δ * x ≤ δ := mul_le_of_le_one_right hδ0.le (by linarith)
-  have hα0 : 0 ≤ α := zero_le_one.trans hαm.1
-  have hP : ∀ N, 0 < cosProd N (α * x) := fun N ↦
-    cosProd_pos N (mul_nonneg hα0 hx0) (by nlinarith [hαm.2])
-  have hP' : ∀ N, 0 ≤ cosProd N (α * (1 - x)) := fun N ↦
-    cosProd_nonneg N (mul_nonneg hα0 (by linarith)) (by nlinarith [hαm.2])
-  have hprod : ∀ (N : ℕ) (d : ℕ → ℝ), (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ d j) →
-      cosProd N (α * (1 - x)) * ∏ j ∈ Finset.range N, (1 - (δ * x) ^ 2 / d j ^ 2) ≤
-        (∏ j ∈ Finset.range N, (1 - (δ * (1 - x)) ^ 2 / d j ^ 2)) * cosProd N (α * x) := by
-    intro N d hd
-    simp only [cosProd, ← Finset.prod_mul_distrib]
-    refine Finset.prod_le_prod₀ (fun j _ ↦ mul_nonneg (factor_nonneg j
-      (mul_nonneg hα0 (by linarith)) (by nlinarith [hαm.2])) (hfac _ _ j hy2 hy2' (hd j)))
-      fun j _ ↦ ?_
-    rw [hα]
-    exact factor_compare hδ0.le hδ₀ (by positivity) (hd j) hx.le hx0
-  have hstep : ∀ N, quotProd N α x * quotProd (N + (2 * n + 3)) α x * HN (δ * x) N ≤
-      HN (δ * (1 - x)) N := by
-    intro N
-    have h := mul_le_mul (hprod N r hrd) (hprod (N + (2 * n + 3)) l hld)
-      (mul_nonneg (hP' _) (Finset.prod_nonneg fun j _ ↦ hfac _ _ j hy2 hy2' (hld j)))
-      (mul_nonneg (Finset.prod_nonneg fun j _ ↦ hfac _ _ j hy1 hy1' (hrd j)) (hP _).le)
-    simp only [quotProd, hHN]
-    rw [div_mul_div_comm, div_mul_eq_mul_div, div_le_iff₀ (mul_pos (hP _) (hP _))]
-    refine le_of_eq_of_le ?_ (h.trans_eq ?_) <;> ring
-  -- the limits
-  have hφμ : φ μ ≠ 0 := by
-    intro h
-    obtain ⟨k, hk | hk⟩ := (ht.2.2.2 _).1 h
-    · have hk' : μ = t k := Complex.ofReal_injective hk
-      have h5 : n < k := ht.1.lt_iff_lt.1 (by linarith)
-      have h6 : k < n + 1 := ht.1.lt_iff_lt.1 (by linarith)
-      omega
-    · rw [← Complex.ofReal_neg] at hk
-      have hk' : μ = -t k := Complex.ofReal_injective hk
-      linarith [seq_pos ht k]
-  set f : ℝ → ℝ := fun z ↦ (φ z).re with hf
-  have hnorm : ∀ z : ℝ, ‖φ z‖ = |f z| := fun z ↦ by
-    have : φ z = (f z : ℂ) := Complex.ext (by simp [hf]) (by simp [hφ.im_ofReal_eq_zero hp0 z])
-    rw [this, Complex.norm_real, Real.norm_eq_abs]
-  have hfμ : f μ ≠ 0 := fun h ↦ hφμ (norm_eq_zero.1 (by rw [hnorm, h, abs_zero]))
-  set c : ℝ → ℝ := fun y ↦ 1 - 4 * y ^ 2 / δ ^ 2 with hc
-  set E : ℝ → ℝ := fun y ↦ 1 - y ^ 2 / μ ^ 2 with hE
-  set H : ℝ → ℝ := fun y ↦ f (μ - y) * f (μ + y) / f μ ^ 2 * E y / c y ^ 2 with hH
-  have hlim : ∀ y, c y ≠ 0 → Tendsto (HN y) atTop (𝓝 (H y)) := by
-    intro y hcy
-    have h := ((tendsto_prod_zeros (by linarith) hφ ht hφμ y).comp
-      (tendsto_add_atTop_nat (n + 2))).mul_const (E y) |>.div_const (c y ^ 2)
-    refine h.congr fun N ↦ ?_
-    have key := prod_regroup (fun k ↦ 1 - y ^ 2 / (μ - t k) ^ 2)
-      (fun k ↦ 1 - y ^ 2 / (μ + t k) ^ 2) (fun j ↦ 1 - y ^ 2 / r j ^ 2)
-      (fun j ↦ 1 - y ^ 2 / l j ^ 2) (c := c y) (d := E y) (n := n)
-      (by simp only [hμa, hc]; ring) (by simp only [hμb, hc]; ring)
-      (fun j ↦ by simp only [hr]; rw [show (μ - t (n + 2 + j)) ^ 2 =
-        (t (n + 2 + j) - μ) ^ 2 by ring])
-      (fun k hk ↦ by
-        simp only [hl]
-        rw [ite_eq_left (by omega), show n - 1 - (n - 1 - k) = k by omega])
-      (by simp only [hl, hE, lt_irrefl, ite_false, ite_true])
-      (fun k ↦ by
-        simp only [hl]
-        rw [ite_eq_right (by omega), ite_eq_right (by omega), show n + 1 + k - n - 1 = k by omega])
-      N
-    rw [Function.comp_apply, add_comm N (n + 2), key, hHN]
-    exact mul_div_cancel_left₀ _ (pow_ne_zero 2 hcy)
-  have hc1 : c (δ * (1 - x)) = -((1 - 2 * x) * (3 - 2 * x)) := by
-    simp only [hc]; field_simp; ring
-  have hc2 : c (δ * x) = (1 - 2 * x) * (1 + 2 * x) := by
-    simp only [hc]; field_simp; ring
-  have h12 : 0 < 1 - 2 * x := by linarith
-  have h32 : 0 < 3 - 2 * x := by linarith
-  have h12' : 0 < 1 + 2 * x := by linarith
-  have hc10 : c (δ * (1 - x)) ≠ 0 := by
-    rw [hc1]; exact neg_ne_zero.2 (mul_pos h12 h32).ne'
-  have hc20 : c (δ * x) ≠ 0 := by
-    rw [hc2]; exact (mul_pos h12 h12').ne'
-  set Q := gFun α (1 - x) / gFun α x with hQ
-  have hQ0 : 0 ≤ Q := gFun_quot_nonneg hαm hxm
-  have hqlim := tendsto_quotProd hα0 hx0 (by linarith) hαx' hαx (gFun_pos hαm hxm hαx).ne'
-  have hH2 : 0 ≤ H (δ * x) := ge_of_tendsto' (hlim _ hc20) fun N ↦ hHN0 _ N hy2 hy2'
-  have hH12 : Q * Q * H (δ * x) ≤ H (δ * (1 - x)) :=
-    le_of_tendsto_of_tendsto' ((hqlim.mul (hqlim.comp (tendsto_add_atTop_nat (2 * n + 3)))).mul
-      (hlim _ hc20)) (hlim _ hc10) hstep
-  -- the values of `Ψ`
-  have hEpos : ∀ y, 0 ≤ y → y ≤ δ → 0 < E y := by
-    intro y hy0 hy
-    simp only [hE]
-    rw [sub_pos, div_lt_one (pow_pos hμ0 2)]
-    exact pow_lt_pow_left₀ (hy.trans_lt hδμ) hy0 two_ne_zero
-  have hab : t n < t (n + 1) := ht.1 n.lt_succ_self
-  have hΨ : ∀ y, 0 ≤ y → y ≤ δ → c y ≠ 0 → 0 ≤ H y →
-      psiFun p φ (t n) (t (n + 1)) (μ - y) * psiFun p φ (t n) (t (n + 1)) (μ + y) =
-        ((f μ ^ 2) ^ p * (16 * μ ^ 4 / δ ^ 4)) *
-          (H y ^ p * |c y| ^ (2 * p - 2) * E y ^ (2 - p)) := by
-    intro y hy0 hy hcy hHy
-    have hEy := hEpos y hy0 hy
-    have hprodf : ‖φ (μ - y : ℝ)‖ * ‖φ (μ + y : ℝ)‖ = f μ ^ 2 * (H y * c y ^ 2 / E y) := by
-      have e : f μ ^ 2 * (H y * c y ^ 2 / E y) = f (μ - y) * f (μ + y) := by
-        simp only [hH]
-        field_simp
-      have h0 : 0 ≤ f (μ - y) * f (μ + y) := by
-        rw [← e]; exact mul_nonneg (sq_nonneg _) (div_nonneg (mul_nonneg hHy (sq_nonneg _)) hEy.le)
-      rw [hnorm, hnorm, ← abs_mul, abs_of_nonneg h0, e]
-    rw [hμ] at hprodf hμ0 ⊢
-    rw [hδ]
-    exact psiFun_mul_psiFun hab (by simp only [hc, hδ]) hcy (by simp only [hE, hμ]) hEy hμ0 hHy
-      hprodf
-  have hH1 : 0 ≤ H (δ * (1 - x)) := (mul_nonneg (mul_nonneg hQ0 hQ0) hH2).trans hH12
-  rw [hΨ _ hy2 hy2' hc20 hH2, hΨ _ hy1 hy1' hc10 hH1]
-  set K0 := (f μ ^ 2) ^ p * (16 * μ ^ 4 / δ ^ 4)
-  have hK00 : 0 ≤ K0 := by positivity
+  have hH1 := (mul_nonneg (mul_nonneg hQ0 hQ0) hH2).trans hH12
+  rw [psiFun_mul_eq_restFun hp0 hφ hab hδ hμ hφμ hδμ hy2 hy2' hc20 hH2,
+    psiFun_mul_eq_restFun hp0 hφ hab hδ hμ hφμ hδμ hy1 hy1' hc10 hH1]
   set ρ := (3 - 2 * x) / (1 + 2 * x) with hρ
   have hρ0 : 0 < ρ := div_pos h32 h12'
   have eR : ratioFun α p x ^ 2 = (Q * Q) ^ p * ρ ^ (2 * p - 2) := by
     rw [ratioFun, ← hρ, ← hQ, mul_pow, Real.mul_rpow hQ0 hQ0, ← Real.rpow_mul_natCast hρ0.le,
       show (p - 1) * ((2 : ℕ) : ℝ) = 2 * p - 2 by push_cast; ring]
     ring
-  have eC : |c (δ * (1 - x))| = |c (δ * x)| * ρ := by
+  have eC : |1 - 4 * (δ * (1 - x)) ^ 2 / δ ^ 2| = |1 - 4 * (δ * x) ^ 2 / δ ^ 2| * ρ := by
     rw [hc1, hc2, abs_neg, abs_of_pos (mul_pos h12 h32), abs_of_pos (mul_pos h12 h12'), hρ]
     field_simp
-  have hE12 : E (δ * x) ^ (2 - p) ≥ 0 := Real.rpow_nonneg (hEpos _ hy2 hy2').le _
-  have hEle : E (δ * x) ^ (2 - p) ≤ E (δ * (1 - x)) ^ (2 - p) := by
-    refine Real.rpow_le_rpow_of_nonpos (hEpos _ hy1 hy1') ?_ (by linarith)
-    simp only [hE]
-    refine sub_le_sub_left (div_le_div_of_nonneg_right (pow_le_pow_left₀ hy2 ?_ 2)
-      (sq_nonneg _)) 1
-    exact mul_le_mul_of_nonneg_left (by linarith) hδ0.le
-  have hHp : (Q * Q) ^ p * H (δ * x) ^ p ≤ H (δ * (1 - x)) ^ p := by
-    rw [← Real.mul_rpow (mul_nonneg hQ0 hQ0) hH2]
-    exact Real.rpow_le_rpow (mul_nonneg (mul_nonneg hQ0 hQ0) hH2) hH12 hp0.le
-  rw [eR, eC, Real.mul_rpow (abs_nonneg _) hρ0.le]
-  have key := mul_le_mul (mul_le_mul_of_nonneg_right hHp
-    (show 0 ≤ |c (δ * x)| ^ (2 * p - 2) * ρ ^ (2 * p - 2) by positivity)) hEle hE12
-    (mul_nonneg (Real.rpow_nonneg hH1 _) (by positivity))
-  refine le_of_eq_of_le ?_ ((mul_le_mul_of_nonneg_left key hK00).trans_eq ?_) <;> ring
+  have hE1 : 0 < 1 - (δ * (1 - x)) ^ 2 / μ ^ 2 := by
+    rw [sub_pos, div_lt_one (pow_pos hμ0 2)]
+    exact pow_lt_pow_left₀ (hy1'.trans_lt hδμ) hy1 two_ne_zero
+  have hE : 1 - (δ * (1 - x)) ^ 2 / μ ^ 2 ≤ 1 - (δ * x) ^ 2 / μ ^ 2 :=
+    sub_le_sub_left (div_le_div_of_nonneg_right (pow_le_pow_left₀ hy2
+      (mul_le_mul_of_nonneg_left (by linarith) hδ0.le) 2) (sq_nonneg _)) 1
+  rw [eR]
+  exact rpow_factors_le hp hQ0 hH2 hH12 hρ0 eC hE1 hE (by positivity)
+
+/-- `Ψ` is positive between two consecutive positive zeros. -/
+private lemma psiFun_pos_of_mem_Ioo (ht : IsZeroSeq φ t) (p : ℝ) {n : ℕ} {z : ℝ}
+    (hz : z ∈ Ioo (t n) (t (n + 1))) : 0 < psiFun p φ (t n) (t (n + 1)) z := by
+  have hz0 : 0 < z := (ht.pos n).trans hz.1
+  exact div_pos (mul_pos (Real.rpow_pos_of_pos
+      (norm_pos_iff.2 (ht.apply_ne_zero_of_mem_Ioo hz)) _) (pow_pos hz0 2))
+    (mul_pos (abs_pos.2 (sub_ne_zero.2 hz.1.ne')) (abs_pos.2 (sub_ne_zero.2 hz.2.ne)))
+
+/-- The pointwise bound of the proof of Lemma 5.2 for the folded integrand of
+`∫_I Ψ - ∫_{J∖I} Ψ`. -/
+private lemma fold_psiFun_le (hp : 2 < p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
+    {δ₀ W : ℝ} (hδ₀ : 0 < δ₀) (h1 : ∀ n, δ₀ ≤ t (n + 1) - t n) (h2 : δ₀ ≤ t 0)
+    {n : ℕ} {δ μ x : ℝ} (hδ : δ = t (n + 1) - t n) (hμ : μ = (t n + t (n + 1)) / 2)
+    (h4 : δ ≤ 3 / 2 * δ₀) (hle : ∀ x ∈ Icc (t n) (t (n + 1)),
+      psiFun p φ (t n) (t (n + 1)) x ≤ W * (1 / 4 - ((x - μ) / δ) ^ 2))
+    (hx : x ∈ Ioo (0 : ℝ) (1 / 2)) :
+    psiFun p φ (t n) (t (n + 1)) (μ - δ * x) + psiFun p φ (t n) (t (n + 1)) (μ + δ * x) -
+          psiFun p φ (t n) (t (n + 1)) (μ - δ * (1 - x)) -
+          psiFun p φ (t n) (t (n + 1)) (μ + δ * (1 - x)) ≤
+      W * ((1 / 4 - x ^ 2) * (2 - min 1 (2 * ratioFun (δ / δ₀) p x))) := by
+  have hx0 := hx.1
+  have hx1 := hx.2
+  have hδ0 : 0 < δ := hδ₀.trans_le (hδ ▸ h1 n)
+  have hδx : 0 < δ * x := mul_pos hδ0 hx0
+  have hδx' : δ * x < δ / 2 := by
+    have := mul_lt_mul_of_pos_left hx1 hδ0
+    linarith
+  have : t n = μ - δ / 2 := by rw [hμ, hδ]; ring
+  have : t (n + 1) = μ + δ / 2 := by rw [hμ, hδ]; ring
+  have hm1 : μ - δ * x ∈ Ioo (t n) (t (n + 1)) := ⟨by linarith, by linarith⟩
+  have hm2 : μ + δ * x ∈ Ioo (t n) (t (n + 1)) := ⟨by linarith, by linarith⟩
+  have hW1 : psiFun p φ (t n) (t (n + 1)) (μ - δ * x) ≤ W * (1 / 4 - x ^ 2) := by
+    have h := hle _ (Ioo_subset_Icc_self hm1)
+    rwa [show (μ - δ * x - μ) / δ = -x by field_simp; ring, neg_sq] at h
+  have hW2 : psiFun p φ (t n) (t (n + 1)) (μ + δ * x) ≤ W * (1 / 4 - x ^ 2) := by
+    have h := hle _ (Ioo_subset_Icc_self hm2)
+    rwa [show (μ + δ * x - μ) / δ = x by field_simp; ring] at h
+  rw [← mul_assoc]
+  exact add_sub_le_mul_two_sub_min (psiFun_pos_of_mem_Ioo ht p hm1)
+    (psiFun_pos_of_mem_Ioo ht p hm2) (psiFun_nonneg _ _ _ _ _) (psiFun_nonneg _ _ _ _ _) hW1 hW2
+    (ratio_sq_mul_le hp hφ ht hδ₀ h1 h2 hδ hμ h4 hx0.le hx1)
 
 /-- **Lemma 5.2.** `Λ` stands for a bound `λ₀(πδ) ≤ Λ` of the concentration on the intervals of
 length `2δ`. -/
@@ -673,9 +777,9 @@ theorem IsExtremal.one_sub_le_mul_max (hp : 2 < p) (hφ : IsExtremal p φ) (ht :
     1 - Λ ≤ δ * max (constA (δ / δ₀) p) (constB (δ / (γ + δ / 2))) := by
   have hp0 : 0 < p := two_pos.trans hp
   have hab : t n < t (n + 1) := ht.1 n.lt_succ_self
-  have ha0 : 0 < t n := seq_pos ht n
-  have hφa : φ (t n) = 0 := apply_seq ht n
-  have hφb : φ (t (n + 1)) = 0 := apply_seq ht (n + 1)
+  have ha0 : 0 < t n := ht.pos n
+  have hφa : φ (t n) = 0 := ht.apply_eq_zero n
+  have hφb : φ (t (n + 1)) = 0 := ht.apply_eq_zero (n + 1)
   have hδδ₀ : δ₀ ≤ δ := hδ ▸ h1 n
   have hδ0 : 0 < δ := hδ₀.trans_le hδδ₀
   have hα : δ / δ₀ ∈ Icc (1 : ℝ) (3 / 2) := ⟨(one_le_div hδ₀).2 hδδ₀, (div_le_iff₀ hδ₀).2 h4⟩
@@ -709,71 +813,12 @@ theorem IsExtremal.one_sub_le_mul_max (hp : 2 < p) (hφ : IsExtremal p φ) (ht :
     have h := psiFun_le (φ := φ) (β := β) hp ha0 hab hβ2 (hδ ▸ hμ ▸ hβμ) hM0.le
       (fun y hya hyb ↦ (hψv y hya hyb).symm.le.trans (hMb y)) hx
     rwa [← hδ, ← hμ] at h
-  have hpt : ∀ x ∈ Ioo (0 : ℝ) (1 / 2),
-      psiFun p φ (t n) (t (n + 1)) (μ - δ * x) + psiFun p φ (t n) (t (n + 1)) (μ + δ * x) -
-          psiFun p φ (t n) (t (n + 1)) (μ - δ * (1 - x)) -
-          psiFun p φ (t n) (t (n + 1)) (μ + δ * (1 - x)) ≤
-        W * ((1 / 4 - x ^ 2) * (2 - min 1 (2 * ratioFun (δ / δ₀) p x))) := by
-    intro x hx
-    have hx0 := hx.1
-    have hx1 := hx.2
-    have hδx : 0 < δ * x := mul_pos hδ0 hx0
-    have hδx' : δ * x < δ / 2 := by
-      have := mul_lt_mul_of_pos_left hx1 hδ0
-      linarith
-    have : t n = μ - δ / 2 := by rw [hμ, hδ]; ring
-    have : t (n + 1) = μ + δ / 2 := by rw [hμ, hδ]; ring
-    have hm1 : μ - δ * x ∈ Ioo (t n) (t (n + 1)) := ⟨by linarith, by linarith⟩
-    have hm2 : μ + δ * x ∈ Ioo (t n) (t (n + 1)) := ⟨by linarith, by linarith⟩
-    have hpos : ∀ z ∈ Ioo (t n) (t (n + 1)), 0 < psiFun p φ (t n) (t (n + 1)) z := by
-      intro z hz
-      have hz0 : 0 < z := ha0.trans hz.1
-      have hφz : φ z ≠ 0 := by
-        intro h
-        obtain ⟨k, hk | hk⟩ := (ht.2.2.2 _).1 h
-        · have hk' : z = t k := Complex.ofReal_injective hk
-          have h5 : n < k := ht.1.lt_iff_lt.1 (hk' ▸ hz.1)
-          have h6 : k < n + 1 := ht.1.lt_iff_lt.1 (hk' ▸ hz.2)
-          omega
-        · rw [← Complex.ofReal_neg] at hk
-          have hk' : z = -t k := Complex.ofReal_injective hk
-          linarith [seq_pos ht k]
-      exact div_pos (mul_pos (Real.rpow_pos_of_pos (norm_pos_iff.2 hφz) _) (pow_pos hz0 2))
-        (mul_pos (abs_pos.2 (sub_ne_zero.2 hz.1.ne')) (abs_pos.2 (sub_ne_zero.2 hz.2.ne)))
-    have hW1 : psiFun p φ (t n) (t (n + 1)) (μ - δ * x) ≤ W * (1 / 4 - x ^ 2) := by
-      have h := hle _ (Ioo_subset_Icc_self hm1)
-      rwa [show (μ - δ * x - μ) / δ = -x by field_simp; ring, neg_sq] at h
-    have hW2 : psiFun p φ (t n) (t (n + 1)) (μ + δ * x) ≤ W * (1 / 4 - x ^ 2) := by
-      have h := hle _ (Ioo_subset_Icc_self hm2)
-      rwa [show (μ + δ * x - μ) / δ = x by field_simp; ring] at h
-    rw [← mul_assoc]
-    exact add_sub_le_mul_two_sub_min (hpos _ hm1) (hpos _ hm2) (psiFun_nonneg _ _ _ _ _)
-      (psiFun_nonneg _ _ _ _ _) hW1 hW2
-      (ratio_sq_mul_le hp hφ ht hδ₀ h1 h2 h3 hδ hμ h4 hx0.le hx1)
   have hup : ∫ x in (Icc (μ - δ) (μ + δ))ᶜ, psiFun p φ (t n) (t (n + 1)) x ≤
       M ^ p * (δ ^ (2 * p - 1) * μ ^ (2 - p) * mConst β ^ (p - 2) * C) := by
-    rw [two_mul_integral_sub hΨi hδ hμ hδ0 hΨo]
-    have hmono : (∫ x in (0 : ℝ)..(1 / 2),
-        (psiFun p φ (t n) (t (n + 1)) (μ - δ * x) + psiFun p φ (t n) (t (n + 1)) (μ + δ * x) -
-          psiFun p φ (t n) (t (n + 1)) (μ - δ * (1 - x)) -
-          psiFun p φ (t n) (t (n + 1)) (μ + δ * (1 - x)))) ≤ W * C := by
-      rw [hC, ← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_mono_on_of_le_Ioo (by norm_num) ?_ (hIi.const_mul W) hpt
-      have c1 : Integrable fun x ↦ psiFun p φ (t n) (t (n + 1)) (μ - δ * x) :=
-        hΨi.comp_sub_left μ |>.comp_mul_left' hδ0.ne'
-      have c2 : Integrable fun x ↦ psiFun p φ (t n) (t (n + 1)) (μ + δ * x) :=
-        hΨi.comp_add_left μ |>.comp_mul_left' hδ0.ne'
-      have c3 : Integrable fun x ↦ psiFun p φ (t n) (t (n + 1)) (μ - δ * (1 - x)) := by
-        have e : ∀ x, μ - δ * (1 - x) = μ - δ + δ * x := fun x ↦ by ring
-        simp only [e]
-        exact hΨi.comp_add_left (μ - δ) |>.comp_mul_left' hδ0.ne'
-      have c4 : Integrable fun x ↦ psiFun p φ (t n) (t (n + 1)) (μ + δ * (1 - x)) := by
-        have e : ∀ x, μ + δ * (1 - x) = μ + δ - δ * x := fun x ↦ by ring
-        simp only [e]
-        exact hΨi.comp_sub_left (μ + δ) |>.comp_mul_left' hδ0.ne'
-      exact (((c1.add c2).sub c3).sub c4).intervalIntegrable
-    refine (mul_le_mul_of_nonneg_left hmono hδ0.le).trans_eq ?_
-    rw [hW, show 2 * p - 1 = 2 * p - 2 + 1 by ring, Real.rpow_add_one hδ0.ne']
+    refine (setIntegral_compl_le_of_fold_le hΨi hδ hμ hδ0 hΨo (hIi.const_mul W) fun x hx ↦
+      fold_psiFun_le hp hφ ht hδ₀ h1 (h3.trans h2) hδ hμ h4 hle hx).trans_eq ?_
+    rw [intervalIntegral.integral_const_mul, ← hC, hW, show 2 * p - 1 = 2 * p - 2 + 1 by ring,
+      Real.rpow_add_one hδ0.ne']
     ring
   have h := one_sub_le_of_upper hp (a := t n) (b := t (n + 1)) (β := β) (Λ := Λ) (C := C) ha0 hab
     hψm hψv hΨi hM0 hM2 hΛ (hδ ▸ hμ ▸ hconc ψ hψm μ) (hδ ▸ hμ ▸ hβμ) hC0 (hδ ▸ hμ ▸ hup)
@@ -782,17 +827,8 @@ theorem IsExtremal.one_sub_le_mul_max (hp : 2 < p) (hφ : IsExtremal p φ) (ht :
   rw [hA, mul_assoc] at h
   refine h.trans (mul_le_mul_of_nonneg_left ?_ hδ0.le)
   -- the geometric mean is at most the maximum
-  have hA0 : 0 < constA (δ / δ₀) p := hA ▸ by positivity
-  have hB0 := constB_pos β
-  set m := max (constA (δ / δ₀) p) (constB β)
-  have hm0 : 0 < m := lt_max_of_lt_left hA0
-  have e1 : 0 ≤ 2 / p := by positivity
-  have e2 : 0 ≤ 1 - 2 / p := sub_nonneg.2 ((div_le_one hp0).2 hp.le)
-  refine (mul_le_mul (b := m ^ (2 / p)) (d := m ^ (1 - 2 / p))
-    (Real.rpow_le_rpow hA0.le (le_max_left _ _) e1)
-    (Real.rpow_le_rpow hB0.le (le_max_right _ _) e2) (Real.rpow_nonneg hB0.le _)
-    (Real.rpow_nonneg hm0.le _)).trans_eq ?_
-  rw [← Real.rpow_add hm0, add_sub_cancel, Real.rpow_one]
+  exact rpow_mul_rpow_le_max (hA ▸ by positivity) (constB_pos β) (by positivity)
+    ((div_le_one hp0).2 hp.le)
 
 /-! ### Theorem 1.5 (b): the constants -/
 
@@ -923,14 +959,6 @@ private lemma constA_le {α p : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2)) {c y :
     rw [uIcc_of_le hy0] at hx
     intro h'
     linarith [hx.2]
-  have hq : ∀ u v : ℝ, ∫ x in u..v, (1 / 4 - x ^ 2) =
-      (v / 4 - v ^ 3 / 3) - (u / 4 - u ^ 3 / 3) := by
-    intro u v
-    rw [intervalIntegral.integral_sub intervalIntegrable_const
-      (intervalIntegral.intervalIntegrable_pow 2), intervalIntegral.integral_const,
-      integral_pow, smul_eq_mul]
-    push_cast
-    ring
   have hqi : ∀ u v : ℝ, IntervalIntegrable (fun x : ℝ ↦ 1 / 4 - x ^ 2) volume u v :=
     fun u v ↦ Continuous.intervalIntegrable (by fun_prop) u v
   have i1 : ∫ x in (0 : ℝ)..y, F x ≤
@@ -941,7 +969,8 @@ private lemma constA_le {α p : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2)) {c y :
         refine (hFb x hx' (c * r x) ?_ (hR x hx' hxα)).trans_eq (by ring)
         exact (hmono x hx.1.le hx'.2.le y hx.2.le hy).trans hc
     rw [intervalIntegral.integral_sub ((hqi 0 y).const_mul 2) (hw.const_mul c),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hq] at h
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      integral_quarter_sub_sq] at h
     linarith
   have i2 : ∫ x in y..(1 / 2), F x ≤ (2 - c * r y) * (1 / 12 - (y / 4 - y ^ 3 / 3)) := by
     have h := key y (1 / 2) (fun x ↦ (2 - c * r y) * (1 / 4 - x ^ 2)) hy0 hy le_rfl
@@ -949,7 +978,7 @@ private lemma constA_le {α p : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2)) {c y :
         have hx' : x ∈ Ioo (0 : ℝ) (1 / 2) := ⟨hy0.trans_lt hx.1, hx.2⟩
         refine (hFb x hx' (c * r y) hc ?_).trans_eq (mul_comm _ _)
         exact (hmono y hy0 hy x hx.1.le hx'.2.le).trans (hR x hx' hxα)
-    rw [intervalIntegral.integral_const_mul, hq] at h
+    rw [intervalIntegral.integral_const_mul, integral_quarter_sub_sq] at h
     refine h.trans_eq ?_
     ring
   have hsplit := intervalIntegral.integral_add_adjacent_intervals hF1 hF2
@@ -960,6 +989,23 @@ private lemma constA_le {α p : ℝ} (hα : α ∈ Icc (1 : ℝ) (3 / 2)) {c y :
   rw [e] at i1
   refine (add_le_add i1 i2).trans_eq ?_
   ring
+
+/-- A numerical lower bound `κ` of `3 G_α(1)` for `α ≥ 1`, through `cos (π (α - 1))`. -/
+private lemma le_three_mul_gFun_one {α θ D κ : ℝ} (hα : 1 ≤ α) (hθ : Real.pi * (α - 1) ≤ θ)
+    (hD : 4 * α ^ 2 - 1 ≤ D) (hκ0 : 0 ≤ κ) (hκ : κ * D ≤ 3 * (1 - θ ^ 2 / 2)) :
+    κ ≤ 3 * gFun α 1 := by
+  have hθ0 : 0 ≤ Real.pi * (α - 1) := mul_nonneg Real.pi_pos.le (by linarith)
+  have h4 : 0 < 4 * α ^ 2 - 1 := by nlinarith
+  have hcos : 1 - θ ^ 2 / 2 ≤ Real.cos (Real.pi * (α - 1)) :=
+    (sub_le_sub_left (div_le_div_of_nonneg_right (pow_le_pow_left₀ hθ0 hθ 2) two_pos.le) 1).trans
+      Real.one_sub_sq_div_two_le_cos
+  have e : 3 * gFun α 1 = 3 * Real.cos (Real.pi * (α - 1)) / (4 * α ^ 2 - 1) := by
+    rw [gFun, mul_one, mul_one, show Real.pi * α = Real.pi * (α - 1) + Real.pi by ring,
+      Real.cos_add_pi, show 1 - 4 * α ^ 2 = -(4 * α ^ 2 - 1) by ring, neg_div_neg_eq,
+      mul_div_assoc]
+  rw [e, le_div_iff₀ h4]
+  have := mul_le_mul_of_nonneg_left hD hκ0
+  linarith
 
 /-- `A < 0.163` for `α ≤ 10/(3π)`. -/
 private lemma constA_le_step_one {α p : ℝ} (hα1 : 1 ≤ α) (hα : α ≤ 10 / (3 * Real.pi))
@@ -975,32 +1021,13 @@ private lemma constA_le_step_one {α p : ℝ} (hα1 : 1 ≤ α) (hα : α ≤ 10
     rw [hα₁, le_div_iff₀ (by positivity)]
     linarith
   have hc : (0.499 : ℝ) ≤ (3 * gFun α₁ 1) ^ 4 := by
-    set θ := 10 / 3 - Real.pi with hθ
-    have hθ0 : 0 ≤ θ := by rw [hθ]; linarith
-    have hθ1 : θ ≤ 0.191742 := by rw [hθ]; linarith
-    have hcos : Real.cos (Real.pi * α₁ * 1) = -Real.cos θ := by
-      rw [show Real.pi * α₁ * 1 = θ + Real.pi by rw [hα₁, hθ]; field_simp; ring,
-        Real.cos_add_pi]
-    have h1 := Real.one_sub_sq_div_two_le_cos (x := θ)
-    have h2 : (0.981617 : ℝ) ≤ Real.cos θ := by
-      have := pow_le_pow_left₀ hθ0 hθ1 2
-      exact le_trans (by norm_num) (le_trans (sub_le_sub_left
-        (div_le_div_of_nonneg_right this two_pos.le) 1) h1)
-    have h3 : 4 * (α₁ * 1) ^ 2 - 1 ≤ 3.50323 := by
-      have := pow_le_pow_left₀ (le_trans (by norm_num) hα₁u) hα₁l 2
-      rw [mul_one]
-      linarith
-    have h4 : 0 < 4 * (α₁ * 1) ^ 2 - 1 := by
-      have := pow_le_pow_left₀ (by norm_num) hα₁u 2
-      rw [mul_one]
-      linarith
-    have h5 : (0.8405 : ℝ) ≤ 3 * gFun α₁ 1 := by
-      have e : 3 * gFun α₁ 1 = 3 * Real.cos θ / (4 * (α₁ * 1) ^ 2 - 1) := by
-        rw [gFun, hcos, show 1 - 4 * (α₁ * 1) ^ 2 = -(4 * (α₁ * 1) ^ 2 - 1) by ring,
-          neg_div_neg_eq, mul_div_assoc]
-      rw [e, le_div_iff₀ h4]
-      linarith
-    exact le_trans (by norm_num) (pow_le_pow_left₀ (by norm_num) h5 4)
+    have h : (0.8405 : ℝ) ≤ 3 * gFun α₁ 1 := by
+      have hθ : Real.pi * (α₁ - 1) = 10 / 3 - Real.pi := by rw [hα₁]; field_simp
+      have h2 := pow_le_pow_left₀ (le_trans (by norm_num) hα₁u) hα₁l 2
+      exact le_three_mul_gFun_one (θ := 0.191742) (D := 3.50323)
+        (le_trans (by norm_num) hα₁u) (by rw [hθ]; linarith) (by linarith) (by norm_num)
+        (by norm_num)
+    exact le_trans (by norm_num) (pow_le_pow_left₀ (by norm_num) h 4)
   have hm : α ∈ Icc (1 : ℝ) (3 / 2) := ⟨hα1, hα.trans (hα₁l.trans (by norm_num))⟩
   have h := constA_le (p := p) hm (c := 0.998) (y := 1 / 2) (by norm_num) le_rfl (by norm_num)
     (by norm_num) fun x hx hxα ↦ by
@@ -1026,33 +1053,14 @@ private lemma constA_le_step_two {α p : ℝ} (hα1 : 1 ≤ α) (hα : α ≤ Re
   have hα₁l : α₁ ≤ 1.047198 := by rw [hα₁]; linarith
   have hα₁u : 1.047197 ≤ α₁ := by rw [hα₁]; linarith
   have hc : (0.589 : ℝ) ≤ (3 * gFun α₁ 1) ^ 4 := by
-    set θ := Real.pi * (α₁ - 1) with hθ
-    have hθ0 : 0 ≤ θ := mul_nonneg Real.pi_pos.le (by linarith)
-    have hθ1 : θ ≤ 0.14829 :=
-      (mul_le_mul hπ2.le (sub_le_sub_right hα₁l 1) (by linarith) (by norm_num)).trans
-        (by norm_num)
-    have hcos : Real.cos (Real.pi * α₁ * 1) = -Real.cos θ := by
-      rw [show Real.pi * α₁ * 1 = θ + Real.pi by rw [hθ]; ring, Real.cos_add_pi]
-    have h1 := Real.one_sub_sq_div_two_le_cos (x := θ)
-    have h2 : (0.989004 : ℝ) ≤ Real.cos θ := by
-      have := pow_le_pow_left₀ hθ0 hθ1 2
-      exact le_trans (by norm_num) (le_trans (sub_le_sub_left
-        (div_le_div_of_nonneg_right this two_pos.le) 1) h1)
-    have h3 : 4 * (α₁ * 1) ^ 2 - 1 ≤ 3.3865 := by
-      have := pow_le_pow_left₀ (le_trans (by norm_num) hα₁u) hα₁l 2
-      rw [mul_one]
-      linarith
-    have h4 : 0 < 4 * (α₁ * 1) ^ 2 - 1 := by
-      have := pow_le_pow_left₀ (by norm_num) hα₁u 2
-      rw [mul_one]
-      linarith
-    have h5 : (0.8761 : ℝ) ≤ 3 * gFun α₁ 1 := by
-      have e : 3 * gFun α₁ 1 = 3 * Real.cos θ / (4 * (α₁ * 1) ^ 2 - 1) := by
-        rw [gFun, hcos, show 1 - 4 * (α₁ * 1) ^ 2 = -(4 * (α₁ * 1) ^ 2 - 1) by ring,
-          neg_div_neg_eq, mul_div_assoc]
-      rw [e, le_div_iff₀ h4]
-      linarith
-    exact le_trans (by norm_num) (pow_le_pow_left₀ (by norm_num) h5 4)
+    have h : (0.8761 : ℝ) ≤ 3 * gFun α₁ 1 := by
+      have hθ : Real.pi * (α₁ - 1) ≤ 0.14829 :=
+        (mul_le_mul hπ2.le (sub_le_sub_right hα₁l 1) (by linarith) (by norm_num)).trans
+          (by norm_num)
+      have h2 := pow_le_pow_left₀ (le_trans (by norm_num) hα₁u) hα₁l 2
+      exact le_three_mul_gFun_one (D := 3.3865) (le_trans (by norm_num) hα₁u) hθ (by linarith)
+        (by norm_num) (by norm_num)
+    exact le_trans (by norm_num) (pow_le_pow_left₀ (by norm_num) h 4)
   have hm : α ∈ Icc (1 : ℝ) (3 / 2) := ⟨hα1, hα.trans (hα₁l.trans (by norm_num))⟩
   have h := constA_le (p := p) hm (c := 1.178) (y := 2 / 5) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) fun x hx hxα ↦ by
@@ -1081,7 +1089,7 @@ theorem IsExtremal.two_div_pi_le (hp : p ∈ Icc (2 : ℝ) 4) (hφ : IsExtremal 
     (ht : IsZeroSeq φ t) : 2 / Real.pi ≤ t 0 := by
   rcases eq_or_lt_of_le hp.1 with h | h
   · subst h
-    obtain ⟨m, hm0, hm⟩ := exists_nat_of_apply_eq_zero hφ (seq_pos ht 0) (apply_seq ht 0)
+    obtain ⟨m, hm0, hm⟩ := exists_nat_of_apply_eq_zero hφ (ht.pos 0) (ht.apply_eq_zero 0)
     have h1 : (1 : ℝ) ≤ t 0 := hm ▸ by exact_mod_cast hm0
     refine le_trans ?_ h1
     rw [div_le_one Real.pi_pos]
@@ -1093,8 +1101,8 @@ theorem IsExtremal.two_thirds_le_sub (hp : p ∈ Icc (2 : ℝ) 4) (hφ : IsExtre
     (ht : IsZeroSeq φ t) (n : ℕ) : 2 / 3 ≤ t (n + 1) - t n := by
   rcases eq_or_lt_of_le hp.1 with h | h
   · subst h
-    obtain ⟨m, -, hm⟩ := exists_nat_of_apply_eq_zero hφ (seq_pos ht n) (apply_seq ht n)
-    obtain ⟨k, -, hk⟩ := exists_nat_of_apply_eq_zero hφ (seq_pos ht (n + 1)) (apply_seq ht (n + 1))
+    obtain ⟨m, -, hm⟩ := exists_nat_of_apply_eq_zero hφ (ht.pos n) (ht.apply_eq_zero n)
+    obtain ⟨k, -, hk⟩ := exists_nat_of_apply_eq_zero hφ (ht.pos (n + 1)) (ht.apply_eq_zero (n + 1))
     have h1 : t n < t (n + 1) := ht.1 n.lt_succ_self
     rw [hm, hk] at h1 ⊢
     have h2 : (m : ℝ) + 1 ≤ k := by exact_mod_cast h1

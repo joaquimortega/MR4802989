@@ -15,6 +15,9 @@ public import PointEvaluation.WeightedProd
 public import PointEvaluation.PsiShape
 public import PointEvaluation.DenseAux
 public import PointEvaluation.Dense
+public import PointEvaluation.GapsAux
+public import PointEvaluation.GapsCommon
+public import PointEvaluation.GapsFirst
 public import PointEvaluation.Gaps
 public import PointEvaluation.Combinatorics
 public import PointEvaluation.UpperBound

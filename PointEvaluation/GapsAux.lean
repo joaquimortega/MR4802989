@@ -9,16 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
-public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
 /-!
 # Calculus lemmas for Section 5
 
 Hölder's inequality in the form used there, the integrals over the complement of an interval, the
 elementary integrals of Theorem 5.1, Lemma 5.2 and Theorem 1.5, and the product formula for the
-cosine.
+cosine; also a few elementary facts used more than once in that section.
 -/
 
 public section
@@ -60,34 +58,6 @@ theorem integral_le_rpow_mul_rpow {α : Type*} [MeasurableSpace α] {μ : Measur
       (mul_le_mul_of_nonneg_left h2 h1θ)) hK0).trans (le_of_eq ?_)
     ring
 
-private lemma image_add_mul_Ioi {c d : ℝ} (hd : 0 < d) :
-    (fun y ↦ c + d * y) '' Ioi 1 = Ioi (c + d) := by
-  ext x
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    have : d * 1 < d * y := mul_lt_mul_of_pos_left hy hd
-    simp only [mem_Ioi]
-    linarith
-  · intro hx
-    refine ⟨(x - c) / d, ?_, by field_simp; ring⟩
-    rw [mem_Ioi, lt_div_iff₀ hd]
-    rw [mem_Ioi] at hx
-    linarith
-
-private lemma image_sub_mul_Ioi {c d : ℝ} (hd : 0 < d) :
-    (fun y ↦ c - d * y) '' Ioi 1 = Iio (c - d) := by
-  ext x
-  constructor
-  · rintro ⟨y, hy, rfl⟩
-    have : d * 1 < d * y := mul_lt_mul_of_pos_left hy hd
-    simp only [mem_Iio]
-    linarith
-  · intro hx
-    refine ⟨(c - x) / d, ?_, by field_simp; ring⟩
-    rw [mem_Ioi, lt_div_iff₀ hd]
-    rw [mem_Iio] at hx
-    linarith
-
 /-- The integral over the complement of an interval, in the variable `x = c ± d y`, `y > 1`. -/
 theorem integral_compl_Icc {g : ℝ → ℝ} {c d : ℝ} (hd : 0 < d)
     (h1 : IntegrableOn (fun y ↦ g (c + d * y)) (Ioi 1))
@@ -103,13 +73,17 @@ theorem integral_compl_Icc {g : ℝ → ℝ} {c d : ℝ} (hd : 0 < d)
     mul_left_cancel₀ hd.ne' (add_left_cancel h)
   have i2 : InjOn (fun y ↦ c - d * y) (Ioi 1) := fun x _ y _ h ↦
     mul_left_cancel₀ hd.ne' (sub_right_injective h)
+  have m1 : (fun y ↦ c + d * y) '' Ioi 1 = Ioi (c + d) := by
+    rw [← image_image (c + ·) (d * ·), image_mul_left_Ioi hd, image_const_add_Ioi, mul_one]
+  have m2 : (fun y ↦ c - d * y) '' Ioi 1 = Iio (c - d) := by
+    rw [← image_image (c - ·) (d * ·), image_mul_left_Ioi hd, image_const_sub_Ioi, mul_one]
   have j1 : IntegrableOn g (Ioi (c + d)) := by
-    rw [← image_add_mul_Ioi hd,
+    rw [← m1,
       integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi d1 i1]
     simp only [abs_of_pos hd, smul_eq_mul]
     exact h1.const_mul d
   have j2 : IntegrableOn g (Iio (c - d)) := by
-    rw [← image_sub_mul_Ioi hd,
+    rw [← m2,
       integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi d2 i2]
     simp only [abs_neg, abs_of_pos hd, smul_eq_mul]
     exact h2.const_mul d
@@ -119,15 +93,17 @@ theorem integral_compl_Icc {g : ℝ → ℝ} {c d : ℝ} (hd : 0 < d)
   have hdis : Disjoint (Iio (c - d)) (Ioi (c + d)) :=
     Set.disjoint_left.2 fun x (hx : x < c - d) (hx' : c + d < x) ↦ by linarith
   refine ⟨e ▸ j2.union j1, ?_⟩
-  rw [e, setIntegral_union hdis measurableSet_Ioi j2 j1, ← image_add_mul_Ioi hd,
-    ← image_sub_mul_Ioi hd, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi d1 i1,
+  rw [e, setIntegral_union hdis measurableSet_Ioi j2 j1, ← m1, ← m2,
+    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi d1 i1,
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi d2 i2, integral_add h1 h2]
   simp only [abs_neg, abs_of_pos hd, smul_eq_mul, integral_const_mul]
   ring
 
+/-- `1 / (y - c)` tends to zero at infinity. -/
 private lemma tendsto_inv_sub_atTop (c : ℝ) : Tendsto (fun y : ℝ ↦ (y - c)⁻¹) atTop (𝓝 0) :=
   tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-c) tendsto_id)
 
+/-- The logarithm in the primitives of the two rational integrals tends to zero at infinity. -/
 private lemma tendsto_log_div_atTop :
     Tendsto (fun y : ℝ ↦ log ((y - 1 / 2) / (y + 1 / 2))) atTop (𝓝 0) := by
   have h : Tendsto (fun y : ℝ ↦ 1 - (y - -(1 / 2))⁻¹) atTop (𝓝 (1 - 0)) :=
@@ -296,6 +272,7 @@ theorem add_sub_le_mul_two_sub_min {a b c d W R : ℝ} (ha : 0 < a) (hb : 0 < b)
 
 /-! ### The product formula for the cosine -/
 
+/-- Euler's sine product at `1/2 + u` is the one at `1/2` times the cosine product at `u`. -/
 private lemma prod_euler_shift (u : ℝ) (N : ℕ) :
     π * (1 / 2 + u) * (∏ j ∈ Finset.range N, (1 - (1 / 2 + u) ^ 2 / ((j : ℝ) + 1) ^ 2)) =
       (π * (1 / 2) * ∏ j ∈ Finset.range N, (1 - (1 / 2 : ℝ) ^ 2 / ((j : ℝ) + 1) ^ 2)) *
@@ -342,10 +319,6 @@ theorem tendsto_prod_cos (u : ℝ) :
   filter_upwards [h2.eventually_ne one_ne_zero, h3.eventually_ne one_ne_zero] with N hA hN
   rw [Pi.div_apply, prod_euler_shift u N, div_eq_iff (mul_ne_zero hA hN)]
   ring
-
-private lemma log_three_halves :
-    Real.log (3 / 2) = Real.log 3 - Real.log 2 :=
-  Real.log_div (by norm_num) (by norm_num)
 
 /-- `∫_0^1 (1 - u) w(u) du` and `∫_0^1 (1 - u)³ w(u) du` of the proof of Theorem 1.5 (a). -/
 theorem integrals_w :
@@ -430,8 +403,10 @@ theorem numbers_one_five_a :
   have h2 := Real.log_three_lt_d9
   have h3 := Real.log_two_gt_d9
   have h4 := Real.log_two_lt_d9
-  have hl1 : 0.405465 < Real.log (3 / 2) := by rw [log_three_halves]; linarith
-  have hl2 : Real.log (3 / 2) < 0.405466 := by rw [log_three_halves]; linarith
+  have hl : Real.log (3 / 2) = Real.log 3 - Real.log 2 :=
+    Real.log_div (by norm_num) (by norm_num)
+  have hl1 : 0.405465 < Real.log (3 / 2) := by linarith
+  have : Real.log (3 / 2) < 0.405466 := by linarith
   have hB1 : 0.02597 ≤ 16 * Real.log (3 / 2) - 6203 / 960 := by linarith
   have hB2 : 16 * Real.log (3 / 2) - 6203 / 960 ≤ 0.026 := by linarith
   have hC1 : 1.308 ≤ 2 * Real.log 3 - 8 / 9 := by linarith
@@ -473,5 +448,53 @@ theorem integral_weight_ratio {y : ℝ} (h0 : 0 ≤ y) (h : y ≤ 1 / 2) :
     ring
   · exact ContinuousOn.intervalIntegrable (ContinuousOn.mul (by fun_prop)
       (ContinuousOn.div (by fun_prop) (by fun_prop) hne))
+
+/-! ### Elementary facts used several times in Section 5 -/
+
+/-- `∫_u^v (1/4 - x²) dx`. -/
+theorem integral_quarter_sub_sq (u v : ℝ) :
+    ∫ x in u..v, (1 / 4 - x ^ 2) = (v / 4 - v ^ 3 / 3) - (u / 4 - u ^ 3 / 3) := by
+  rw [intervalIntegral.integral_sub intervalIntegrable_const
+    (intervalIntegral.intervalIntegrable_pow 2), intervalIntegral.integral_const,
+    integral_pow, smul_eq_mul]
+  push_cast
+  ring
+
+/-- If `∫ g = 0`, `g ≤ 0` on `s` and `g ≥ 0` outside `s`, then `|g|` has the same integral over `s`
+and over its complement. -/
+theorem setIntegral_compl_abs_eq {α : Type*} [MeasurableSpace α] {μ : Measure α} {g : α → ℝ}
+    {s : Set α} (hs : MeasurableSet s) (hg : Integrable g μ) (h0 : ∫ x, g x ∂μ = 0)
+    (hin : ∀ x ∈ s, g x ≤ 0) (hout : ∀ x ∈ sᶜ, 0 ≤ g x) :
+    ∫ x in sᶜ, |g x| ∂μ = ∫ x in s, |g x| ∂μ := by
+  have h := integral_add_compl hs hg
+  rw [setIntegral_congr_fun hs.compl fun x hx ↦ (abs_of_nonneg (hout x hx)).symm,
+    setIntegral_congr_fun hs (g := fun x ↦ -|g x|) fun x hx ↦
+      show g x = -|g x| by rw [abs_of_nonpos (hin x hx), neg_neg], integral_neg, h0] at h
+  linarith
+
+/-- The pointwise interpolation behind the lower bounds of Section 5: with `Ψ = y^p v` and
+`v^(-2/(p-2)) ≤ H`, one has `y² ≤ Ψ^(2/p) H^(1-2/p)`. -/
+theorem sq_le_rpow_mul_rpow {p y v H : ℝ} (hp : 2 < p) (hy : 0 ≤ y) (hv : 0 < v)
+    (h : v ^ (-(2 / (p - 2))) ≤ H) : y ^ 2 ≤ (y ^ p * v) ^ (2 / p) * H ^ (1 - 2 / p) := by
+  have hp0 : 0 < p := two_pos.trans hp
+  have hp2 : p - 2 ≠ 0 := (sub_pos.2 hp).ne'
+  have e : y ^ 2 = (y ^ p * v) ^ (2 / p) * (v ^ (-(2 / (p - 2)))) ^ (1 - 2 / p) := by
+    rw [mul_rpow (by positivity) hv.le, ← rpow_mul hy, mul_div_cancel₀ _ hp0.ne', rpow_two,
+      mul_assoc, ← rpow_mul hv.le, ← rpow_add hv,
+      show 2 / p + -(2 / (p - 2)) * (1 - 2 / p) = 0 by field_simp; ring, rpow_zero, mul_one]
+  refine e.le.trans (mul_le_mul_of_nonneg_left (rpow_le_rpow (by positivity) h ?_) (by positivity))
+  exact sub_nonneg.2 ((div_le_one hp0).2 hp.le)
+
+/-- Outside `[μ - δ, μ + δ]` the polynomial `(x - μ)² - δ²/4` is at least `3δ²/4`. -/
+theorem three_mul_sq_div_four_le_abs {x μ δ : ℝ} (hδ : 0 ≤ δ) (hx : x ∉ Icc (μ - δ) (μ + δ)) :
+    3 * δ ^ 2 / 4 ≤ |(x - μ) ^ 2 - δ ^ 2 / 4| := by
+  have h1 : δ ≤ |x - μ| := by
+    rcases not_and_or.1 hx with h | h
+    · exact (by linarith [not_le.1 h] : δ ≤ -(x - μ)).trans (neg_le_abs _)
+    · exact (by linarith [not_le.1 h] : δ ≤ x - μ).trans (le_abs_self _)
+  have h2 : δ ^ 2 ≤ (x - μ) ^ 2 := by
+    rw [← sq_abs (x - μ)]
+    exact pow_le_pow_left₀ hδ h1 2
+  exact (by linarith : 3 * δ ^ 2 / 4 ≤ (x - μ) ^ 2 - δ ^ 2 / 4).trans (le_abs_self _)
 
 end PointEval

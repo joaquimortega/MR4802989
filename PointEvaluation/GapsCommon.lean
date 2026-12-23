@@ -7,14 +7,15 @@ module
 
 public import PointEvaluation.Variation
 public import PointEvaluation.GapsAux
+public import PointEvaluation.ConvexAux
 public import AnalysisToolkit.PaleyWiener.Zeros
-public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
 /-!
 # The argument common to Theorem 5.1, Lemma 5.2 and Theorem 1.5 (a)
 
 The function `ψ = x φ / ((x - a)(x - b))`, the lower bound by Hölder's inequality outside the
-doubled interval, and the ingredients of the upper bound.
+doubled interval, and the ingredients of the upper bound: the bound of `Ψ` on `[a, b]`, the product
+over the zeros, and the folding of the doubled interval onto `[0, 1/2]`.
 -/
 
 public section
@@ -28,11 +29,26 @@ variable {p : ℝ} {φ : ℂ → ℂ} {t : ℕ → ℝ}
 
 /-! ### The argument common to Theorem 5.1, Lemma 5.2 and Theorem 1.5 (a) -/
 
-theorem apply_seq (ht : IsZeroSeq φ t) (n : ℕ) : φ (t n : ℂ) = 0 :=
+/-- The terms of the sequence of positive zeros are zeros. -/
+theorem IsZeroSeq.apply_eq_zero (ht : IsZeroSeq φ t) (n : ℕ) : φ (t n : ℂ) = 0 :=
   (ht.2.2.2 _).2 ⟨n, Or.inl rfl⟩
 
-theorem seq_pos (ht : IsZeroSeq φ t) (n : ℕ) : 0 < t n :=
+/-- The terms of the sequence of positive zeros are positive. -/
+theorem IsZeroSeq.pos (ht : IsZeroSeq φ t) (n : ℕ) : 0 < t n :=
   ht.2.1.trans_le (ht.1.monotone (Nat.zero_le n))
+
+/-- There is no zero between two consecutive terms of the sequence of positive zeros. -/
+theorem IsZeroSeq.apply_ne_zero_of_mem_Ioo (ht : IsZeroSeq φ t) {n : ℕ} {x : ℝ}
+    (hx : x ∈ Ioo (t n) (t (n + 1))) : φ x ≠ 0 := by
+  intro h
+  obtain ⟨k, hk | hk⟩ := (ht.2.2.2 _).1 h
+  · have hk' : x = t k := Complex.ofReal_injective hk
+    have h5 : n < k := ht.1.lt_iff_lt.1 (hk' ▸ hx.1)
+    have h6 : k < n + 1 := ht.1.lt_iff_lt.1 (hk' ▸ hx.2)
+    omega
+  · rw [← Complex.ofReal_neg] at hk
+    have hk' : x = -t k := Complex.ofReal_injective hk
+    linarith [ht.pos n, ht.pos k, hx.1]
 
 /-- A function of exponential type `π` with `‖f x‖ |x|` bounded for large `x` belongs to `PW²`. -/
 theorem mem_PW_two_of_le {ψ : ℂ → ℂ} (hd : Differentiable ℂ ψ)
@@ -70,7 +86,7 @@ theorem mem_PW_two_of_le {ψ : ℂ → ℂ} (hd : Differentiable ℂ ψ)
   exact hbound x
 
 /-- A bound `M` of a nonzero function of `PW²` with `M² ≤ ‖ψ‖₂²` (that is, `C_2 = 1`). -/
-theorem exists_bound {ψ : ℂ → ℂ} (hψ : ψ ∈ PW 2) {x₀ : ℝ} (hx₀ : ψ x₀ ≠ 0) :
+theorem exists_norm_le_of_mem_PW_two {ψ : ℂ → ℂ} (hψ : ψ ∈ PW 2) {x₀ : ℝ} (hx₀ : ψ x₀ ≠ 0) :
     ∃ M : ℝ, 0 < M ∧ (∀ x : ℝ, ‖ψ x‖ ≤ M) ∧ M ^ 2 ≤ ∫ x : ℝ, ‖ψ x‖ ^ 2 := by
   have h : ∀ x : ℝ, ‖ψ x‖ ≤ √(∫ x : ℝ, ‖ψ x‖ ^ 2) := by
     intro x
@@ -82,6 +98,18 @@ theorem exists_bound {ψ : ℂ → ℂ} (hψ : ψ ∈ PW 2) {x₀ : ℝ} (hx₀ 
   refine ⟨⨆ x : ℝ, ‖ψ x‖, (norm_pos_iff.2 hx₀).trans_le (le_ciSup hbdd x₀), le_ciSup hbdd, ?_⟩
   have h0 : 0 ≤ ⨆ x : ℝ, ‖ψ x‖ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
   exact (Real.le_sqrt h0 (integral_nonneg fun _ ↦ sq_nonneg _)).1 (ciSup_le h)
+
+/-- If an interval carries at most the fraction `Λ` of the energy of `ψ ∈ PW²` and `M² ≤ ‖ψ‖₂²`,
+then the complement carries at least `(1 - Λ) M²`. -/
+theorem one_sub_mul_sq_le_setIntegral_compl {ψ : ℂ → ℂ} (hψ : ψ ∈ PW 2) {u v Λ M : ℝ}
+    (hM : M ^ 2 ≤ ∫ x : ℝ, ‖ψ x‖ ^ 2) (hΛ : Λ ≤ 1)
+    (h : ∫ x in Icc u v, ‖ψ x‖ ^ 2 ≤ Λ * ∫ x : ℝ, ‖ψ x‖ ^ 2) :
+    (1 - Λ) * M ^ 2 ≤ ∫ x in (Icc u v)ᶜ, ‖ψ x‖ ^ 2 := by
+  have hi : Integrable fun x : ℝ ↦ ‖ψ x‖ ^ 2 := by
+    simpa only [Real.rpow_two] using integrable_norm_rpow_of_mem_PW two_pos hψ
+  have h1 := integral_add_compl (measurableSet_Icc (a := u) (b := v)) hi
+  have h2 := mul_le_mul_of_nonneg_left hM (sub_nonneg.2 hΛ)
+  linarith
 
 /-- The lower bound: Hölder's inequality outside the interval. -/
 theorem one_sub_le_rpow {ψ : ℂ → ℂ} {p Λ M T K : ℝ} (hp : 2 < p)
@@ -109,21 +137,24 @@ theorem one_sub_le_rpow {ψ : ℂ → ℂ} {p Λ M T K : ℝ} (hp : 2 < p)
 /-- The constant of (5.7). -/
 @[expose] noncomputable def mConst (β : ℝ) : ℝ := 1 / (√(4 - β ^ 2) + 2)
 
+/-- The constant of (5.7) is positive. -/
 theorem mConst_pos (β : ℝ) : 0 < mConst β :=
   one_div_pos.2 (add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _) two_pos)
 
+/-- The numerator of `B` is positive. -/
 theorem kConst_pos (β : ℝ) : 0 < kConst β := by
   have h1 := Real.log_three_lt_d9
   have h2 := Real.log_three_gt_d9
   unfold kConst
   exact add_pos_of_pos_of_nonneg (by linarith) (mul_nonneg (sq_nonneg _) (by linarith))
 
+/-- `Ψ` is nonnegative. -/
 theorem psiFun_nonneg (p : ℝ) (φ : ℂ → ℂ) (a b x : ℝ) : 0 ≤ psiFun p φ a b x :=
   div_nonneg (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (sq_nonneg _))
     (mul_nonneg (abs_nonneg _) (abs_nonneg _))
 
 /-- `Ψ = |ψ|^p v`, where `ψ = x φ / ((x - a)(x - b))`. -/
-theorem psiFun_eq {p a b x y : ℝ} (hxa : x ≠ a) (hxb : x ≠ b) (hx : x ≠ 0)
+private theorem psiFun_eq {p a b x y : ℝ} (hxa : x ≠ a) (hxb : x ≠ b) (hx : x ≠ 0)
     (hy : y = |x| * ‖φ x‖ / (|x - a| * |x - b|)) :
     psiFun p φ a b x = y ^ p * ((|x - a| * |x - b|) ^ (p - 1) / |x| ^ (p - 2)) := by
   have h1 : 0 < |x - a| * |x - b| :=
@@ -222,37 +253,23 @@ theorem integral_psiFun_compl (hp : 0 < p) (hφ : IsExtremal p φ) {a b : ℝ} (
       ∫ x in (Icc a b)ᶜ, psiFun p φ a b x = ∫ x in Icc a b, psiFun p φ a b x := by
   obtain ⟨hi, h0⟩ := hφ.integral_mul_sq_div_eq_zero hp ha hb hab.ne
   set g : ℝ → ℝ := fun x ↦ ‖φ x‖ ^ p * (x ^ 2 / ((x - a) * (x - b))) with hg
-  have habs : ∀ x, psiFun p φ a b x = |g x| := by
-    intro x
+  have habs : psiFun p φ a b = fun x ↦ |g x| := by
+    ext x
     rw [hg, psiFun]
     simp only [abs_mul, abs_div, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg (φ x)) p),
       abs_of_nonneg (sq_nonneg x), mul_div_assoc]
-  have hin : ∀ x ∈ Icc a b, g x = -psiFun p φ a b x := by
-    intro x hx
-    have : g x ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity)
+  rw [habs]
+  refine ⟨hi.abs, setIntegral_compl_abs_eq measurableSet_Icc hi h0 (fun x hx ↦ ?_) fun x hx ↦ ?_⟩
+  · exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
       (div_nonpos_of_nonneg_of_nonpos (sq_nonneg _)
         (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hx.1) (sub_nonpos.2 hx.2)))
-    rw [habs, abs_of_nonpos this, neg_neg]
-  have hout : ∀ x ∈ (Icc a b)ᶜ, g x = psiFun p φ a b x := by
-    intro x hx
-    have h : 0 ≤ (x - a) * (x - b) := by
-      rcases not_and_or.1 hx with h | h
-      · exact mul_nonneg_of_nonpos_of_nonpos (by linarith [not_le.1 h])
-          (by linarith [not_le.1 h])
-      · exact mul_nonneg (by linarith [not_le.1 h]) (by linarith [not_le.1 h])
-    have : 0 ≤ g x := mul_nonneg (by positivity) (div_nonneg (sq_nonneg _) h)
-    rw [habs, abs_of_nonneg this]
-  have hi' : Integrable (psiFun p φ a b) := by
-    rw [funext habs]
-    exact hi.abs
-  refine ⟨hi', ?_⟩
-  have h := integral_add_compl (measurableSet_Icc (a := a) (b := b)) hi
-  rw [h0, setIntegral_congr_fun measurableSet_Icc hin,
-    setIntegral_congr_fun measurableSet_Icc.compl hout, integral_neg] at h
-  linarith
+  · refine mul_nonneg (by positivity) (div_nonneg (sq_nonneg _) ?_)
+    rcases not_and_or.1 hx with h | h
+    · exact mul_nonneg_of_nonpos_of_nonpos (by linarith [not_le.1 h]) (by linarith [not_le.1 h])
+    · exact mul_nonneg (by linarith [not_le.1 h]) (by linarith [not_le.1 h])
 
 /-- The algebra of the constants. -/
-theorem rpow_mul_rpow_eq {p δ μ m k C : ℝ} (hp : 2 < p) (hδ : 0 < δ) (hμ : 0 < μ)
+private theorem rpow_mul_rpow_eq {p δ μ m k C : ℝ} (hp : 2 < p) (hδ : 0 < δ) (hμ : 0 < μ)
     (hm : 0 < m) (hk : 0 < k) (hC : 0 < C) :
     (δ ^ (2 * p - 1) * μ ^ (2 - p) * m ^ (p - 2) * C) ^ (2 / p) *
         ((3 * δ ^ 2 / 4) ^ (-(2 / (p - 2))) * (μ ^ 2 * (δ ^ 3)⁻¹ * k)) ^ (1 - 2 / p) =
@@ -283,7 +300,7 @@ theorem rpow_mul_rpow_eq {p δ μ m k C : ℝ} (hp : 2 < p) (hδ : 0 < δ) (hμ 
   ring
 
 /-- The integral of `x² / ((x - a)² (x - b)²)` outside the doubled interval. -/
-theorem integral_compl_sq_div {a b : ℝ} (ha : 0 < a) (hab : a < b) :
+private theorem integral_compl_sq_div {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     IntegrableOn (fun x ↦ x ^ 2 / ((x - a) * (x - b)) ^ 2)
         (Icc ((a + b) / 2 - (b - a)) ((a + b) / 2 + (b - a)))ᶜ ∧
       ∫ x in (Icc ((a + b) / 2 - (b - a)) ((a + b) / 2 + (b - a)))ᶜ,
@@ -353,7 +370,6 @@ theorem one_sub_le_of_upper (hp : 2 < p) {a b β Λ M C : ℝ} {ψ : ℂ → ℂ
   set μ := (a + b) / 2 with hμ
   have hδ0 : 0 < δ := sub_pos.2 hab
   have hμ0 : 0 < μ := by rw [hμ]; linarith
-  have hp0 : 0 < p := two_pos.trans hp
   have hp2 : 0 < p - 2 := sub_pos.2 hp
   set E : Set ℝ := (Icc (μ - δ) (μ + δ))ᶜ with hE
   set c₀ : ℝ := (3 * δ ^ 2 / 4) ^ (-(2 / (p - 2))) with hc₀
@@ -376,16 +392,9 @@ theorem one_sub_le_of_upper (hp : 2 < p) {a b β Λ M C : ℝ} {ψ : ℂ → ℂ
     (hHi.const_mul c₀) ?_ ?_ hup ?_
   · rw [hc₀, rpow_mul_rpow_eq hp hδ0 hμ0 hm hk hC] at hmain
     exact hmain
-  · have hint : Integrable fun x : ℝ ↦ ‖ψ x‖ ^ 2 := by
-      have h := integrable_norm_rpow_of_mem_PW two_pos hψm
-      simpa only [Real.rpow_two] using h
-    have h := integral_add_compl (measurableSet_Icc (a := μ - δ) (b := μ + δ)) hint
-    rw [← hE] at h
-    have h' := mul_le_mul_of_nonneg_left hM2 (sub_nonneg.2 hΛ)
-    linarith
-  · have hne : ∀ᵐ x : ℝ, x ≠ 0 := by simp [ae_iff, measure_singleton]
-    rw [ae_restrict_iff' measurableSet_Icc.compl]
-    filter_upwards [hne] with x hx0 hxE
+  · exact one_sub_mul_sq_le_setIntegral_compl hψm hM2 hΛ hconc
+  · rw [ae_restrict_iff' measurableSet_Icc.compl]
+    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with x hx0 hxE
     have hxa : x ≠ a := by
       rintro rfl
       exact hxE ⟨by rw [hμ, hδ]; linarith, by rw [hμ, hδ]; linarith⟩
@@ -395,44 +404,29 @@ theorem one_sub_le_of_upper (hp : 2 < p) {a b β Λ M C : ℝ} {ψ : ℂ → ℂ
     set q := |x - a| * |x - b| with hq
     have hq0 : 0 < q := mul_pos (abs_pos.2 (sub_ne_zero.2 hxa)) (abs_pos.2 (sub_ne_zero.2 hxb))
     have hqle : 3 * δ ^ 2 / 4 ≤ q := by
-      have h1 : δ ≤ |x - μ| := by
-        rcases not_and_or.1 hxE with h | h
-        · exact (by linarith [not_le.1 h] : δ ≤ -(x - μ)).trans (neg_le_abs _)
-        · exact (by linarith [not_le.1 h] : δ ≤ x - μ).trans (le_abs_self _)
-      have h2 : δ ^ 2 ≤ (x - μ) ^ 2 := by
-        rw [← sq_abs (x - μ)]
-        exact pow_le_pow_left₀ hδ0.le h1 2
       have h3 : (x - a) * (x - b) = (x - μ) ^ 2 - δ ^ 2 / 4 := by rw [hμ, hδ]; ring
       rw [hq, ← abs_mul, h3]
-      exact (by linarith : 3 * δ ^ 2 / 4 ≤ (x - μ) ^ 2 - δ ^ 2 / 4).trans (le_abs_self _)
+      exact three_mul_sq_div_four_le_abs hδ0.le hxE
     have hx' : 0 < |x| := abs_pos.2 hx0
     set v := q ^ (p - 1) / |x| ^ (p - 2) with hv
     have hv0 : 0 < v := by positivity
     have hΨ : psiFun p φ a b x = ‖ψ x‖ ^ p * v := psiFun_eq hxa hxb hx0 (hψ x hxa hxb)
-    have h1 : ‖ψ x‖ ^ 2 = psiFun p φ a b x ^ (2 / p) * (v ^ (-(2 / (p - 2)))) ^ (1 - 2 / p) := by
-      rw [hΨ, Real.mul_rpow (by positivity) hv0.le, ← Real.rpow_mul (norm_nonneg _),
-        mul_div_cancel₀ _ hp0.ne', Real.rpow_two, mul_assoc, ← Real.rpow_mul hv0.le,
-        ← Real.rpow_add hv0,
-        show 2 / p + -(2 / (p - 2)) * (1 - 2 / p) = 0 by field_simp; ring,
-        Real.rpow_zero, mul_one]
-    have h2 : v ^ (-(2 / (p - 2))) ≤ H x := by
-      have e1 : v ^ (-(2 / (p - 2))) = x ^ 2 / q ^ 2 * q ^ (-(2 / (p - 2))) := by
-        rw [hv, Real.div_rpow (by positivity) (by positivity), ← Real.rpow_mul hq0.le,
-          ← Real.rpow_mul hx'.le,
-          show (p - 2) * -(2 / (p - 2)) = -2 by field_simp,
-          show (p - 1) * -(2 / (p - 2)) = -(2 / (p - 2)) + -2 by field_simp; ring,
-          Real.rpow_add hq0, Real.rpow_neg hq0.le 2, Real.rpow_neg hx'.le 2, Real.rpow_two,
-          Real.rpow_two, sq_abs]
-        simp only [div_inv_eq_mul]
-        ring
-      have e2 : q ^ 2 = ((x - a) * (x - b)) ^ 2 := by rw [hq, ← abs_mul, sq_abs]
-      rw [e1, e2, mul_comm (x ^ 2 / _)]
-      refine mul_le_mul_of_nonneg_right ?_ (div_nonneg (sq_nonneg _) (sq_nonneg _))
-      exact Real.rpow_le_rpow_of_nonpos (by positivity) hqle
-        (neg_nonpos.2 (div_nonneg two_pos.le hp2.le))
-    rw [h1]
-    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) h2
-      (sub_nonneg.2 ((div_le_one hp0).2 hp.le))) (Real.rpow_nonneg (psiFun_nonneg _ _ _ _ _) _)
+    rw [hΨ]
+    refine sq_le_rpow_mul_rpow hp (norm_nonneg _) hv0 ?_
+    have e1 : v ^ (-(2 / (p - 2))) = x ^ 2 / q ^ 2 * q ^ (-(2 / (p - 2))) := by
+      rw [hv, Real.div_rpow (by positivity) (by positivity), ← Real.rpow_mul hq0.le,
+        ← Real.rpow_mul hx'.le,
+        show (p - 2) * -(2 / (p - 2)) = -2 by field_simp,
+        show (p - 1) * -(2 / (p - 2)) = -(2 / (p - 2)) + -2 by field_simp; ring,
+        Real.rpow_add hq0, Real.rpow_neg hq0.le 2, Real.rpow_neg hx'.le 2, Real.rpow_two,
+        Real.rpow_two, sq_abs]
+      simp only [div_inv_eq_mul]
+      ring
+    have e2 : q ^ 2 = ((x - a) * (x - b)) ^ 2 := by rw [hq, ← abs_mul, sq_abs]
+    rw [e1, e2, mul_comm (x ^ 2 / _)]
+    refine mul_le_mul_of_nonneg_right ?_ (div_nonneg (sq_nonneg _) (sq_nonneg _))
+    exact Real.rpow_le_rpow_of_nonpos (by positivity) hqle
+      (neg_nonpos.2 (div_nonneg two_pos.le hp2.le))
   · rw [hH, integral_const_mul, hHv]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hkle (by positivity)) hc₀0.le
 
@@ -499,7 +493,7 @@ theorem exists_psi (hp : 0 < p) (hφ : IsExtremal p φ) {a b : ℝ} (ha : 0 < a)
     rw [h, norm_zero] at h3
     refine (div_pos (mul_pos (abs_pos.2 hx0.ne') (norm_pos_iff.2 hx1)) (mul_pos
       (abs_pos.2 (sub_ne_zero.2 hx2.ne)) (abs_pos.2 (sub_ne_zero.2 (hx2.trans hab).ne)))).ne h3
-  exact exists_bound hψ2 hx₀
+  exact exists_norm_le_of_mem_PW_two hψ2 hx₀
 
 /-- The symmetrized product over the zeros, ordered by their moduli. -/
 theorem tendsto_prod_zeros (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (ht : IsZeroSeq φ t)
@@ -508,11 +502,10 @@ theorem tendsto_prod_zeros (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (ht : IsZe
         ∏ k ∈ Finset.range N, (1 - y ^ 2 / (μ + t k) ^ 2)) atTop
       (𝓝 ((φ (μ - y : ℝ)).re * (φ (μ + y : ℝ)).re / (φ μ).re ^ 2)) := by
   have hp0 : 0 < p := lt_of_lt_of_le (by norm_num) hp
-  have hreal : ∀ x : ℝ, φ x = ((φ x).re : ℂ) := fun x ↦
-    Complex.ext (by simp) (by simp [hφ.im_ofReal_eq_zero hp0 x])
+  have hreal : ∀ x : ℝ, φ x = ((φ x).re : ℂ) := fun x ↦ (ofReal_re_apply hp0 hφ x).symm
   have h := hasProd_symmetrization hφ.1.1 hφ.1.2.1
     (fun z hz ↦ hφ.im_eq_zero_of_apply_eq_zero hp0 hz) hμ (y : ℂ)
-  have hz1 : ∀ k, (t k) ∈ realZeros φ := fun k ↦ apply_seq ht k
+  have hz1 : ∀ k, (t k) ∈ realZeros φ := fun k ↦ ht.apply_eq_zero k
   have hz2 : ∀ k, (-t k) ∈ realZeros φ := fun k ↦ by
     change φ ((-t k : ℝ) : ℂ) = 0
     rw [Complex.ofReal_neg]
@@ -523,8 +516,8 @@ theorem tendsto_prod_zeros (hp : 1 / 2 ≤ p) (hφ : IsExtremal p φ) (ht : IsZe
     rintro (i | i) (j | j) hij <;> have := congrArg Subtype.val hij <;>
       simp only [he, Sum.elim_inl, Sum.elim_inr] at this
     · rw [ht.1.injective this]
-    · linarith [seq_pos ht i, seq_pos ht j]
-    · linarith [seq_pos ht i, seq_pos ht j]
+    · linarith [ht.pos i, ht.pos j]
+    · linarith [ht.pos i, ht.pos j]
     · rw [ht.1.injective (neg_injective this)]
   have hsurj : Function.Surjective e := by
     rintro ⟨x, hx⟩
@@ -641,13 +634,21 @@ theorem psiFun_mul_psiFun {p a b y f0 H c e : ℝ} (hab : a < b)
   field_simp
   ring
 
+/-- The distances from `μ` to the zeros `t (n + 2 + j)`, to the right of `[t n, t (n + 1)]`. -/
+@[expose] def rightDist (t : ℕ → ℝ) (μ : ℝ) (n j : ℕ) : ℝ := t (n + 2 + j) - μ
+
+/-- The distances from `μ` to the zeros of `ψ` to the left of `[t n, t (n + 1)]`: first to
+`t (n - 1), …, t 0`, then to `0`, then to `-t 0, -t 1, …`. -/
+@[expose] def leftDist (t : ℕ → ℝ) (μ : ℝ) (n j : ℕ) : ℝ :=
+  if j < n then μ - t (n - 1 - j) else if j = n then μ else μ + t (j - n - 1)
+
 /-- The distances from the middle `μ` of `[t n, t (n + 1)]` to the other zeros of `ψ`. -/
 theorem dist_bounds (ht : IsZeroSeq φ t) {δ₀ : ℝ} (hδ₀ : 0 < δ₀)
     (h1 : ∀ n, δ₀ ≤ t (n + 1) - t n) (h2 : δ₀ ≤ t 0) {n : ℕ} {δ μ : ℝ}
     (hδ : δ = t (n + 1) - t n) (hμ : μ = (t n + t (n + 1)) / 2) (h4 : δ ≤ 3 / 2 * δ₀) :
-    (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ t (n + 2 + j) - μ) ∧
-      (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ if j < n then μ - t (n - 1 - j) else
-        if j = n then μ else μ + t (j - n - 1)) ∧ δ < μ := by
+    (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ rightDist t μ n j) ∧
+      (∀ j : ℕ, δ₀ * ((j : ℝ) + 3 / 2) ≤ leftDist t μ n j) ∧ δ < μ := by
+  simp only [rightDist, leftDist]
   have hδδ₀ : δ₀ ≤ δ := hδ ▸ h1 n
   have hsum : ∀ k m : ℕ, t k + m * δ₀ ≤ t (k + m) := by
     intro k m
@@ -663,7 +664,7 @@ theorem dist_bounds (ht : IsZeroSeq φ t) {δ₀ : ℝ} (hδ₀ : 0 < δ₀)
     have h := hsum 0 m
     rw [zero_add] at h
     linarith
-  have ha0 : 0 < t n := seq_pos ht n
+  have ha0 : 0 < t n := ht.pos n
   have hμa : μ - t n = δ / 2 := by rw [hμ, hδ]; ring
   have hμb : μ - t (n + 1) = -(δ / 2) := by rw [hμ, hδ]; ring
   have hμn : ((n : ℝ) + 3 / 2) * δ₀ ≤ μ := by
@@ -692,8 +693,24 @@ theorem dist_bounds (ht : IsZeroSeq φ t) {δ₀ : ℝ} (hδ₀ : 0 < δ₀)
     have h6 : (0 : ℝ) ≤ n * δ₀ := mul_nonneg (Nat.cast_nonneg _) hδ₀.le
     linarith
 
+/-- The four reflected and rescaled copies of an integrable function used to fold `[μ - δ, μ + δ]`
+onto `[0, 1/2]` are integrable there. -/
+private lemma intervalIntegrable_fold {Ψ : ℝ → ℝ} (hΨ : Integrable Ψ) {δ μ : ℝ} (hδ0 : δ ≠ 0) :
+    IntervalIntegrable (fun x ↦ Ψ (μ - δ * x)) volume 0 (1 / 2) ∧
+    IntervalIntegrable (fun x ↦ Ψ (μ + δ * x)) volume 0 (1 / 2) ∧
+    IntervalIntegrable (fun x ↦ Ψ (μ - δ * (1 - x))) volume 0 (1 / 2) ∧
+    IntervalIntegrable (fun x ↦ Ψ (μ + δ * (1 - x))) volume 0 (1 / 2) := by
+  refine ⟨((hΨ.comp_sub_left μ).comp_mul_left' hδ0).intervalIntegrable,
+    ((hΨ.comp_add_left μ).comp_mul_left' hδ0).intervalIntegrable, ?_, ?_⟩
+  · have e : ∀ x, μ - δ * (1 - x) = μ - δ + δ * x := fun x ↦ by ring
+    simp only [e]
+    exact ((hΨ.comp_add_left (μ - δ)).comp_mul_left' hδ0).intervalIntegrable
+  · have e : ∀ x, μ + δ * (1 - x) = μ + δ - δ * x := fun x ↦ by ring
+    simp only [e]
+    exact ((hΨ.comp_sub_left (μ + δ)).comp_mul_left' hδ0).intervalIntegrable
+
 /-- `∫_I Ψ - ∫_{J∖I} Ψ` as an integral over `[0, 1/2]`. -/
-theorem two_mul_integral_sub {Ψ : ℝ → ℝ} (hΨ : Integrable Ψ) {a b δ μ : ℝ}
+private theorem two_mul_integral_sub {Ψ : ℝ → ℝ} (hΨ : Integrable Ψ) {a b δ μ : ℝ}
     (hδ : δ = b - a) (hμ : μ = (a + b) / 2) (hδ0 : 0 < δ)
     (ho : ∫ x in (Icc a b)ᶜ, Ψ x = ∫ x in Icc a b, Ψ x) :
     ∫ x in (Icc (μ - δ) (μ + δ))ᶜ, Ψ x =
@@ -732,18 +749,7 @@ theorem two_mul_integral_sub {Ψ : ℝ → ℝ} (hΨ : Integrable Ψ) {a b δ μ
     have e : ∀ x, μ + δ * (1 - x) = μ + δ - δ * x := fun x ↦ by ring
     simp only [e]
     rw [h, mul_zero, sub_zero, show μ + δ - δ * (1 / 2) = b by rw [eb]; ring]
-  have c1 : IntervalIntegrable (fun x ↦ Ψ (μ - δ * x)) volume 0 (1 / 2) :=
-    (hΨ.comp_sub_left μ |>.comp_mul_left' hδ0.ne').intervalIntegrable
-  have c2 : IntervalIntegrable (fun x ↦ Ψ (μ + δ * x)) volume 0 (1 / 2) :=
-    (hΨ.comp_add_left μ |>.comp_mul_left' hδ0.ne').intervalIntegrable
-  have c3 : IntervalIntegrable (fun x ↦ Ψ (μ - δ * (1 - x))) volume 0 (1 / 2) := by
-    have e : ∀ x, μ - δ * (1 - x) = μ - δ + δ * x := fun x ↦ by ring
-    simp only [e]
-    exact (hΨ.comp_add_left (μ - δ) |>.comp_mul_left' hδ0.ne').intervalIntegrable
-  have c4 : IntervalIntegrable (fun x ↦ Ψ (μ + δ * (1 - x))) volume 0 (1 / 2) := by
-    have e : ∀ x, μ + δ * (1 - x) = μ + δ - δ * x := fun x ↦ by ring
-    simp only [e]
-    exact (hΨ.comp_sub_left (μ + δ) |>.comp_mul_left' hδ0.ne').intervalIntegrable
+  obtain ⟨c1, c2, c3, c4⟩ := intervalIntegrable_fold hΨ (μ := μ) hδ0.ne'
   rw [h3, intervalIntegral.integral_sub ((c1.add c2).sub c3) c4,
     intervalIntegral.integral_sub (c1.add c2) c3, intervalIntegral.integral_add c1 c2,
     mul_sub, mul_sub, mul_add, s1, s2, s3, s4]
@@ -751,5 +757,18 @@ theorem two_mul_integral_sub {Ψ : ℝ → ℝ} (hΨ : Integrable Ψ) {a b δ μ
   have t2 := intervalIntegral.integral_add_adjacent_intervals (hi a b) (hi b (μ + δ))
   have t3 := intervalIntegral.integral_add_adjacent_intervals (hi a μ) (hi μ b)
   linarith
+
+/-- A pointwise bound of the folded integrand bounds the integral of `Ψ` outside `J`. -/
+theorem setIntegral_compl_le_of_fold_le {Ψ g : ℝ → ℝ} (hΨ : Integrable Ψ) {a b δ μ : ℝ}
+    (hδ : δ = b - a) (hμ : μ = (a + b) / 2) (hδ0 : 0 < δ)
+    (ho : ∫ x in (Icc a b)ᶜ, Ψ x = ∫ x in Icc a b, Ψ x)
+    (hg : IntervalIntegrable g volume 0 (1 / 2))
+    (h : ∀ x ∈ Ioo (0 : ℝ) (1 / 2), Ψ (μ - δ * x) + Ψ (μ + δ * x) - Ψ (μ - δ * (1 - x)) -
+      Ψ (μ + δ * (1 - x)) ≤ g x) :
+    ∫ x in (Icc (μ - δ) (μ + δ))ᶜ, Ψ x ≤ δ * ∫ x in (0 : ℝ)..(1 / 2), g x := by
+  obtain ⟨c1, c2, c3, c4⟩ := intervalIntegrable_fold hΨ (μ := μ) hδ0.ne'
+  rw [two_mul_integral_sub hΨ hδ hμ hδ0 ho]
+  exact mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on_of_le_Ioo (by norm_num)
+    (((c1.add c2).sub c3).sub c4) hg h) hδ0.le
 
 end PointEval
